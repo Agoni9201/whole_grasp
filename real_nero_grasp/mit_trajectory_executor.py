@@ -21,11 +21,13 @@ from typing import Callable, Optional
 import numpy as np
 from scipy.spatial.transform import Rotation
 
+from control_backends.cartesian_impedance import COULOMB_DEADBAND_RAD
 from control_backends.force_ctrl.data_types import JointCommands
 from control_backends.force_ctrl.gravity_comp import NeroGravityCompensator
 from control_backends.force_ctrl.impedance_profile import (
     VALIDATED_GRAVITY_FACTORS,
     VALIDATED_TOTAL_TORQUE_LIMIT,
+    build_cartesian_impedance,
 )
 from control_backends.force_ctrl.mit_loop import NERO_JOINT_LIMITS, NeroMITLoop
 from control_backends.force_ctrl.normal_shutdown import (
@@ -58,15 +60,18 @@ def _flange_pose_error(actual_pose, target_pose):
     return pos_err, ori_err
 
 
-def _build_pin_model():
+def _build_pin_model(tcp_pose=None, *, urdf_path=""):
     """Pinocchio model for in-loop Cartesian impedance (servo).  Lazy + optional:
     the joint-trajectory path works without it; only the servo reuse needs it.
     """
     try:
         from models.nero_model import NeroPinocchioModel
 
-        return NeroPinocchioModel()
+        return (NeroPinocchioModel() if tcp_pose is None
+                else NeroPinocchioModel.for_pipeline_tcp(tcp_pose, urdf_path=urdf_path))
     except Exception as exc:
+        if tcp_pose is not None:
+            raise RuntimeError("Unified Cartesian execution requires the configured TCP Pinocchio model") from exc
         print(
             f"[mit-session][warn] Pinocchio model unavailable ({type(exc).__name__}: "
             f"{exc}); in-loop Cartesian impedance / servo reuse is disabled"
@@ -93,7 +98,9 @@ class MITTrajectorySession:
                 "(the connected pyAgxArm driver)"
             )
         self._grav = NeroGravityCompensator()
-        self._pin = _build_pin_model()
+        self._cartesian_routes = bool(getattr(args, "unified_cartesian_control", False))
+        self._pin = (_build_pin_model(args.tcp_offset, urdf_path=args.ik_urdf)
+                     if self._cartesian_routes else _build_pin_model())
         self._joint_limit_buffer_rad = _deg2rad(
             float(getattr(args, "mit_joint_limit_buffer_deg", 5.0))
         )
@@ -113,6 +120,7 @@ class MITTrajectorySession:
             hold_recovery_timeout_s=float(getattr(args, "mit_hold_recovery_timeout_s", 0.5)),
             controlled_stop_kp=np.asarray(getattr(args, "mit_kp", [30, 30, 30, 15, 10, 5, 5]), dtype=float),
             controlled_stop_kd=np.asarray(getattr(args, "mit_kd", [2, 2, 2, 1, .5, .3, .3]), dtype=float),
+            keep_recent_control=True,
         )
         self._started = False
         self._owns_control = False
@@ -305,20 +313,29 @@ class MITTrajectorySession:
             self._loop.start_diagnostics(self._diagnostics_path)
             print(f"[mit-log] continuous control-cycle log={self._diagnostics_path}")
             self.set_phase("startup_hold")
-        # Seed before the first sender cycle, not after starting its thread.
-        self._loop.update_commands(
-            JointCommands(
-                pos=q,
-                vel=np.zeros(N_JOINTS),
-                kp=self._kp.copy(),
-                kd=self._kd.copy(),
+        # Seed the selected controller before its first sender cycle.
+        if getattr(self, "_cartesian_routes", False):
+            cfg = self._cartesian_hold(q)
+            self.set_phase("hold")
+            with defer_sigint():
+                self._loop.start(initial_impedance=cfg)
+                self._owns_control = True
+                self._started = True
+        else:
+            self._loop.update_commands(JointCommands(
+                pos=q, vel=np.zeros(N_JOINTS), kp=self._kp.copy(), kd=self._kd.copy(),
                 torques=np.zeros(N_JOINTS),
-            )
-        )
-        self._owns_control = True
-        self._loop.start()
+            ))
+            self._owns_control = True
+            self._loop.start()
         self._started = True
         print("[mit-session] MIT loop started on the grasp driver (no second CAN)")
+
+    def _cartesian_hold(self, q):
+        position, rotation = self._pin.fk(q)
+        cfg = build_cartesian_impedance(self._args, position, rotation, q, q, self._args.follow_kp)
+        cfg.hold_joint_error_rad = _deg2rad(self._args.mit_tracking_error_deg)
+        return cfg
 
     def hold(self):
         """Hold current measured position (used between routes and on error)."""
@@ -327,6 +344,10 @@ class MITTrajectorySession:
         self._raise_if_terminal_fault("MIT hold")
         self._raise_if_route_stopped("MIT hold")
         q = np.asarray(self._arm.get_joint_angles(), dtype=np.float64).reshape(N_JOINTS)
+        if getattr(self, "_cartesian_routes", False):
+            self._loop.set_cartesian_impedance(self._cartesian_hold(q))
+            self.set_phase("hold")
+            return
         self._loop.update_commands(
             JointCommands(
                 pos=q,
@@ -435,6 +456,19 @@ class MITTrajectorySession:
                     json.dump({"timestamp": time.time(), **status}, stream, indent=2)
             except Exception as exc:
                 print(f"[mit-log][warn] cannot save logger status: {type(exc).__name__}: {exc}")
+        trace = getattr(self._loop, "recent_control_trace", None)
+        if callable(trace):
+            windows = trace()
+            if windows["before_sender_exit"]:
+                path = os.path.join(self._args.save_dir, "mit_recent_control.json")
+                with open(path, "w", encoding="utf-8") as stream:
+                    json.dump({
+                        "units": {"pos": "rad", "vel": "rad/s", "torque": "N.m"},
+                        "stop_reason": self._arm._safety_stop_reason,
+                        "terminal_error": self._loop.last_error,
+                        **windows,
+                    }, stream, allow_nan=False, separators=(",", ":"))
+                print(f"[mit-log] recent control saved={path}")
 
     # ------------------------------------------------------------------ #
     # Joint trajectory
@@ -462,9 +496,11 @@ class MITTrajectorySession:
         if not stages:
             return np.asarray(start_joints, dtype=np.float64).reshape(N_JOINTS)
 
+        cartesian = getattr(self, "_cartesian_routes", False)
+        if cartesian and runtime_guard is None:
+            raise ValueError("Cartesian execution requires measured motion guards")
+
         self._validate_joint_limit_preflight(stages, start_joints, args, label)
-        self.ensure_started()
-        self.set_phase(f"trajectory:{label}")
 
         waypoints = [np.asarray(start_joints, dtype=np.float64).reshape(N_JOINTS)]
         waypoints += [
@@ -476,6 +512,8 @@ class MITTrajectorySession:
         v_max = _deg2rad(float(getattr(args, "mit_max_joint_vel_deg_s", 30.0)))
         a_max = _deg2rad(float(getattr(args, "mit_max_joint_accel_deg_s2", 120.0)))
         traj = build_joint_trajectory(waypoints, v_max, a_max)
+        self.ensure_started()
+        self.set_phase(f"trajectory:{label}")
         print(
             f"[mit-exec][{label}] {len(stages)} stage(s), "
             f"{len(traj.segments)} segment(s), duration={traj.duration_s:.2f}s"
@@ -495,10 +533,21 @@ class MITTrajectorySession:
         )
         arrival_stable = max(int(getattr(args, "nbv_arrival_stable_samples", 5)), 1)
         arrival_timeout = float(getattr(args, "nbv_arrival_timeout_s", 5.0))
+        if cartesian:
+            # Keep the planned reference inside the low-level following leash,
+            # with headroom for the independent hard tracking-error check.
+            follow_lead = float(getattr(args, "follow_max_error_rad", 0.03))
+            reference_lead_limit = 0.9 * tracking_err_limit
+            if follow_lead > 0.0:
+                reference_lead_limit = min(reference_lead_limit, follow_lead)
+            progress_resolution = min(_deg2rad(0.005), 0.1 * reference_lead_limit)
         guard_hz = max(float(getattr(args, "mit_runtime_guard_hz", 20.0)), 0.0)
         guard_period = float("inf") if guard_hz <= 0.0 else 1.0 / guard_hz
         planned_flange = np.asarray(stages[-1].flange_pose, dtype=np.float64).reshape(6)
-        nbv_task_space_gate = str(label).startswith("active_")
+        settle_observation = cartesian and str(label).startswith("active_") and all(
+            str(getattr(stage, "phase", "")) == "free_open" for stage in stages
+        )
+        nbv_task_space_gate = str(label).startswith("active_") and not cartesian
         if not nbv_task_space_gate and all(
             str(getattr(stage, "phase", "")) in {"free_open", "carrying"}
             for stage in stages
@@ -536,8 +585,19 @@ class MITTrajectorySession:
         last_new_feedback_mono = time.monotonic()
         last_guard_mono = -float("inf")
         gate_stable = 0
-        start = time.monotonic()
         log_rows = []
+        last_position = None
+        measured_speed = float("inf")
+        settle_started = None
+        arrival_assist = 0.0
+        route_summary = None
+        experiment = getattr(args, "_experiment_log_state", None)
+        if cartesian and isinstance(experiment, dict):
+            route_summary = {
+                "label": str(label), "nominal_duration_s": traj.duration_s,
+                "slowed_samples": 0, "paused_samples": 0,
+            }
+            experiment.setdefault("cartesian_routes", []).append(route_summary)
 
         def _write_log():
             if not log_path or not log_rows:
@@ -548,26 +608,45 @@ class MITTrajectorySession:
             log_rows.clear()
 
         try:
+            if cartesian:
+                q_des, dq_des, _ = traj.sample(0.0)
+                last_progress_joints = q_des
+                route_cfg = self._cartesian_hold(q_des)
+                route_cfg.hold_joint_error_rad = None
+                # Keep the calibrated assist magnitudes and smooth the
+                # transition through their former hard 0.5 degree deadband.
+                route_cfg.coulomb_smooth_width = COULOMB_DEADBAND_RAD
+                # A planned route needs the wrist joints to follow the chosen
+                # IK solution even when the task wrench barely drives them.
+                # Reuse the wrist gains of MIT joint tracking, with the same
+                # position-error limit already applied by the impedance loop.
+                route_cfg.follow_kp[4:] = self._kp[4:]
+                route_cfg.kd_joint[4:] = self._kd[4:]
+                self._loop.set_cartesian_impedance(route_cfg)
+                print(
+                    f"[mit-exec][{label}] Cartesian impedance advances the verified route with feedback "
+                    f"(reference lead <= {np.rad2deg(reference_lead_limit):.2f}deg, "
+                    f"wrist J5-J7 Kp={route_cfg.follow_kp[4:].tolist()} Kd={route_cfg.kd_joint[4:].tolist()})"
+                )
+            start = time.monotonic()
+            t = 0.0
+            last_reference_sample = last_reference_advance = start
             while True:
                 iter_start = time.monotonic()
                 self._raise_if_terminal_fault(label)
                 self._raise_if_route_stopped(label)
-                t = iter_start - start
-                q_des, dq_des, _ = traj.sample(t)
-                try:
-                    self._loop.update_commands(
-                        JointCommands(
-                            pos=q_des,
-                            vel=dq_des,
-                            kp=self._kp.copy(),
-                            kd=self._kd.copy(),
+                if not cartesian:
+                    t = iter_start - start
+                    q_des, dq_des, _ = traj.sample(t)
+                    try:
+                        self._loop.update_commands(JointCommands(
+                            pos=q_des, vel=dq_des, kp=self._kp.copy(), kd=self._kd.copy(),
                             torques=np.zeros(N_JOINTS),
-                        )
-                    )
-                except RuntimeError:
-                    self._raise_if_terminal_fault(label)
-                    self._raise_if_route_stopped(label)
-                    raise
+                        ))
+                    except RuntimeError:
+                        self._raise_if_terminal_fault(label)
+                        self._raise_if_route_stopped(label)
+                        raise
 
                 state = self._loop.get_joint_state()
                 self._raise_if_terminal_fault(label)
@@ -581,9 +660,10 @@ class MITTrajectorySession:
                     valid_stamp
                     and (
                         last_feedback_stamp is None
-                        or stamp != last_feedback_stamp
+                        or (stamp > last_feedback_stamp if cartesian else stamp != last_feedback_stamp)
                     )
                 )
+                prior_feedback_stamp = last_feedback_stamp
                 if new_feedback:
                     last_feedback_stamp = stamp
                     last_new_feedback_mono = iter_start
@@ -595,6 +675,14 @@ class MITTrajectorySession:
 
                 if state is not None and new_feedback:
                     q_actual = np.asarray(state.pos, dtype=np.float64).reshape(N_JOINTS)
+                    if cartesian:
+                        # Arrival needs evidence of stationarity even on
+                        # firmware that reports zero motor velocity in motion.
+                        if last_position is not None and stamp > prior_feedback_stamp:
+                            measured_speed = float(np.max(np.abs(q_actual - last_position))) / (stamp - prior_feedback_stamp)
+                        else:
+                            measured_speed = float("inf")
+                        last_position = q_actual.copy()
                     dq_actual = np.asarray(state.vel, dtype=np.float64).reshape(N_JOINTS)
                     torque = np.asarray(state.torque, dtype=np.float64).reshape(N_JOINTS)
                     err = float(np.max(np.abs(q_actual - q_des)))
@@ -616,17 +704,66 @@ class MITTrajectorySession:
                         runtime_guard(self._arm, args, label, joints=q_actual)
                         last_guard_mono = iter_start
 
+                    if cartesian and t < traj.duration_s:
+                        # Advance only on new feedback. Never jump ahead to
+                        # make up time spent waiting for the arm or the SDK.
+                        sample_dt = iter_start - last_reference_sample
+                        last_reference_sample = iter_start
+                        step = min(sample_dt, 2.0 * self._period)
+                        nominal_t = min(t + step, traj.duration_s)
+                        nominal_q, nominal_dq, _ = traj.sample(nominal_t)
+                        lead = np.abs(nominal_q - q_actual)
+                        limiting_axis = int(np.argmax(lead))
+                        headroom = max(0.0, min(1.0, 2.0 * (1.0 - lead[limiting_axis] / reference_lead_limit)))
+                        pace = headroom * headroom * (3.0 - 2.0 * headroom)
+                        next_t = min(t + pace * step, traj.duration_s)
+                        if next_t < nominal_t:
+                            next_q, next_dq, _ = traj.sample(next_t)
+                        else:
+                            next_q, next_dq = nominal_q, nominal_dq
+                        advanced = next_t > t and np.max(np.abs(next_q - q_actual)) <= reference_lead_limit
+                        if advanced:
+                            dq_des = next_dq * ((next_t - t) / sample_dt)
+                            t, q_des = next_t, next_q
+                            if (t >= traj.duration_s
+                                    or np.max(np.abs(q_des - last_progress_joints)) >= progress_resolution):
+                                last_reference_advance = iter_start
+                                last_progress_joints = q_des
+                        else:
+                            dq_des = np.zeros_like(dq_des)
+                        if route_summary is not None:
+                            route_summary["slowed_samples"] += int(advanced and pace < 1.0)
+                            route_summary["paused_samples"] += int(not advanced and step > 0.0)
+                        if iter_start - last_reference_advance >= arrival_timeout:
+                            raise MotionNotReached(
+                                f"{label} Cartesian route stalled for {arrival_timeout:.2f}s: "
+                                f"J{limiting_axis + 1} actual={np.rad2deg(q_actual[limiting_axis]):.2f}deg "
+                                f"next_ref={np.rad2deg(nominal_q[limiting_axis]):.2f}deg "
+                                f"lead_limit={np.rad2deg(reference_lead_limit):.2f}deg "
+                                f"route_time={t:.2f}/{traj.duration_s:.2f}s"
+                            )
+                        position, rotation, jacobian = self._pin.fk_and_jacobian(q_des)
+                        try:
+                            self._loop.update_cartesian_route_reference(
+                                position, rotation, jacobian @ dq_des, q_des,
+                            )
+                        except RuntimeError:
+                            self._raise_if_terminal_fault(label)
+                            self._raise_if_route_stopped(label)
+                            raise
+
                     if bool(getattr(args, "mit_q_log", False)):
                         log_rows.append(
                             {
-                                "t": t,
+                                "t": iter_start - start,
+                                "route_time_s": t,
                                 "label": str(label),
                                 "feedback_timestamp": stamp,
                                 "q_des": q_des.tolist(),
                                 "dq_des": dq_des.tolist(),
                                 "q_actual": q_actual.tolist(),
                                 "dq_actual": dq_actual.tolist(),
-                                "tracking_error_deg": float(np.rad2deg(err)),
+                                "tracking_error_deg": float(np.rad2deg(np.max(np.abs(q_actual - q_des)))),
                                 "torque": torque.tolist(),
                             }
                         )
@@ -645,7 +782,8 @@ class MITTrajectorySession:
                         else np.asarray(state.vel, dtype=np.float64).reshape(N_JOINTS)
                     )
                     joint_err = float(np.max(np.abs(q_actual - goal)))
-                    vel_ok = float(np.max(np.abs(dq_actual))) <= arrival_vel
+                    observed_speed = measured_speed if cartesian else float(np.max(np.abs(dq_actual)))
+                    vel_ok = observed_speed <= arrival_vel
                     joint_ok = joint_err <= arrival_joint_err
                     pose_ok = pos_err * 1000.0 <= arrival_pose_mm
                     ori_ok = ori_err <= arrival_ori
@@ -659,26 +797,51 @@ class MITTrajectorySession:
                             gate_stable += 1
                         else:
                             gate_stable = 0
+                        if settle_observation and not arrival_ok:
+                            if settle_started is None and vel_ok and joint_ok and ori_ok and not pose_ok:
+                                settle_started = iter_start
+                                goal_position, goal_rotation, _ = self._pin.fk_and_jacobian(goal)
+                            if settle_started is not None:
+                                ramp = min(1.0, (iter_start - settle_started)
+                                           / max(self._period, 0.5 * arrival_timeout))
+                                arrival_assist = ramp * ramp * (3.0 - 2.0 * ramp)
+                                # The endpoint and force clamp stay fixed.
+                                # Only increase restoring force for small errors.
+                                self._loop.update_cartesian_route_reference(
+                                    goal_position, goal_rotation, np.zeros(6), goal,
+                                    arrival_assist=arrival_assist,
+                                )
+                        if route_summary is not None:
+                            route_summary["last_arrival"] = {
+                                "joint_error_deg": float(np.rad2deg(joint_err)),
+                                "flange_position_error_mm": float(pos_err * 1000.0),
+                                "flange_orientation_error_deg": float(np.rad2deg(ori_err)),
+                                "stable_samples": gate_stable,
+                                "arrival_assist": arrival_assist,
+                            }
                     if gate_stable >= arrival_stable:
                         print(
                             f"[mit-exec][{label}] arrival accepted: "
                             f"gate={'nbv_task_space' if nbv_task_space_gate else 'joint_and_task_space'} "
                             f"joint_err={np.rad2deg(joint_err):.2f}deg "
-                            f"vel={np.rad2deg(float(np.max(np.abs(dq_actual)))):.2f}deg/s "
+                            f"vel={np.rad2deg(observed_speed):.2f}deg/s "
                             f"flange_pos={pos_err * 1000.0:.2f}mm "
                             f"flange_ori={np.rad2deg(ori_err):.2f}deg "
                             f"stable={gate_stable}/{arrival_stable}"
                         )
                         _write_log()
                         self.hold()  # hold at the reached goal
+                        if route_summary is not None:
+                            route_summary.update(result="arrived", elapsed_s=iter_start - start)
                         return goal
-                    if time.monotonic() - start - traj.duration_s > arrival_timeout:
+                    arrival_start = last_reference_advance if cartesian else start + traj.duration_s
+                    if time.monotonic() - arrival_start > arrival_timeout:
                         raise MotionNotReached(
                             f"{label} MIT arrival gate failed: "
                             f"gate={'nbv_task_space' if nbv_task_space_gate else 'joint_and_task_space'} "
                             f"joint_err={np.rad2deg(joint_err):.2f}deg "
                             f"joint_limit={np.rad2deg(arrival_joint_err):.2f}deg "
-                            f"vel={np.rad2deg(float(np.max(np.abs(dq_actual)))):.2f}deg/s "
+                            f"vel={np.rad2deg(observed_speed):.2f}deg/s "
                             f"flange_pos={pos_err * 1000.0:.2f}mm "
                             f"flange_ori={np.rad2deg(ori_err):.2f}deg"
                         )
@@ -690,6 +853,14 @@ class MITTrajectorySession:
                     time.sleep(self._period - elapsed)
         except BaseException as exc:
             with defer_sigint():
+                if route_summary is not None:
+                    route_summary.update(result="failed", failure=str(exc))
+                # A safety exception already describes the original stop. A
+                # fault caused by escalating that stop must not overwrite it.
+                if isinstance(exc, SafetyStopTriggered) and not isinstance(
+                    exc, ControlledMotionStopTriggered
+                ):
+                    raise
                 self._raise_if_terminal_fault(label)
                 if isinstance(exc, KeyboardInterrupt):
                     self.prepare_shutdown()

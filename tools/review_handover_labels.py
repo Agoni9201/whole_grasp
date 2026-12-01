@@ -50,11 +50,16 @@ def locate_sources(root, reservation):
     for meta in sorted(Path(root).rglob('metadata.json')):
         if meta.parent.parent.name != 'handover_fusion':
             continue
-        rows = read_jsonl(meta.parent/'samples.jsonl')
-        if not any((r.get('policy') or {}).get('baseline_nm') is not None for r in rows):
-            continue
         data = json.loads(meta.read_text())
-        if data.get('control_mode') != 'mit_cartesian_hold':
+        rows = read_jsonl(meta.parent/'samples.jsonl')
+        passive = (data.get('control_mode') == 'observed_static_hold'
+                   and data.get('collection_only') is True)
+        if not any((r.get('policy') or {}).get('baseline_nm') is not None for r in rows) and not passive:
+            continue
+        # Action review uses images and operator memory, not a successful torque
+        # baseline. Raw-only passive sessions remain reviewable; feature export
+        # still independently requires a valid completed reference.
+        if data.get('control_mode') not in ('mit_cartesian_hold', 'observed_static_hold'):
             continue
         result.append((meta.parent, (data.get('collection') or {}).get('split') or 'unassigned',
                        (data.get('collection') or {}).get('group') or 'unassigned'))
@@ -301,11 +306,12 @@ def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--root', type=Path, default=PROJECT/'logs/handover_dataset_20261109')
     p.add_argument('--reservation', type=Path, default=PROJECT/'artifacts/handover_test_candidate_20261109_2140/reservation.json')
+    p.add_argument('--no-reservation', action='store_true', help='Review only --root; do not append the legacy reserved test')
     p.add_argument('--out', type=Path, default=DEFAULT_OUTPUT)
     p.add_argument('--port', type=int, default=8765)
     p.add_argument('--check', action='store_true', help='Validate stored-frame decoding and write the review queue, without starting a server')
     args = p.parse_args(argv)
-    project = ReviewProject(locate_sources(args.root, args.reservation), args.out)
+    project = ReviewProject(locate_sources(args.root, None if args.no_reservation else args.reservation), args.out)
     try:
         (project.output/'review_index.json').write_text(json.dumps(project.index(), ensure_ascii=False, indent=2)+'\n')
         if args.check:

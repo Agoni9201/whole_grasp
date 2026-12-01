@@ -5,6 +5,8 @@ from types import SimpleNamespace
 import numpy as np
 
 import real_nero_single_grasp_runner as runner
+from real_nero_grasp.active_view import _execute_active_route, _reverse_active_observation_plan
+from real_nero_grasp.execution import execute_prevalidated_stages
 
 
 def path_args():
@@ -26,6 +28,86 @@ def path_args():
 
 
 class ActiveMotionPathGuardTest(unittest.TestCase):
+    def test_saved_side2_reverse_uses_adaptive_waypoints_at_execution(self):
+        center = np.deg2rad([5.707, 4.482, 5.850, 94.946, -2.067, -9.560, 50.828])
+        side = np.deg2rad([17.682, -.530, 17.863, 106.451, -43.774, -20.953, 40.570])
+        outbound = runner.GraspMotionPlan(
+            start_joints=center,
+            before_close=(runner.PlannedJointStage(
+                label="side2", tcp_pose=np.zeros(6), flange_pose=np.zeros(6),
+                joints=side, phase="free_open", path_clearance_margin=0.12,
+            ),),
+            after_close=(), after_release=(), empty_recovery=(), safety_scene=object(),
+        )
+        args = path_args()
+        args.min_flange_z = None
+        for executor, step, count in (
+            ("move_j", None, 2), ("move_j", 10., 5), ("move_j", 0., 1), ("mit", 10., 1)
+        ):
+            with self.subTest(executor=executor, step=step):
+                args.trajectory_executor = executor
+                args.active_return_execution_waypoint_deg = step
+                reverse = _reverse_active_observation_plan(
+                    outbound, args, "side2_return",
+                    modeled_tcp_pose_for_joints=runner._modeled_tcp_pose_for_joints,
+                    urdf_chain_geometry=runner._urdf_chain_geometry,
+                )
+                execute = mock.Mock()
+                _execute_active_route(None, reverse, args, "side2_return", execute, returning=True)
+                stages = execute.call_args.args[1]
+                nodes = np.stack([reverse.start_joints, *(stage.joints for stage in stages)])
+                self.assertIs(reverse.safety_scene, outbound.safety_scene)
+                self.assertEqual(len(reverse.before_close), 1)
+                self.assertEqual(len(stages), count)
+                self.assertTrue(all(stage.path_clearance_margin == 0.12 for stage in stages))
+                np.testing.assert_array_equal(nodes[-1], center)
+                np.testing.assert_allclose(nodes, np.linspace(side, center, count + 1), atol=1e-12)
+
+    def test_center_and_outbound_share_adaptive_execution_and_smooth_handoff(self):
+        center = np.deg2rad([-9.499, 19.811, -.965, 78.186, -4.608, -31.418, 50.961])
+        side = np.deg2rad([32.626, 31.917, -5.234, 73.38, -37.245, 6.375, 67.837])
+        args = path_args()
+        args.min_flange_z = None
+
+        def plan_for(goal):
+            return runner.GraspMotionPlan(
+                start_joints=center,
+                before_close=(runner.PlannedJointStage(
+                    label="observation", tcp_pose=np.zeros(6), flange_pose=np.zeros(6),
+                    joints=goal, phase="free_open", path_clearance_margin=0.133,
+                ),),
+                after_close=(), after_release=(), empty_recovery=(), safety_scene=object(),
+            )
+
+        for label in ("active_center", "active_side2"):
+            with self.subTest(label=label):
+                plan = plan_for(side)
+                handoffs = []
+                nodes = [center]
+                settle = mock.Mock()
+
+                def execute_stage(_arm, stage, _previous, _plan, stage_args):
+                    handoffs.append(stage_args._smooth_open_space_handoff_active)
+                    nodes.append(stage.joints)
+
+                def execute(*call):
+                    return execute_prevalidated_stages(
+                        *call, execute_prevalidated_stage_hook=execute_stage,
+                        wait_for_joint_settle_hook=settle,
+                        collision_context_for_planned_stage_hook=mock.Mock(),
+                    )
+
+                _execute_active_route(None, plan, args, label, execute)
+                self.assertEqual(handoffs, [False, True, True, True])
+                np.testing.assert_allclose(nodes, np.linspace(center, side, 5), atol=1e-12)
+                settle.assert_called_once()
+
+        for delta in ([3., 3., 0., 0., 0., 0., 0.], [42., 0., 0., 0., 0., 0., 0.]):
+            plan = plan_for(center + np.deg2rad(delta))
+            execute = mock.Mock()
+            _execute_active_route(None, plan, args, "active_center", execute)
+            self.assertIs(execute.call_args.args[1], plan.before_close)
+
     def test_return_micro_waypoints_can_be_disabled_explicitly(self):
         args = SimpleNamespace(active_return_execution_waypoint_deg=0.0)
         stage = runner.PlannedJointStage(

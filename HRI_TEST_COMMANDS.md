@@ -1,8 +1,1098 @@
 # 抓取、人手跟随与手势交接：测试命令
 
+<a id="hri-directory"></a>
+
+## 目录
+
+点击下面标题即可跳转。**先看当前常用入口**；旧章节中的“当前”“下一步”对应当时日期，历史相机、外参和实验参数不会被批量替换。
+
+<!-- HRI_TOC_START -->
+### 当前常用入口
+
+- [每次测试前的准备（2026-11-21）](#hri-5443165b8e78)
+- [E0(move_j) 抓取 → MIT 视觉伺服 → ArUco 自动 ROI 交接数据采集（2026-12-01）](#hri-mit-handover-aruco-shadow-20261201)
+- [奥比多视角短命令](#hri-orbbec-multi-profile)
+- [Radish 抓取、视觉跟随和全局相机＋力矩交接](#hri-radish-grasp-servo-handover)
+- [统一笛卡尔阻抗控制入口](#hri-unified-cartesian-control)
+- [GenX Adapter 真机抓取对照（E0 / E2 / E3）](#hri-genx-adapter-real-comparison)
+- [GenX 单 Adapter 统一实机训练数据采集（`--genx-adapter-collect`，2026-12-01）](#hri-genx-adapter-unified-collect)
+- [GenX 原始抓姿、仅桌面筛选对照（2026-11-21）](#hri-129ba9a3f789)
+- [11月10日与11月16日外参：同批只读对照（2026-11-21）](#hri-0edcbfcf91fe)
+- [只测腕部相机的深度缺口（2026-11-17）](#hri-2ace16b8cb9f)
+- [普通位置控制与遮挡清障（2026-11-17）](#hri-2dce1a67fff9)
+- [MIT 多视角抓取与振动采证（2026-11-14）](#hri-b0781744d6f0)
+    - [这轮需要保留的内容](#hri-50cbe2a1ccd5)
+- [当前：两模型固定持物实际松夹试验（2026-11-21更新）](#hri-fff06b13f7ea)
+- [固定持物同步采集（2026-11-12，当前T02入口）](#hri-c3148c9e78ec)
+    - [当前：直接读取120秒七轴反馈，无相机、无需R/B](#hri-90c1b4cf1447)
+    - [下一轮只采120秒无接触本底](#hri-19812de9b063)
+- [当前整套流程入口（2026-11-12）](#hri-076f38a43f9a)
+    - [先仅检查全局相机画面与人手识别](#hri-c7824cc4e508)
+    - [下一步：使能、当前位置保持并核对夹爪反馈](#hri-a641ed5ce56d)
+    - [当前：MIT 单视角识别、抓取和抬升（PARK＋GraspGenX，2026-11-12）](#hri-b814c1b7bb00)
+    - [多视角观察与抓取：中心＋两个侧视（2026-11-12）](#hri-e874458f4c58)
+    - [可选诊断：三份11月10日外参同批现场验证](#hri-b634b778fedf)
+    - [新相机夹指遮罩参考（本次已完成）](#hri-2509ba2be75d)% / 70%](#hri-7be84b907498)
+- [11. GraspNet 输入点数离线对比
+- [看状态、找日志与退出](#hri-2962f003e83f)
+
+<details>
+<summary>MGPC、旧手势/跟随与离线对比</summary>
+
+- [最新 T01：实际重跑 MGPC／GenX 与三路输入对照（2026-11-09）](#hri-e2cb683f1150)
+    - [T01 真机试跑：新混合 MGPC% / 70%](#hri-7be84b907498)
+- [11. GraspNet 输入点数离线对比＋NBV（用户要求，2026-11-09）](#hri-eeefdd3181b2)
+- [最新 T02：奥比腕部＋全局RealSense同步采集（2026-11-09）](#hri-734c55a672bd)
+- [1. 本次真机测试：跟随A手 → 学习B手 → 松夹](#hri-166e09c7aa94)
+- [2. 真机只跟随人手，不进入手势交接](#hri-3cb615beb881)
+- [3. 真机只测空夹爪：拇指食指比例开合](#hri-a4df69c4f3c0)
+- [4. 只测主程序相机、识别与深度，不连接CAN](#hri-8fdc5068fff7)
+- [5. 真机完整交接，但关闭有限记忆接近](#hri-4a69fe926777)
+- [6. 只看手指比例与自动学习，不动夹爪](#hri-13f016d2b499)
+- [7. 完整真机流程：GenX多视角抓香蕉 → 指定持物位 → 可视化跟随A → B手松夹](#hri-53512f4371e6)
+    - [7.1 11 月 2 日手跟随诊断：RGB 看见手，但掌心深度经常无效](#hri-3eada65cf68a)
+    - [7.2 持物拉拽：只读七轴力矩反馈与基线差值](#hri-a5abc351b589)
+    - [7.3 当前奥比：完整抓取后退出，再采静止拉／松力矩（2026-11-05）](#hri-cb051f506bf3)
+- [8. 离线对比 GraspNet 与 Gras% / 70%](#hri-7be84b907498)
+- [11. GraspNet 输入点数离线对比pGenX：Nero 夹爪和桌面](#hri-622d83d966a6)
+- [10. 网络权重离线重排：10% / 40% / 70%](#hri-7be84b907498)
+- [11. GraspNet 输入点数离线对比：3000 点 / 全量目标点](#hri-56831e7613f5)
+
+</details>放
+
+<details>
+<summary>相机SDK与手眼标定历史（0.1–0.29）</summary>
+
+- [0. 更换腕部奥比相机后的 SDK 测试（2026-11-02）](#hri-972325c93e82)
+    - [0.1 只安装奥比 SDK，复用现有环境](#hri-07632c5261c9)
+    - [0.2 先看相机型号和支持的分辨率，再看 RGB-D 对齐](#hri-1627e6a086e1)
+    - [0.3 测 YOLO 和人手深度（保留可视化）](#hri-f969b0e5df5d)
+    - [0.4 奥比手眼标定：先识别板，再采集（2026-11-02）](#hri-aaf9f860577d)
+    - [0.5 换回原实体标定板：先采12个姿态作对照](#hri-3fc3a3252ab3)
+    - [0.6 17:26 旧板21张已完成：后续只采关节／图像时序诊断](#hri-37971361df4d)
+    - [0.7 当前下一步：只转一次，比较三个独立的转角读数](#hri-cfc9f5ccf81d)
+    - [0.8 尺寸来源核对：已确认当前实体板与历史尺寸一致](#hri-b672e9e43265)
+    - [0.9 已确认的输入矛盾：不使用板尺寸也能复现](#hri-3a5e289b6570)
+    - [0.10 先推进流程联调：误差对照与奥比手势窗口预演](#hri-22f66fb146d8)
+    - [0.11 用户指定9月1日外参：离线应用对照已完成](#hri-47e1275c1c60)
+    - [0.12 清理后下一步：9月外参的单视角局部实机检查](#hri-6ca21894b74b)
+    - [0.13 在9月外参上修正旋转：离线拟合与留出对照](#hri-37bad1e67406)
+    - [0.14 当前只处理标定：保存输入的不相容下界](#hri-ac8f5a87af7b)
+    - [0.15 按重投影误差排除Top2／Top3：已执行离线对照](#hri-f32c0640fea9)
+    - [0.16 收敛阈值／最大迭代次数核查：未发现无限求解](#hri-112c48f02bc8)
+    - [0.17 初值、LM、Huber、姿态分布与角点：23组离线对照](#hri-36ad4aa26e5f)
+    - [0.18 能否按时间同步误差排除坏帧：元数据核查](#hri-49c52e54fde3)
+    - [0.19 当前执行：20秒连续图像／关节同步诊断](#hri-49fac884f668)
+    - [0.20 排除8°／15°异常对后重算：已完成](#hri-c34e8ecf65f4)
+    - [0.21 下一步：先重建可信的标定输入](#hri-9c644a0ed16e)
+    - [0.22 11月3日纯使能保持采集结果与下一步](#hri-7068cb910a20)
+    - [0.23 11月3日独立验证已完成：奥比试验外参](#hri-12040d655228)
+    - [0.24 新奥比外参的香蕉实机到位检查](#hri-d21a6475fd68)
+    - [0.25 11月3日实机复测：一侧贴近与新奥比夹指遮罩](#hri-5f525b727d09)
+    - [0.26 定位右指偏差：同一固定标记的两姿态只读对照](#hri-0f2ad63b46b6)
+    - [0.27 下一步：在抓取工作区补足不同姿态，离线验收新外参](#hri-145af98af7b7)
+    - [0.28 按11月3日全部可用照片联合求一次外参：候选及实机对位验证](#hri-29989d8ad975)
+    - [0.29 新外参完整试跑：抓香蕉 → 持物位 → 可视化跟随A手 → B手交接](#hri-982ff43d1719)
+
+</details>
+
+<details>
+<summary>香蕉A–H八组对照及修复历史</summary>
+
+- [9. 香蕉真机八组对比：单／多视角 × GraspNet／GraspGenX × 原始／MGPC](#hri-f2573f43a4a3)
+    - [9.0 C／D／E 核对结果与下一步（历史记录；最新 E 真抓取命令见 9.0.3）](#hri-742d02950eea)
+    - [9.1 先用相机实时检查 YOLO 掩膜（不连接机械臂）](#hri-cce2df4a35a3)
+    - [9.1.1 可选诊断：固定标记的只读核验（不要求重新标定）](#hri-10bd62c5107f)
+    - [9.1.2 修复后的验证顺序：单视角 → 多视角 → 八组](#hri-5e70c5645259)
+    - [9.1.3 抓住后持物抬到指定关节位（已默认启用）](#hri-b9ab1d3818e9)
+    - [9.1.4 11:39 A 与 11:42 B 的停止原因及修复（当前生效）](#hri-76c6156a7754)
+    - [9.1.5 11:54 B 的中心桌面修正（当前生效）](#hri-466bab5e1e48)
+    - [9.1.6 为什么简单场景仍被拒绝：实体夹爪、姿态和具体障碍的定位](#hri-138983686d15)
+    - [9.1.7 Nero 100 mm 候选修正：修改前后离线完整路径对照](#hri-c73299b4a392)
+    - [9.1.8 已接入主流程：GraspNet 和 GraspGenX 共用 Nero 候选修正](#hri-c4f95c17979a)
+    - [9.2 A：中心单视角，GraspNet，不加 MGPC](#hri-91b3c7f12499)
+    - [9.3 B：多视角融合，GraspNet，不加 MGPC](#hri-071799382055)
+    - [9.4 C：中心单视角，MGPC 后用 GraspNet](#hri-aac056f1b63d)
+    - [9.5 D：多视角融合，MGPC 后用 GraspNet](#hri-52801f6f7cf8)
+    - [9.6 E：中心单视角，GraspGenX，不加 MGPC](#hri-a917692c7aba)
+    - [9.7 F：多视角融合，GraspGenX，不加 MGPC](#hri-bbad87401943)
+    - [9.8 G：中心单视角，MGPC 后用 GraspGenX](#hri-913e67353872)
+    - [9.9 H：多视角融合，MGPC 后用 GraspGenX](#hri-f371c3163338)
+    - [9.10 执行及记录](#hri-53625d084fd4)
+
+</details>
+
+<details>
+<summary>原easychange的22组历史命令</summary>
+
+- [原easychange快记命令归档](#hri-0907aa7556eb)
+    - [原快记命令 01](#hri-e855ad823de7)
+    - [原快记命令 02](#hri-90723b9b76c8)
+    - [原快记命令 03](#hri-d0fd849fa355)
+    - [原快记命令 04](#hri-0fae16906653)
+    - [原快记命令 05](#hri-b1b4a60e891f)
+    - [原快记命令 06](#hri-a3f227ad8973)
+    - [原快记命令 07](#hri-ee23dae060d0)
+    - [原快记命令 08](#hri-5c711cf4a332)
+    - [原快记命令 09](#hri-ac622024c77b)
+    - [原快记命令 10](#hri-b469fd455439)
+    - [原快记命令 11](#hri-c5ef72412ff8)
+    - [原快记命令 12](#hri-bbf6e5c1934c)
+    - [原快记命令 13](#hri-37a1b38fb506)
+    - [原快记命令 14](#hri-5c41b852a0c9)
+    - [原快记命令 15](#hri-3cdcc96a088f)
+    - [原快记命令 16](#hri-78caf7700c07)
+    - [原快记命令 17](#hri-7603d137b71f)
+    - [原快记命令 18](#hri-ce3fbf30606c)
+    - [原快记命令 19](#hri-77e098c03ef0)
+    - [原快记命令 20](#hri-d30b6d84d708)
+    - [原快记命令 21](#hri-63fa92291e11)
+    - [原快记命令 22](#hri-2b1cfa691bbf)
+
+</details>
+
+<!-- HRI_TOC_END -->
+
+---
+
+<a id="hri-5443165b8e78"></a>
+
+## 每次测试前的准备（2026-11-21）
+
+```bash
+cd /home/yx/yx/panda_ws/src/whole-grasp
+conda activate grasp_yolo26
+ip -details link show can0
+```
+
+仅当can0尚未UP/1Mbps、且没有机械臂控制程序运行时，再启用接口：
+
+```bash
+sudo ip link set can0 up type can bitrate 1000000
+```
+
+相机和机械臂由SDK入口连接，不需要先启动ROS节点。同一时间使用一个控制发送器；只读静止采集是否保留既有发送器，按对应小节说明操作。
+
+| 当前项 | 本文件常用命令使用值 |
+| --- | --- |
+| 腕部相机 | Orbbec Gemini335，`CP0F4630000K` |
+| 全局交接相机 | Orbbec Femto Bolt，`CL87B530020` |
+| 固件 | `V111`（设备反馈1.11）；查询失败按通信问题核对，不跳过检查 |
+| 腕部外参 | 抓取和视觉伺服共用 `config/2026-11-26_11-11-14_calibration.json`（PARK） |
+| YOLO Visible | `models/food18_visible_dual_v2_nov25_best.pt`（18 类实例分割） |
+| 桌面参考 | `--grasp-table-reference-z -0.008 --table-z -0.008` |
+| 桌面工作区外扩 | CLI默认20mm；11月21日GenX桌面筛选命令显式为`0.020`。11月12日单视角历史命令显式为`0`，复现实验时不要混改 |
+
+`move_j`用于普通位置轨迹，MIT用于其单独试验；不因更新文档而互换执行器或增益。table-only原生抓姿对照不采Adapter训练标签，普通GenX入口保留原来的自动训练数据采集。
+
+**启动队列保护更新（2026-11-21）：** 13:04实机重试仍在启动阶段检测到J7移动约0.333°；只发`0x04`清队列不够。随后启动增加`0x06`终止当前轨迹，但13:26仍检测到J6移动约1.935°，尚未采图或运行GenX。对照失败清理流程，终止轨迹后紧接着发送速度0和实测当前位置`move_j`保持，关节才逐步停稳；此前启动代码却等关节先静止后才发保持，顺序不一致。现已改为使能后发送`0x06`、`0x04`，速度设0，读取当前关节并立即下发当前位置保持，再确认停稳。此顺序尚未再次接机械臂验证；本段命令只有启动检查通过后才会进入相机或抓取。
+
+**11 月 26 日重连保持更新。** 控制器已使能且七轴在普通关节位置模式稳定保持时，重连沿用原保持。七轴均处于禁用状态时走冷启动。两条路径都在设置运行速度后核对实测关节与保持参考，初始位确认后再核对一次，并从最新位置复算桌面路径。超出保持参考 1°、停稳验证超时或控制器状态不明时，本轮停止在初始动作之前。终端的 `startup hold drift` 会标出移动最大的关节。14:48 的 E2 轮次在按回车前已下沉约 12 cm，相关位移已用于离线回归，待实机验证。
+
+<a id="hri-mit-handover-aruco-shadow-20261201"></a>
+
+## E0(move_j) 抓取 → MIT 视觉伺服 → ArUco 自动 ROI 交接数据采集（2026-12-01）
+
+完整链路：**E0 + `move_j` 抓取并抬升 → 自动切入 MIT 视觉伺服（腕部相机中远距跟踪人手，靠近至 28 cm 提前停臂避开近距深度盲区）→ 外部 Femto Bolt RGB 相机识别夹爪 ArUco 码自动外扩并锁死动态接取区（免外参标定、不限左右手）→ MIT 停臂 shadow 数据采集（不开夹）**。
+
+数据默认保存至 `logs/handover_mit_dataset_20261201/<split>/<group>/`（不指定 `--group/--split` 时保存至 `logs/handover_fusion_20261201/e0_movej_mit_shadow/`），与旧的普通位置模式数据集隔离。
+
+### 1. 完整流程：E0(`move_j`) 抓取 → 抬升 → MIT 视觉伺服 → ArUco 自动 ROI 采集
+
+```bash
+bash scripts/collect_handover_shadow.sh \
+  --target-class cucumber \
+  --aruco-dict DICT_4X4_50 --aruco-id 0 \
+  --group mit_grasp01 --split train
+```
+
+- `--target-class` 默认 `banana`，可按实际物体改成 `cucumber`、`radish` 等。
+- `--aruco-dict` 默认 `DICT_4X4_50`；可重复传多个 `--aruco-id`（例如左右两侧各贴一个码：`--aruco-id 0 --aruco-id 1`），不传则接受该字典下任意 ID。
+- `--aruco-expand` 默认 `3.0`（以二维码像素边长为基准向四周外扩的倍数，框偏小或偏大时可直接调该参数）。
+- 接收手默认 `Any`（ROI 内任一手有效）；如需限定单手可传 `Left` 或 `Right`。
+
+### 2. 已抓稳物体时跳过抓取，直接测/采 MIT 视觉伺服 + 交接
+
+```bash
+bash scripts/collect_handover_shadow.sh --held \
+  --aruco-dict DICT_4X4_50 --aruco-id 0 \
+  --group mit_grasp01 --split train
+```
+
+### 3. 尚未贴二维码时，临时退回手动 `R` 框选
+
+```bash
+bash scripts/collect_handover_shadow.sh \
+  --target-class cucumber --roi-mode manual \
+  --group mit_grasp01 --split train
+```
+
+### 4. 采集操作与按键说明（在外部相机窗口按键）
+
+1. **停臂**：腕部视觉伺服跟踪人手到 28 cm 时自动冻结 MIT 姿态停臂；shadow 模式下也可按 `S` 手动停臂。
+2. **动态接取区**：停臂稳态后，外部相机自动检测夹爪上的 ArUco 码（青色角点框），连续 3 帧稳定后自动冻结绿色 ROI 框（人手遮挡二维码后框保持不动）；如需调整可按 `R` 手动重画，或按 `C` 重新检测锁框。
+3. **打标签并记录**（全程 7 轴关节角 `q`、力矩 `tau`、外部 RGB 视频和手部关键点均实时写入 `samples.jsonl` 与 `global/global_rgb.avi`，shadow 模式绝不松夹）：
+   - `N`：无接触 / 刚停臂静止（用于采集刚运动完的残余抖动反例）
+   - `H`：手伸入 ROI 握住不拉 / 悬空靠近不碰
+   - `T`：碰 / 推 / 压物体（反例）
+   - `P`：正常握住并轻拉 / 接走（正例）
+   - `U`：动作结束撤手
+   - `Q`：退出采集
+
+<a id="hri-orbbec-multi-profile"></a>
+
+## 奥比多视角短命令
+
+在脚本名后加 `--profile orbbec-multi`。预设从 `config/pipeline_orbbec.yaml` 读腕部相机、夹指遮罩、11 月 26 日 PARK 外参和 Food18 Visible 权重，并带上 GraspGenX、多视角采集和点云过滤参数。该 YAML 的 `grasp.table_z: -0.008` 为点云桌面配准和碰撞检查提供同一个默认桌高，单位为米。临时对照时可用 `--calib-json`、`--handeye` 或 `--yolo-weights` 覆盖。
+
+最后接近时，两根张开的夹指允许接触由 YOLO 掩码和深度共同确认的香蕉、胡萝卜、黄瓜、土豆、白萝卜和西红柿。桌面、墙面、未知点及夹爪本体继续检查。用 `--grasp-movable-contact-classes ''` 可恢复严格对照，建议同一组实验统一使用一种策略。
+
+默认尝试中心加两个侧视，中心和至少一个有效侧视保留后即可继续抓取。做严格三视角对照时加 `--grasp-required-view-count 3`。要临时改桌高，用 `TABLE_Z` 同时更新采集和碰撞检查参考。运行阶段、实机执行、目标物体、执行器和预览按本次实验显式传入。
+
+```bash
+bash scripts/run_grasp_safe.sh --profile orbbec-multi \
+  --phase grasp --execute --target-class banana --trajectory-executor move_j \
+  --graspgenx-table-only --preview-cloud --save-dir logs/genx_table_only_banana_multi
+```
+
+默认沿用六项场景感知评分，运动代价权重为 0。第一侧拍完回中心，用中心与首侧的配准融合点云重排第二侧。要试局部夹持窗口选角，在同一条命令后加 `--active-nbv-local-windows`。两种模式都用通过验收的中心及侧视融合点云做最终抓取规划，执行时继续检查关节、完整往返路线和运行时保护。[选角实现](research/ACTIVE_PERCEPTION.md#measured-second-side-nbv-20261125)
+
+要试按目标中心与关节构型减少重复 IK，在场景感知多视角命令后加 `--active-nbv-reachability-map config/nbv_reachability_orbbec_20261124.json`。匹配到有重复失败记录的摆位时，0° 与 180° 附近对应的方位／倾角会跳过常规 IK。候选不足时再补算。启用后可从 `[ActiveNBV][reachability]` 查看匹配样本数和延后的机位。[分区和耗时](artifacts/nbv_workspace_reachability_20261126/README.md)
+
+<a id="hri-radish-grasp-servo-handover"></a>
+
+## Radish 抓取、视觉跟随和全局相机＋力矩交接
+
+一条命令完成识别、多视角采集、GraspGenX 抓取和抬升，然后由腕部奥比跟随接收手。交接使用全局 Femto Bolt 的接取区域和七轴力矩反馈。腕部与全局窗口均开启。示例中的 `Right` 按全局窗口里的手标签填写。
+
+```bash
+bash scripts/run_grasp_safe.sh --profile orbbec-multi \
+  --phase all --execute --target-class radish \
+  --trajectory-executor move_j \
+  --graspgenx-contact-advance auto --nero-grasp-refine \
+  --enable-servo-delivery --target-source mediapipe \
+  --hand-camera-center --delivery-distance 0.05 --servo-preview --servo-diagnostics --servo-push-recovery \
+  --fusion-handover shadow --fusion-receiver-side Right \
+  --fusion-global-backend orbbec --fusion-global-serial CL87B530020 \
+  --fusion-global-width 1280 --fusion-global-height 720 --fusion-global-fps 30 \
+  --fusion-pull-model artifacts/handover_reviewed_pilot_20261110/models/all_joints.json \
+  --save-dir logs/radish_movej_fusion_shadow
+```
+
+等机械臂进入保持后，在全局窗口按 `R` 框选接取区域，手离开物体后按 `B` 采力矩基线。满足当前全局视觉条件且检测到新的持续轻拉时，窗口显示 `WOULD_RELEASE`。这是候选记录，夹爪保持原夹持指令。同 MIT 模式的七轴模型仍是离线候选，已有跨抓取漏检和姿态变化后的持续高分记录。[模型验证记录](artifacts/handover_reviewed_pilot_20261110/README.md)
+
+跟手中若测到机械臂明显偏离已下发的目标且还在向外偏移，腕部窗口显示 `PUSH_RECOVERY`，跟随暂停，末端在固定目标的阻抗下回靠。回位停稳后重新采集人手帧。该模式依据位置和速度识别扰动，回靠速度随偏差、原刚度和阻尼变化。交接停车后由既有交接保持逻辑接管。
+
+<a id="hri-unified-cartesian-control"></a>
+
+## 可选：抓取全程使用笛卡尔阻抗控制
+
+`--trajectory-executor cartesian` 用于单独验证抓取阶段的笛卡尔阻抗轨迹。日常完整抓取后跟手请使用上方的 move_j 加自动 MIT 交接命令。
+
+以下旧命令会在抓取全程使用笛卡尔阻抗，并以 follow-only 方式跟手。
+
+```bash
+bash scripts/run_grasp_safe.sh --profile orbbec-multi \
+  --phase all --execute --target-class banana --trajectory-executor cartesian \
+  --mit-max-joint-vel-deg-s 12 --mit-max-joint-accel-deg-s2 12 \
+  --graspgenx-contact-advance auto --nero-grasp-refine \
+  --enable-servo-delivery --servo-follow-only --servo-preview --hand-camera-center \
+  --save-dir logs/banana_cartesian_follow
+```
+
+**11 月 21 日 J7 跟踪修正。** 两次真机运行均在初始位途中因 J7 跟不上而停止。规划轨迹现在按新关节反馈推进，默认参考最多领先实测约 1.72°。超过这段距离会先暂停推进，连续 5 秒无法推进时会报告 `Cartesian route stalled`、受限关节和实测角度。原有 2° 跟踪误差保护继续生效。
+
+**19:05 真机停在 J5。** 停机前最后约两秒七轴实测位置保持不变。J5 的固件位置项约 0.030 N·m，扣除反向的笛卡尔项后，按主机命令估算的净驱动项约 0.025 N·m。现在计划轨迹的 J5–J7 复用原 MIT 关节跟踪的 Kp/Kd，默认 Kp 为 10/5/5、Kd 为 0.5/0.3/0.3。跟手仍用原有柔顺配置。
+
+初始位预检同时核对夹爪 CAD 和桌面的距离，默认最小余量 5 mm。19:05 起点按模型仅余 3.49 mm，新预检会拒绝从该位置自动起步。用现场受控操作让夹爪离开桌面、确认停稳后，再使用上方同一命令。修正已通过离线检查，真机到位仍待验证。
+
+**19:14 开爪反馈修正。** 设备固件 1.11 在 MIT 下全开反馈可能显示 `99.911 mode=angle`。发送 100 mm 宽度命令后，程序可按实测 CAN 对照把这种反馈用作 99.911 mm 的全开确认候选，仍需连续两帧不同的新反馈满足原开口容差。终端保留 SDK 的原始模式，并打印 `v111_mit_open_candidate_m`。上方命令可直接复用。
+
+**19:23 笛卡尔保持反馈恢复修正。** 处理首帧时，SDK 的 J3/J4 成组位置反馈有 103.7 ms 未更新。停机前约两秒，关节目标和实测值均保持固定。固定笛卡尔保持现在也可使用既有的 0.5 秒恢复窗口，等待三组新鲜、时间递增且实测稳定的反馈，确认后继续原保持；运动中的反馈超龄仍走原保护。100 ms 反馈时限继续生效。`mit_recent_control.json` 会记录恢复结果和故障时的各轴反馈时间。命令参数可直接复用。
+
+**19:29 中心位收敛与卡顿修正。** 停机前约 1.65 秒，目标和实测角度几乎不变，法兰位置复算约差 10.3 mm。规划段在接近原跟踪边界时逐步减速，并使用连续摩擦补偿。观察位末段若关节、姿态和速度已达标但位置仍超差，才逐步增强位置纠偏，沿用原纠偏力上限和 8 mm 到位要求。每段的减速、暂停和到位误差写入 `experiment_result.json` 的 `cartesian_routes`。原命令可复用，修正后的真机到位和流畅度待验证。
+
+<a id="hri-129ba9a3f789"></a>
+
+## GenX 原始抓姿、仅桌面筛选对照（2026-11-21）
+
+新增 `--graspgenx-table-only`。流程为三视角采集/融合 → GenX 原生候选 → CAD 桌面净空筛选 → 原始 GenX 分数顺序 → 固定抓姿的 IK/完整路径验证 → 第一条可执行候选。保留 GenX 内部采样和 top-k 设置；这里的“原始”指生成器返回的候选，不是绕过其内部判别器/top-k。最多检查的候选数仍受 `--grasp-preflight-max-candidates` 限制。
+
+该模式关闭实际开口/接触几何质量筛选、自动推进、宽度方向居中、Nero 姿态修正、人工推荐分及自适应预抓/抬升姿态回退。无法执行就换下一条原始候选，全部失败则停止。相机/基座/TCP 坐标转换保持必要的几何映射，并在执行前核对接触位姿与原始 GenX 输出一致。IK、关节限位、CAD 桌面复查、整臂/环境碰撞、实时反馈与空抓保护继续工作；规划仍有计算耗时。
+
+**数据用途：** 保留普通测试日志、输入云、候选、实际选择与结果，`experiment_result.json` 的 `method.adapter_training_eligible=false`。不创建 Adapter 的 `scene_XXXX` 五文件训练数据，也不写 Adapter 标签。默认普通 GenX 命令仍自动采集训练数据。该开关会覆盖旧命令残留的 `--nero-grasp-refine`、`--graspgenx-contact-advance auto` 及 compact 留存模式，避免对照混用。
+
+以下命令测试目标抓取，保持三视角融合、当前桌高与 move_j。运行后仍需查看最终姿态并确认 GRASP；本次代码修改没有启动真机。比较两种策略时，物体摆放、起始关节角、视角/模型/seed 应保持一致。沿用安全启动器的固定验证抬升与抓后持物流程。
+
+```bash
+set -o pipefail
+GENX_TABLE_RUN_DIR="logs/genx_table_only_tomato_$(date +%Y%m%d_%H%M%S)"
+mkdir -p "$GENX_TABLE_RUN_DIR"
+bash scripts/run_grasp_safe.sh --profile orbbec-multi \
+  --phase grasp --execute --target-class tomato --trajectory-executor move_j \
+  --grasp-required-view-count 3 --graspgenx-table-only --preview-cloud \
+  --save-dir "$GENX_TABLE_RUN_DIR/workflow" \
+  2>&1 | tee "$GENX_TABLE_RUN_DIR/terminal.log"
+```
+
+确认终端出现 `[genx-eval] table-only`。检查 `grasp_candidates.json` 的 `workflow_preflight_reason` 区分固定姿态规划失败与预算未检查；选择记录中的 `genx_original_pose_preserved=true` 说明接触抓姿未改。规划验证通过和真实抓取成功需要分别查看，不能仅凭“找到可执行路线”判断抓取效果。
+
+<a id="hri-genx-adapter-real-comparison"></a>
+
+### GenX Adapter 真机抓取对照（E0 / E2 / E3）
+
+在 `grasp_yolo26` 环境从工程目录运行。三组共用 `move_j`、桌高 −8 mm 和 seed 42。桌面初筛和接近路径的夹爪 CAD 桌面检查均保留，额外余量均为 0 mm。最后接近目标时，张开的夹指对环境用最近点及其周围 4 点的有符号距离均值，规划门槛为 0 mm。`scripts/run_grasp_safe.sh` 默认已将路径/非工具/运行时安全距离收口为 1 mm（`0.001`）、相机碰撞模型设为 `gemini_335_boxes`、预抓取偏移设为 40 mm（`0.04`，后续如需测试无预抓取可在命令前加 `PREGRASP_OFFSET=0.0`），并使用纯 Fast IK（`8` 种子含全局 7 轴 Halton 构型，关闭 Full IK 回退）。`--profile orbbec-multi` 从 `config/pipeline_orbbec.yaml` 读取 Food18 Visible 权重和 11 月 26 日的 PARK 外参。各组测试前把物体恢复到同一摆放位置，沿用同一初始观察姿态。
+
+拍摄中心视角并尝试两个侧视角。两个侧视角相差不足 45° 时跳过该候选。如果最终保留中心和一个有效侧视角，回到已验证的中心后就用两视角融合结果交给 GenX。保留三个有效视角时用三视角融合结果。
+
+**第一轮 E0｜纯 GenX ＋ 桌面筛选**
+
+```bash
+set -o pipefail
+GENX_EVAL_RUN_DIR="logs/genx_adapter_table_only/E0_radish_$(date +%Y%m%d_%H%M%S)"
+mkdir -p "$GENX_EVAL_RUN_DIR"
+bash scripts/run_grasp_safe.sh --profile orbbec-multi \
+  --phase grasp --execute --target-class cucumber --trajectory-executor move_j \
+  --active-side-view-count 2 --grasp-required-view-count 2 --no-mgpc --preview-cloud \
+  --graspgenx-table-only --graspgenx-table-margin 0 --graspgenx-table-path-margin 0 \
+  --graspgenx-finger-clearance-samples 5 --graspgenx-finger-path-margin 0 --graspgenx-seed 42 \
+  --graspgenx-num-grasps 64 --graspgenx-topk-per-pass 20 \
+  --genx-adapter-model E0 \
+  --save-dir "$GENX_EVAL_RUN_DIR/workflow" \
+  2>&1 | tee "$GENX_EVAL_RUN_DIR/terminal.log"
+```
+
+**E2 或 E3｜GenX ＋ Adapter ＋ 桌面筛选**
+
+下面直接运行 E3。跑 E2 时把 `GENX_EVAL_MODEL=E3` 改为 `GENX_EVAL_MODEL=E2`，模型和日志目录会一起切换。
+
+```bash
+set -o pipefail
+GENX_EVAL_MODEL=E2
+GENX_EVAL_RUN_DIR="logs/genx_adapter_table_only/${GENX_EVAL_MODEL}_radish_$(date +%Y%m%d_%H%M%S)"
+mkdir -p "$GENX_EVAL_RUN_DIR"
+bash scripts/run_grasp_safe.sh --profile orbbec-multi \
+  --phase grasp --execute --target-class cucumber --trajectory-executor move_j \
+  --active-side-view-count 2 --grasp-required-view-count 2 --no-mgpc --preview-cloud \
+  --graspgenx-table-only --graspgenx-table-margin 0 --graspgenx-table-path-margin 0 \
+  --graspgenx-finger-clearance-samples 5 --graspgenx-finger-path-margin 0 --graspgenx-seed 42 \
+  --graspgenx-num-grasps 64 --graspgenx-topk-per-pass 20 \
+  --genx-adapter-model "$GENX_EVAL_MODEL" \
+  --genx-adapter-lambda-position 0.75 --genx-adapter-lambda-rotation 0.75 \
+  --save-dir "$GENX_EVAL_RUN_DIR/workflow" \
+  2>&1 | tee "$GENX_EVAL_RUN_DIR/terminal.log"
+```
+
+E0 绕过 Adapter。E2 和 E3 在去噪中使用位置和旋转强度各 `0.75`。生成后，候选只做桌面筛选，按 GenX 原分数检查固定抓姿。自动推进、居中、开口及接触几何筛选和 Nero 姿态修正均关闭。通过 IK、碰撞和路径检查的抓姿会进入最终预览，现场确认后执行闭爪和验证抬升。
+
+每轮保留普通实验日志和 `terminal.log`。用 `experiment_result.json` 的 `views.used_for_final_reconstruction` 核对实际融合视角数，做模型对照时按两视角、三视角分别比较。分别记下桌面筛选通过数、是否找到可执行路径，以及现场观察到的物体是否随夹爪离桌并保持。`status=success` 是程序状态，实物结果由现场观察记录。
+
+<a id="hri-genx-adapter-unified-collect"></a>
+
+### GenX 单 Adapter 统一实机训练数据采集（`--genx-adapter-collect`，2026-12-01）
+
+用于采集支撑单 Adapter（$\tilde{\epsilon}_\theta = \epsilon_\theta + \alpha_t g_\phi$）纯残差训练与具身约束引导训练的自包含 5 文件场景包（`scene_meta.json`、`object_points.npy`、`environment_points.npy`、`raw_grasps.json`、`refined_grasps.json`，可直接打包拷贝至另一台训练机）。全程自动继承 `scripts/run_grasp_safe.sh` 的顺滑执行参数（`--move-j-single-edge-async`、`--nero-max-joint-acc 0.8`、`--nero-fine-speed-percent 4`、`--target-approach-async-subdivide`），关闭一切启发式姿态/深度修补，保留全部原生 `E0` 候选。
+
+```bash
+# 采训练集（默认 train，只需写物体名）
+bash scripts/collect_genx_adapter.sh cucumber
+bash scripts/collect_genx_adapter.sh radish
+
+# 采离线测试集（第二个参数填 test）
+bash scripts/collect_genx_adapter.sh carrot test
+```
+
+**采集规范与交互操作说明：**
+
+1. **轻微插桌候选保留（防多样性变差）**：`raw_grasps.json` 保留全部原生候选；执行队列优先排 `table_safe == True`，同时保留轻微擦桌（默认 `>= -15 mm`，可用 `--genx-adapter-collect-table-min-clearance` 调整）的高分斜抓/侧抓，供下发前虚拟预偏移使用。
+2. **下发前虚拟预偏移（安全修正碰撞/擦桌候选）**：
+   - 当全部候选均未通过初始预检时自动弹出虚拟预偏移窗口；或 Top-1 候选失败时在终端输入 `v` 弹出（直接回车则跳过采用首个安全候选）。
+   - 机械臂保持在高空观察位静止，点击虚拟平移/旋转/绕 approach 翻 180° 会实时重跑完整桌面+碰撞+IK 预检；状态变绿（`预检通过，可安全进入`）后点击`安全进入微调`，真机直接飞往无碰撞安全位姿，结果仍挂在原碰撞候选 `candidate_id` 名下。
+3. **到达后的示教微调与高空 `flip180` 重进**：
+   - 到达前终端打印 `dJ7_from_obs` / `max_wrist_from_obs`；若原生位姿已经很好，不点动直接闭爪验证，保留 **20%–40% 零修正正样本（$\Delta T = 0$）**。
+   - 严禁在物体旁原地大旋转：需要换侧时点击**`高空翻转180°重进`**，程序自动先撤回高空 → 绕 approach 轴翻 180° → 重新规划顺手路径安全重进（落盘为普通修正样本，不加额外标签）。
+4. **情况 B（执行中途触发实时碰撞软停）恢复**：
+   - `before_close` 途中软停不会直接退出整场，而是写入 `runtime_interruptions`（不污染 `physical_grasp_success`）；
+   - 确认物体未被碰移后在终端输入 `yes`，机械臂自动安全撤回高空并回到当前候选的虚拟预偏移窗口继续微调重进；若物体已移位输入 `no` 结束本场重拍。
+5. **P0 物理成败真值强制落盘**：
+   - 闭爪抬起完成（或抓空）后，终端强制提示输入 `s`（成功抓稳）/ `f`（失败，并填原因如 `missed / slipped / collided / shifted`）/ `u`（未知），立即写入 `refined_grasps.json` 与 `scene_meta.json` 的 `physical_grasp_success`。
+6. **数据分布建议**：每场景真机只采 1–2 个物理验证样本；新增 60–100 场景，覆盖细长/紧凑多类物体、每物 4–6 个摆放朝向与桌面不同位置（充分变化 `q_generation_start`），60%–70% 单物 + 30%–40% 贴桌/邻近障碍杂乱场景，约 75%–85% 顺手低代价 + 15%–25% 必要时的另一侧保留双峰能力。
+
+### GenX Adapter 静止预览
+
+在 `grasp_yolo26` 环境从工程目录运行。腕部相机拍摄当前静止视角，机械臂反馈只读。窗口显示两批共 128 条抓姿、原筛选保留的 40 条、桌面检查和最高分抓姿。`--check-ik` 另外用现有 TRAC-IK 检查原始预抓位和目标位，结果是端点指标。
+
+```bash
+python scripts/preview_genx_adapter.py \
+  --config config/pipeline_orbbec.yaml --target-class tomato \
+  --genx-adapter-model E2 --check-ik --save-dir logs/genx_adapter_preview
+```
+
+用 `--genx-adapter-model E0|E1|E2|E3` 切换。E0 是默认的原始 GenX，E1 采用历史 M1 第 40 轮，E2 和 E3 分别采用第 109 轮和第 68 轮的验证最优权重。E1–E3 的位置和旋转强度默认都是 `0.75`，可分别传 `--genx-adapter-lambda-position 0.5` 和 `--genx-adapter-lambda-rotation 0.75`。两者同时设 `0` 时走原始 GenX。也可以在 pipeline YAML 设置以下默认值，命令行优先。
+
+```yaml
+genx_adapter:
+  model: E0
+  lambda_position: 0.75
+  lambda_rotation: 0.75
+```
+
+静止预览默认写精简日志，`scene_meta.json` 中的 `genx_adapter` 记录实际使用的权重、强度、时间步和场景条件。
+
+### GenX 人工修正采集
+
+在机械臂电脑的桌面终端开启 `grasp_yolo26` 环境，从工程目录运行。默认使用三视角，按原始 GenX 分数从高到低选择通过桌面、IK、张爪接近和返回检查的首条候选。看完候选预览并在终端确认后，机械臂张爪到达原始抓姿，上位机才开放点动。
+
+```bash
+bash scripts/collect_genx_manual.sh --execute --target-class radish --record-pointcloud-stages
+```
+
+人工采集入口用 `--graspgenx-table-margin 0.003` 统一初筛、执行前复查和接近阶段的夹爪 CAD 桌面净空门槛。桌面门槛为 `3 mm`，环境障碍点云的规划净空默认要求 `5 mm`。
+
+接近方向和基座高度每步 2 mm，开口方向和夹指宽面侧移每步 4 mm，绕 TCP X、Y、Z 每次 5°。夹爪全程保持张开。按「保存姿态（S）」记录当前实测位姿和目测标签。按「下一条」会从实测位置验证返回路线，回到观察位后再预览下一条候选。返回路线在发指令前被拦下时，界面会显示原因并停留在当前候选。直接结束时机械臂停在当前位置。
+
+在 `logs/genx_manual_*/workflow/<run_id>/scene_0001/` 查看五个精简训练文件。`raw_grasps.json` 记录原始姿态和张爪路线结果，`refined_grasps.json` 通过 `candidate_id` 关联人工实测姿态。`physical_grasp_success` 留空，完整抓取路径验证留为 `not_checked`。各视角 RGB-D 和融合前后点云保存在同一轮的 `pointcloud_diagnostics/`。
+
+### 正常抓取流程中的调姿与记录
+
+用下面的主流程命令采集 Adapter 姿态残差。程序照常选视角、过滤并融合点云，再按 GenX 原分数选择通过桌面初筛、张爪到位和返回路径检查的原始候选。到正式抓取位后弹出调姿窗口，采集过程保持张爪。
+
+```bash
+bash scripts/run_grasp_safe.sh --profile orbbec-multi \
+  --phase grasp --execute --target-class radish --trajectory-executor move_j \
+  --genx-residual-collect --no-mgpc --preview-cloud \
+  --save-dir logs/radish_genx_residual
+```
+
+点动窗口的「沿物体向前／向后」使用融合目标点云的水平长轴，每次 4 mm，保持夹爪高度和朝向。接近和基座升降每次 2 mm，夹爪侧移每次 4 mm，绕 TCP X、Y、Z 各是 5°。按 `S` 保存实测姿态，「下一条」检查返回路径后切换同一批候选。训练记录 `scene_0001/` 和各视角 RGB-D、融合前后点云 `pointcloud_diagnostics/` 都在本轮目录内。
+
+在常用的 `run_grasp_safe.sh` 抓取命令里加 `--teach-grasp`。该开关同时开启 compact 训练记录和点云阶段记录。
+
+```bash
+bash scripts/run_grasp_safe.sh --profile orbbec-multi \
+  --phase grasp --execute --target-class radish --trajectory-executor move_j \
+  --graspgenx-contact-advance auto --nero-grasp-refine --no-mgpc \
+  --teach-grasp --preview-cloud --save-dir logs/radish_grasp_teach
+```
+
+程序先按常规 GenX 后处理选姿态，在终端确认后张爪到达正式抓取位。到位后弹出窗口，可以点动并按 `S` 保存实测姿态。按 `Y` 原地试夹会记录闭合反馈，随后用「张开夹爪」并核对场景，才能继续调整或切换候选。点「确认闭爪并继续」会保存当前姿态。如果有点动，程序从当前位置重新检查夹爪开口、抬升和空抓退回路线。通过后原地闭爪，接着执行原命令的抓取后续。compact 文件和 `pointcloud_diagnostics/` 保存在同一轮目录。
+
+点「下一条」可改看同批中另一个通过完整路径检查的候选。程序验证张爪退回路线，回到规划起点后预览下一条，在终端确认后执行到位。已保存的姿态仍归原候选。「下一条」只在有其他候选通过检查时显示。
+
+### 西红柿完整后处理与 compact 采集
+
+**点云过滤对照。** 在需要排查的现有命令末尾加 `--record-pointcloud-stages`。它在本轮 `pointcloud_diagnostics/` 保留初始、中心和侧视的原始 RGB、深度窗和夹爪过滤结果，遮罩拒绝的帧仍保留原始输入。融合完成后保存末级过滤前、去噪后、最终裁剪后和规划环境 PLY。逐视角已发生的裁剪可用单视角 RGB-D 与融合结果核对。此开关可与 `--genx-training-log-mode compact` 一起用，诊断数据保存在正式运行目录。采完用下面命令生成可离线用浏览器打开的交互页面。
+
+```bash
+python tools/render_pointcloud_diagnostics.py '替换为本轮终端显示的 pointcloud_diagnostics 路径'
+```
+
+与上面的西红柿对照使用相同的三视角、桌高、夹爪和 `move_j` 配置。普通 GenX 流程依次做接触几何验证、自动搜索推进量及居中、完整路径验证；没有可用原生方案时，开启 Nero 姿态修正搜索。`compact` 在原日志目录保留每个场景的五个训练文件和小型实验结果 JSON；RGB、深度、原始视角档案和轨迹由流程在临时目录使用，收尾时清理。终端仍显示预览和执行确认所需的信息。
+
+GenX 的默认接触深度硬门槛已关闭。左右深度仍用于记录，目标开口范围、夹指穿入、桌面净空和完整路径继续检查。自动推进会使用第一个通过剩余几何检查的深度，有些候选会更早通过。复现旧 10 mm 硬门槛时可显式传 `--grasp-physical-min-contact-inset 0.010`。
+
+```bash
+GENX_COMPACT_RUN_DIR="logs/genx_full_postprocess_tomato_compact_$(date +%Y%m%d_%H%M%S)"
+bash scripts/run_grasp_safe.sh --profile orbbec-multi \
+  --phase grasp --execute --target-class tomato --trajectory-executor move_j \
+  --grasp-required-view-count 3 --preview-cloud \
+  --graspgenx-contact-advance auto --nero-grasp-refine --genx-training-log-mode compact \
+  --save-dir "$GENX_COMPACT_RUN_DIR/workflow"
+```
+
+采集结束后以终端 `[genx-training]` 打印的 `scene_0001` 路径为准。现场若只碰到西红柿、没有把它抬离桌面，记作实物失败。程序的 `status=success` 和夹爪反馈单独保存。可以运行下面的命令核验训练文件，并依据现场观察补标已执行的抓取。`failure`、`success` 和 `unknown` 分别表示实物失败、成功和无法确认。
+
+```bash
+python tools/verify_genx_training_data.py '替换为终端打印的实际scene_0001路径' \
+  --record-physical-result failure --observation-source '现场观察：只碰到西红柿，未抬离桌面'
+```
+
+**21:49 启动通信失败（2026-11-18）：** 新命令在 `arm_setup` 查询不到固件，`motion_sent=false`，尚未进入采图、GenX 或抓取。后续最多3次固件只查询均无回复，can0 为 UP／1Mbps，但 RX 增量0、TX增量3；不是已证实的 V111 配置不匹配。待核现场供电／指示灯与 CAN 连接，未跳过固件检查、复位或自动重跑。[本轮证据与诊断](artifacts/firmware_query_20261118_214906/README.md)。
+
+**GenX 训练数据自动保存（2026-11-18）：** 下方现有 GenX 抓取命令直接运行即可，每次进入抓取规划时自动在原 `save-dir/<run_id>/scene_0001/` 保存五文件训练数据；后续规划依次编号。无需新增采集参数，默认保留原有测试日志。规划失败或执行异常同样保留已取得的记录，缺项标明不完整。桌面净空与完整路径碰撞保护保持，明确的 CAD 桌面拒绝有独立失败标记；详见[采集字段、路径和核验工具](research/GENX_TRAINING_DATA.md#src-genx-compact-collection-20261118)。本次未运行真机。
+
+**当前桌面参考更新（2026-11-17）：** 用户实测桌面约为基坐标`z=-0.008m`。当前普通位置清障启动器及本文常用单/多视角命令已同时使用`--grasp-table-reference-z -0.008 --table-z -0.008`，对齐、工作区高度裁剪及碰撞检查共用此参考。旧实验记录中的`z=0`保留为历史条件；复用旧命令时需同时替换这两个参数。几何间距和其他保护门限保持原值，本次未执行真机。
+
+<a id="hri-0edcbfcf91fe"></a>
+
+## 11月10日与11月16日外参：同批只读对照（2026-11-21）
+
+11 月 21 日当时沿用 11 月 10 日 PARK。本节命令用于复核两份历史外参。两份文件各自标定集的平均位置残差为 3.47/2.16 mm，平均角度残差为 0.562/0.405°。
+
+本命令打开腕部RGB-D和标记可视化，只读取机械臂反馈，不使能、不移动、不张闭爪；用同一批观测同时比较两份外参。先退出占用腕部相机的程序，将原`DICT_5X5_100`标记固定在桌面，全程不移动标记。
+
+```bash
+python tools/verify_handeye_aruco_consistency.py \
+  --config config/pipeline_orbbec.yaml \
+  --nero-firmware V111 --nero-channel can0 \
+  --calib-json config/2026-11-10_29poses_PARK_multigroup_selected_calibration.json \
+  --compare-calib-json config/2026-11-16_10-49-35_calibration.json \
+  --aruco-dict DICT_5X5_100 --samples 9 \
+  --save-dir "logs/handeye_compare_1110_1116_$(date +%Y%m%d_%H%M%S)"
+```
+
+按现场已有受控操作换观察位置或腕部朝向，每次停稳且预览识别到同一ID、深度有效时按S保存；不要在同一姿态连拍9张。Q/Esc结束。未提供标记边长，本命令比较RGB-D中心的位置一致性，不输出角度误差或绝对抓取精度。
+
+查看终端`[compare][depth]`和保存JSON的`calibration_comparison`，比较同批的RMS、最大离均值偏差和任意两帧最大位置差。完成比较后再决定是否更换常用外参；本命令不会改YAML或覆盖外参文件。
+
+<a id="hri-2ace16b8cb9f"></a>
+
+## 只测腕部相机的深度缺口（2026-11-17）
+
+已固定桌面画面对照Default/High Density、1280/848和500/1000/3000us。结论：保留原抓取YAML的High Density、1280×800；848无稳定支持收益，短曝光新增点含异常距离，不能直接切换抓取。原生深度和左右IR支持夹指可见性盲区，单靠参数未消除。助手没有移动机械臂。[图、数值、失败与恢复记录](artifacts/orbbec_depth_modes_20261117/README.md)。
+
+操作者自行按现有受控流程就位并停稳，退出占用腕部相机的程序后，可用独立相机入口采7帧，**本命令不操作机械臂**，输出目录需全新：
+
+```bash
+/home/yx/miniconda3/envs/grasp_yolo26/bin/python -B tools/diagnose_orbbec_depth.py \
+  --cases hd1280 --output logs/orbbec_depth_modes/hd1280_run01
+```
+
+每种模式分别启动新进程；`hd848`仅用于诊断，当前自遮罩绑定1280×800。工具备份/恢复并逐项比对；返回2表示仍有恢复差异，不能仅看导入成功。本轮末次自动曝光/ROI已恢复，但两项AE上限被设备钳制，详见报告；生产配置/手眼/遮罩未改。
+
+**磁盘清理完成（2026-11-16）：** 初查仅约500MB可用，过程中一度写满；共移除95428个可再生成缓存文件，34份已结束的11月14–15日大日志经解压SHA-256核对后归档为同目录`.jsonl.gz`，约3.03GiB缩至0.32GiB。累计按分配块估算回收约4.96GiB，最终系统盘可用约4.9G。11月16日MIT日志、训练数据、图像/录像、配置、标定、模型和环境保留，13382个受保护文件快照无变化。旧脚本若只认`.jsonl`，需先恢复所需归档，不必全量解压。未操作机械臂或改控制参数。[清理清单、校验与恢复方法](artifacts/storage_cleanup_20261116/README.md)。
+
+<a id="hri-2dce1a67fff9"></a>
+
+## 普通位置控制与遮挡清障（2026-11-17）
+
+<a id="occlusion-guided-grasp-20261122"></a>
+
+### 遮挡率决策可选模式（2026-11-22）
+
+首轮使用 Visible 0.25、Amodal 0.15、掩码包含率 85% 和遮挡率 25%/70%。下列命令只打印完整参数。现场试验时去掉 `--plan`，沿用原脚本的运动确认和日志。`--grasp-required-view-count 0` 允许在中心一次观察后完成抓取，侧视上限沿用脚本的 2 次。此模式要求完整抬升或抓放路径。
+
+```bash
+bash artifacts/position_clear_20261117/run_multiview_movej_clear.sh \
+  --plan --occlusion-guided-grasp --grasp-required-view-count 0 \
+  --yolo-conf 0.25 --amodal-conf 0.15 \
+  --clear-largest-fallback-occlusion 0.70
+```
+
+终端 `[decision]` 记录遮挡档位、评估阶段和候选数。轻遮挡的中心试抓保存在 `occlusion_single_view/`。已定位目标的清障评估记录在 `clear_obstacle_report.json`。[分支与限制](research/OBSERVATION_AND_CLEARING.md#decision-thresholds-20261122)
+
+11 月 23 日加入清障后的外观重识别，使用同一条命令。`clear_round_*` 保存清障前的原目标信息。回观察位后若走了外观回退，新采集目录中的 `post_clear_appearance_report.json` 会记录候选分数和是否找回原目标。[外观记忆与回放](research/OBSERVATION_AND_CLEARING.md#post-clear-appearance-20261123)
+
+**悬空噪声点云修复（11月17日）：** `--motion-compact-noise-filter` 现在覆盖中心/侧视运动的冻结安全云及最终环境地图，原命令可继续使用。默认上限从30体素/50mm改为128体素/100mm；保留目标邻域、多视角支持和连续细杆，按实测代表点判连通，避免体素中心量化拆断真实结构。每阶段保存`environment_filter/*_active_noise.json`并打印`[active][noise]`，原档案保留。六轮旧数据的已标记异常团全部清掉，原两处停机实测姿态复查通过；234项测试及54个子测试通过，尚未实机复测。MIT分支的清理放在既有无CAN数值工作进程。[逐团标记、修复与前后图](artifacts/pointcloud_collision_audit_20261117/FIX.md)。
+
+**13:31 初始位未启动：** 回车后的普通 `move_j` 因提前停滞退出，未进入开爪/采图/遮挡判断；28.10°为七轴误差二范数，主要残差在J4/J6。普通轨迹终止已确认，旧主入口“已请求电子急停”为错误提示，已修正分类与提示，并补充有界的初始位角度/时间戳/模式/驱动状态记录，随原实验JSON保存。沿用下方入口，无需加参数；速度、停滞门限和命令重试行为未改。62项相关离线测试通过，未运行真机；底层未启动原因尚不能从历史日志确定。[本轮证据、修改与下一步](artifacts/position_initial_stall_20261117_133110/README.md)。
+
+**启动错误已修复（11月17日）：** SDK Piper共用parser第111行中文说明缺失三引号，导致Nero导入失败；已备份并仅恢复文档字符串，修后文件与保存的SDK源码完全一致，真实SDK导入通过。另将普通位置清障入口改为自动创建全新日志目录、检查SDK导入、记录终端/退出码；不存在的save-dir会创建，旧terminal.log拒绝覆盖。6项假SDK/假主程序测试及实际CLI转发核对通过，没有执行真机或改变控制/单位公式。现在直接运行`bash artifacts/position_clear_20261117/run_multiview_movej_clear.sh`即可，无需外接tee或设置目录变量。[修复、补丁与验证](artifacts/position_clear_startup_fix_20261117/README.md)。
+
+用户要求move_j并启用遮挡决策。入口`bash artifacts/position_clear_20261117/run_multiview_movej_clear.sh`，自动创建本轮目录并保存终端日志；Visible/Amodal均使用models目录food5权重，开启清障、保留CLEAR人工确认与原三视角要求。清障放置点沿用默认基坐标[-0.35,-0.15,0.20]米，仍须路径检查/现场确认。原MIT Kp/Kd仅作为记录，不参与move_j控制；没有改夹爪解析或普通位置固件增益。已通过实际shell链＋CLI的假Python离线核对，未连接硬件或运行模型推理。[完整命令、参数与验证](artifacts/position_clear_20261117/README.md)。
+
+<a id="hri-b0781744d6f0"></a>
+
+## MIT 多视角抓取与振动采证（2026-11-14）
+
+**21:45轮末段因夹爪反馈模式退出（11月16日）：** 三视角及融合、候选5规划已完成；最终开夹请求100mm，但SDK显示99.886、angle，宽度确认超时，尚未执行预抓取移动/下降/闭爪/抬升；恢复初始位也被同一检查阻止，最终普通保持接管、无电子急停。独立CAN位置字段保持99886，末字节在进入MIT约14ms后0→1、退出约44ms后1→0；本程序3条夹爪报文均为宽度开夹，支持核对MIT下反馈协议解释。未修改SDK或放宽保护，不能据此宣布Kp15完全稳定。[时序、原始字节和下一步](artifacts/mit_run_20261116_214549/README.md)。
+
+**21:38轮补查与启动器修复（11月16日）：** 用户确认夹爪实际已打开，但原始反馈100～102被SDK解成约0.1mm，初始开夹确认超时，未进入MIT。该轮运行中被助手原地修改shell文件，导致后续中文被误作命令；现已用整体预解析/原子替换避免续读损坏。另补CAN UP/1Mbps预检查及接收READY前非阻塞检查；19项离线验证通过，没有发送机械臂命令或自动改接口。此修复不代表反馈单位或MIT振荡已解决。[证据、日志数量与修复范围](artifacts/mit_run_20261116_213855/README.md)。
+
+**用户已选择完整15/2试验（11月16日）：** 已确认沿用完整MIT多视角抓取、已有可靠机械支撑或防坠；新入口`bash artifacts/mit_kp15_trial_20261116/run_multiview_kp15.sh`。通过真实shell启动链与实际CLI离线比较，仅J1 Kp20→15，其他轴、Kd、8/8、前馈及原保护/日志选项相同。自动新建采证目录并记录退出后5秒，无需手工tee。入口会实际运动、闭爪和抬升；没有新增保持连续电流监督或修改旧停止策略，15/2和异常退出尚未实机验证。助手未连接设备或执行真机。[完整指令、执行范围与日志](artifacts/mit_kp15_trial_20261116/README.md)。
+
+**J1 Kp15/Kd2候选已核对（11月16日）：** 按用户选择，相对20/2仅J1 Kp改为15，其他六轴、Kd、8/8、前馈、日志和原保护解析结果均相同。采用旧入口`--plan`与假Python参数接收器完成实际CLI对比，未连接设备或修改默认/活动参数。15/2没有实机稳定性验证；尚无已验收的持续监测固定保持入口，本次不新增完整多视角执行脚本。[候选数组与离线核对结果](artifacts/mit_kp15_candidate_20261116/README.md)。
+
+**J1参数调试顺序已整理（11月16日）：** 30/2和20/2均不能当作稳定起点；无稳定参考时，以旧故障记录作对照、现有15/2作未验证候选，固定Kd2单独比较降低Kp的响应，寻找首个不增长区间；不是要求用户预先提供稳定解。物理试验仍需输出边界、机械支撑及可靠退出/连续监督，当前未验收。找到合格候选后再进行Kd/Kp局部微调，每轮只改J1一项。用新鲜帧电流交流RMS/增长趋势与角度/跟踪误差共同判定，固定保持通过后才做小范围运动及多姿态验证。现有最小MIT脚本含全轴清零等流程，不作为本次调参入口。本次只新增方案和空记录模板，未改控制代码或实机参数。[逐轮表、停止/放行与记录模板](research/MOTION_CONTROL.md#src-mit-j1-tuning-protocol-20261116)。
+
+**Nero官方SDK与本机源码已定位并保存（11月16日）：** 环境内`pyAgxArm 1.0.0`安装来源为本地`/home/yx/yx/panda_ws/src/pyAgxArm`，该目录origin指向官方仓库；当前236个安装源码文件与本地干净提交`e7aef17d54cac80cbaeb1b4110ab3d8f1337a95b`一致。已保存安装包源码副本、逐文件SHA-256、元数据和参考文档，不代表旧运行时SDK的完整历史证明或远端master一致性。公开资料可核对MIT编码/反馈；本次未找到内部PD分项、内部速度与Iq目标的公开导出接口，需厂家确认工具/协议。本轮未重装SDK、改固件/参数、连接设备或对外联系。[官方资料、可点击源码入口与快照清单](artifacts/nero_sdk_inventory_20261116/README.md)。
+
+**按方案完成的进一步离线定位（11月15日）：** 三轮源码哈希21项匹配；运行期间各仅1条MIT模式命令，首周期100ms后36603条独立状态反馈均MIT。14:51固定保持407条J1指令相同仍增长；14:57首次/返回中心目标J1仅差0.018°，电流标准差0.03464→0.46449A，提示需检查运动历史及闭环稳定裕度。已明确保持电流监督覆盖、首帧基线准入两个软件问题；启动MIT状态确认晚于首周期28～69ms，也需验证启动准入，但未证明它是振荡根因。物理根因仍需区分共用增益/驱动内部反馈与参数匹配，不再归为单台损坏。用户确认多台臂使用同电脑同程序；急停后J2/J4下落电流变化不作为其他轴振荡证据。本轮新增离线审计和报告，未改活动代码/实机参数、连接设备。[逐项结果、代码位置及下一步](research/MOTION_CONTROL.md#src-mit-diagnosis-executed-20261115)。
+
+**Kp20失败后的进一步定位与恢复方案（11月15日）：** 14:51固定保持窗口407条J1实际CAN载荷完全一致，但电流0.25秒窗交流标准差2.31→4.27A；轨迹目标/J1前馈变化缺乏作为主要激励的证据。今天外发速度仅−1/0/1原始计数，与位置变化估计不一致，尚不能当作可信真实速度或断言内部Kd失效。主机差分速度不替换驱动内部Kd，继续降低Kp/改滤波不能据此保证改善。先处理故障承载/单一停机协调、保持连续监督与稳定基线，再核实驱动单位、内部速度/阻尼及总输出限制；普通位置任务恢复与MIT固定目标诊断分开验收。本轮仅分析和方案，未改控制代码/参数、运行真机或联系厂家。[完整恢复方案](research/MOTION_CONTROL.md#src-mit-recovery-plan-20261115)、[固定输入增长证据](artifacts/mit_kp20_deep_review_20261115/README.md)、[厂家复核资料](artifacts/mit_kp20_deep_review_20261115/VENDOR_REPRO_V2.md)。
+
+**11月15日Kp20实测：用户确认重点是14:45与14:51两轮抖动。** 14:45侧视回中心时J1基线−3.015Nm、反馈+5.482Nm，差8.497Nm触发受控停止并成功普通保持；侧视保持此前已存在交变电流，单样本基线受波动影响。14:51首次MIT起步约0.756秒即J1差值13.643Nm触发，固定目标后电流仍−5.649～+5.620A，2秒无法停稳而请求电子急停；用户确认缓慢落桌，原始J2/J4在约5秒内变化46.539°/41.937°。两轮无百毫秒跳时/超龄证据，20/2没有消除振荡，暂不重复完整流程试参数。较晚14:57轮完成侧视1往返，但第二侧视模型间隙−1.3mm被拒，最终2/3视角按要求跳过抓取；这轮不是用户所说的急停落桌。保持监督/基线准入、振荡停机承载和驱动闭环核对仍需处理，本次只读分析未改运行代码或门限。[完整证据与三轮区分](artifacts/mit_kp20_pair_20261115/README.md)。
+
+**11月15日用户授权准备J1 Kp20单因素实机实验指令：** 新入口`bash artifacts/mit_kp20_trial_20261115/run_multiview_kp20.sh`；Kp仅第一轴30→20，Kd、8/8、原五次时间参数化、前馈与保护均保留，默认配置未改，未运行真机。离线经实际CLI比对只有`mit_kp[0]`变化。命令仍会执行完整多视角/抓取，Kp20尚未证实稳定；出现持续抖动/明显异常即按原流程结束，不将入口准备视为故障已修复。[完整参数、准备及采证说明](artifacts/mit_kp20_trial_20261115/README.md)。
+
+**最近五天离线分析已完成，默认及实机参数保持不变：** 11月10–14日检出18份连续MIT日志、178806周期、25份轨迹，连同CAN/SDK共59份约2.85GB；13日无匹配MIT控制记录。所有实测增益相同，暂不能辨识最优新增益；第一候选仅作后续验证：J1 Kp20/Kd2。七次时间参数化在全部已记录路径上限速/限加速度和几何检查通过，jerk降低41.1–44.9%、时长增加14.1–16.7%；期望指令动态补偿量级不足以解释固定保持振荡，暂不接实机。8组离线检查通过不等于新参数物理闭环稳定性通过，未运行真机或修改运行代码/配置。[候选、全量结果与具体修改顺序](research/offline_mit_tuning_20261114/README.md)。
+
+**下一步完整方案已整理，尚未实施控制修复：** 先完成新鲜帧驱动的内环持续电流/力矩监督、保持健康准入和单一停止承载状态机，离线回放19:16/19:18并通过模拟测试；再核对厂家MIT参数/总输出限制，按普通保持→短时固定MIT→姿态→计算负载→多视角逐关验收。当前`mit-torque-limit`仅限制主机前馈，不能当成驱动PD总输出限制；旧全零MIT测试脚本不作为本次诊断入口。[具体修改、停止分支、验证矩阵和放行条件](research/MOTION_CONTROL.md#src-mit-oscillation-resolution-plan-20261114)。本轮只形成方案和更新文档，未运行真机、调整增益或服务。
+
+**19:16/19:18联合核查：用户确认前次振噪更强而Ctrl+C，本次也有抖动、停止后一直原位保持。** 前次中心固定保持约43.5秒，J1电流−6.824～6.923A，Ctrl+C后2秒未确认停稳而请求电子急停；本次中心约46秒稳定，第一侧视末段J1差值25.576Nm超8Nm两次，普通位置保持成功接管。两轮无百毫秒跳时/反馈超时证据，编码73941/83993条均符合V111实现。发现同一力矩差值检查由轨迹轮询调用，采图/规划保持阶段未连续覆盖；到位/停稳通过也未验证电流振荡收敛。需分别处理MIT闭环异常、保持监督及持续振荡时承载交接，不能仅调大门限。是否接触尚未明确。本轮只读联合分析与文档更新，未实施控制修复或真机试验。[两轮对照与具体代码问题](artifacts/mit_run_20261114_1918/COMPARISON.md)。
+
+**19:18轮：中心已到位并稳定保持约46秒，第一侧视接近终点时J1力矩保护受控停止。** 19:20:36基线0.373Nm、反馈25.949Nm、差值25.576Nm，连续两次超过8Nm；受控停止后的MIT固定目标仍有J1原始电流−6.301～6.121A，普通位置保持接管后0.5～5秒收敛至−0.067～0.030A。无时钟/反馈超时fault，NTP前后均no；83993条MIT编码与当前V111实现一致。用户确认感觉到抖动、停止后一直原位保持；不能仅凭保护名称认定碰撞。本轮只读分析，未改增益、保护或运行真机。[时序、原始电流图及边界](artifacts/mit_run_20261114_1918/README.md)。
+
+**18:57轮补查：中心稳定保持约72秒，第一侧视末段J1差值17.584Nm触发受控停止，未电子急停。** 固定MIT停止保持时原始J1电流−5.931～6.260A、角度峰峰0.266°；普通位置保持命令后0.5～5秒电流收敛至−0.051～0.007A。125972条MIT帧与V111编码一致；侧视及停止阶段J1接收分发最大3.418ms，无时钟阶跃/100ms反馈超时证据。支持优先查MIT闭环、驱动参数及机械耦合，不能归为J1正常重力负载或证明单一增益错误；本会话现场接触/声音尚待确认。本次只离线分析，未实施控制修复。[原始电流对照及解决顺序](artifacts/mit_run_20261114_1857/README.md)。
+
+**18:43采证轮：初始位附近切入MIT约1.42秒即因J1力矩差值停止，未到中心/侧视。** 独立CAN确认MIT固定停止保持时J1电流−3.586～3.696A，普通保持接管约0.5秒后恢复0.087～0.263A；用户确认无接触、切MIT时尚未明显运动就听到声音（声源不确定），普通接管后原位保持且无声。基线0.737Nm正常，触发反馈16.275Nm，差值15.538Nm；不是仅基线污染。3241条MIT帧符合V111编码，关键J1接收分发延迟最大1.904ms、循环最大5.012ms，无发送/时钟/反馈超时fault；七轴原始速度字段全零，不能据此断言内部Kd失效。停止为受控交接普通位置保持，未电子急停。下一步收缩到固定目标MIT对照并核对驱动参数，不再重复完整抓取试增益。[完整证据与图](artifacts/mit_run_20261114_1843/README.md)。
+
+**当前采证入口已补齐 SDK 实际收发、电流/驱动状态与独立 CAN 记录。** 使用 `bash artifacts/mit_diagnostic_logging_20261114/run_multiview.sh`；每轮自动新建目录，接收器就绪后才启动抓取，Ctrl+C 后覆盖停机过程，主程序退出后再录5秒。沿用 NTP=no；原 Kp/Kd、限速和保护参数未改。本轮只完成代码和离线验证，没有执行真机；已知 J1 振荡尚未修复。[完整命令、记录内容及验证](artifacts/mit_diagnostic_logging_20261114/README.md)。以下两终端/run01方式保留为历史记录。
+
+**17:06轮：J1振荡触发力矩受控停止，未电子急停。** 暂停NTP后，后备中心、侧视1及回中心、侧视2采集均完成；第二侧视回中心刚起步，基线J1=−20.391Nm、当时反馈−0.298Nm，差值20.094Nm连续两次超过8Nm，受控停止并确认普通位置保持、电机保持使能。此前固定侧视保持4.726秒，J1目标31.179°不变、前馈0，实际角度峰峰0.229°、力矩−23.37～+25.84Nm，角度/力矩采样主峰均约35.5Hz。用户确认无物体接触，J1噪声明显但无明显大抖动，停止后保持观察位。本轮无时钟/反馈超时fault，旧can_raw仅到16:26、不覆盖17:06会话。先查J1 MIT固定保持异常及基线稳定性，不放宽保护门限、不直接反复全流程。[证据、图与限制](artifacts/mit_run_20261114_1706/README.md)。
+
+**17:01已按原方案暂停自动校时：** 用户在本机执行`sudo timedatectl set-ntp false`，助手独立核对`NTP=no`、timesyncd为inactive/dead，时区/RTC配置未改。测试期间不手动调时；所有机械臂控制和采集程序退出、可靠停稳后再执行`sudo timedatectl set-ntp true`恢复。助手先前非交互sudo尝试因需密码失败，实际暂停由用户完成。此操作不解除急停，也不代表16:09的SDK缓存超时已修复；下一项先处理接收链路计时/视觉进程隔离和故障承载。[执行、验证与急停处理顺序](artifacts/clock_pause_20261114/README.md)。
+
+**时钟专项检查（11月14日）：** 宿主机自11月12日这次开机至导出日志时检测到268次大幅日历时钟偏移变化（约400ms～2.37s），今天已有26次，NTP连接抖动/超时明显；不能因`NTPSynchronized=yes`认定稳定。但16:09故障前后15:55～16:15没有对应跳变，MIT连同故障记录的wall-minus-monotonic范围仅约0.0126ms，仍需独立处理SDK接收缓存滞后。本轮只读检查，未改系统时间、NTP服务或控制门限。[完整证据与处理建议](artifacts/clock_audit_20261114/README.md)。
+
+**16:31轮补查：这次确认为系统时钟回跳。** 等待第一侧视运动确认时，MIT在16:33:41左右检测到日历/单调偏移−400.878191ms，系统journal独立检测−400.877953ms且单调时间窗口覆盖该fault。自动校时17:00:05才停止，因此故障发生在暂停之前；具体改时钟调用者未跟踪，timesyncd为主要排查对象。与16:05轮SDK缓存超时分开记录；外层结果17:05的`keyboard_interrupt`不覆盖内环16:33的时钟fault。本次仅分析、保存对照与更正文档，未改控制参数或服务。[证据与离线复核](artifacts/mit_run_20261114_1631/README.md)。
+
+**16:05轮已核查，暂不重复完整抓取：** 用户确认本轮无明显振噪，中心与侧视1路线均到位；侧视1采集后16:09:41触发J5位置反馈102.6ms超时，电子急停后缓慢落桌、目前停稳。独立CAN同刻J5/J6位置帧仅约1.17ms旧，SDK缓存约103.89ms旧，指向主程序接收/解析/调度滞后；不是证明J5电机停止上报。未抓取/抬升、未完成第二侧视。保护/增益未改，后续先处理接收链路和计算隔离及故障承载；记录器A可结束并补can_after统计。[本轮证据与边界](artifacts/mit_run_20261114_1605/README.md)。以下命令保留为本轮执行记录，不代表问题已修复。
+
+用户要求的完整抓取入口：当前 CP0F 腕部奥比、PARK、V111，中心＋两个侧视，要求 3 个有效目标视角；GenX/no-MGPC，MIT 速度/加速度上限均为 8，原关节增益及保护保持。**已知 MIT 振荡尚未修复，本命令会真实运动、闭爪和抬升。明显持续振动、漂移或保护触发即结束本轮，不为完成多视角强行继续；没有有效三视角时仍拒绝抓取。** 首次回车去初始关节位仍走普通 move_j，后续中心/侧视/抓取路线才走 MIT。
+
+先放下已有持物，按现场流程停稳，退出其他机械臂发送器和占用腕部相机的程序；不要直接杀掉仍负责持物保持的进程。物体放桌面、夹爪空载开始，人员远离运动范围。沿用已确认的底座/桌面同高 z=0 条件。两终端必须使用同一个全新轮次目录；下一轮统一将 run01 换成 run02，禁止覆盖或拼接混轮。
+
+**终端 A：先开启原始 CAN 记录，再启动主程序。**
+
+```bash
+cd /home/yx/yx/panda_ws/src/whole-grasp
+conda activate grasp_yolo26
+export MIT_DIAG_DIR=logs/mit_multiview_diag_20261114/run01
+mkdir -p "$MIT_DIAG_DIR"
+
+# 已经是 UP/1Mbps 时跳过此配置命令；不要在控制器运行中重配接口。
+sudo ip link set can0 up type can bitrate 1000000
+ip -details -statistics link show can0 > "$MIT_DIAG_DIR/can_before.txt"
+date --iso-8601=seconds > "$MIT_DIAG_DIR/capture_start.txt"
+
+python artifacts/mit_vibration_audit_20261114/capture_can_passive.py \
+  --capture --channel can0 --duration 1800 \
+  --label multiview_mit_startup_to_exit \
+  --output "$MIT_DIAG_DIR/can_raw.jsonl"
+
+ip -details -statistics link show can0 > "$MIT_DIAG_DIR/can_after.txt"
+```
+
+记录工具只接收、不发送、不切模式、不接管保持；1800秒是最大记录窗口，**不是要求机械臂持续运行半小时**。等待工具进入记录后启动终端B；主程序结束后再保留约10秒记录，然后在A按Ctrl+C（只结束记录），接着执行最后一条接口统计。如果B还没结束而记录器已到时，使用新文件名另开一段并注明记录缺口。
+
+**终端 B：执行已经离线核对过参数转发的完整多视角 MIT 抓取。**
+
+```bash
+cd /home/yx/yx/panda_ws/src/whole-grasp
+conda activate grasp_yolo26
+export MIT_DIAG_DIR=logs/mit_multiview_diag_20261114/run01
+mkdir -p "$MIT_DIAG_DIR"
+set -o pipefail
+
+bash artifacts/mit_vibration_audit_20261114/run_multiview_mit.sh \
+  2>&1 | tee "$MIT_DIAG_DIR/terminal.log"
+mit_grasp_status=${PIPESTATUS[0]}
+printf '%s\n' "$mit_grasp_status" > "$MIT_DIAG_DIR/exit_code.txt"
+```
+
+[展开的全部抓取参数](artifacts/mit_vibration_audit_20261114/run_multiview_mit.sh)；[离线入口核对结果](artifacts/mit_vibration_audit_20261114/multiview_entry_check.json)。本轮保留人工初始位/最终抓姿确认，未加自动确认。桌面裁剪沿用多视角默认外扩20mm。
+
+主程序人工初始位确认时先不要立刻按回车：用手机开始连续录制机械臂和声音，口述时间/阶段，然后再按终端提示操作。出现明显振动时在B按Ctrl+C并观察实际停稳及shutdown结果；A继续记录。无法受控停止时按现场急停流程处理，不因采证而继续运行；电子急停不等于已验证的位置保持，不用手扶运动中的机械臂。助手未代用户执行真机命令。
+
+<a id="hri-50cbe2a1ccd5"></a>
+
+### 这轮需要保留的内容
+
+1. **整个 run01 目录**：包括原始 `can_raw.jsonl`、终端全文、接口前后统计、退出码，以及 `workflow/<时间_pid>/` 全部结果，不仅是报错截图。
+2. 自动控制日志：`mit_control_cycles.jsonl`（或压缩版）、`mit_trajectory_*.jsonl`、`mit_control_log_status.json`；流程结果 `experiment_result.json`、`planning_process.jsonl`、可能存在的 `runtime_collision_diagnostics.jsonl`，以及完整原始视图。若在MIT启动前中断，没有MIT日志是预期，不补造文件。
+3. **手机连续视频与声音**：从按回车前，到停止或正常结束后约10秒；尽量能辨认机械臂哪个部位抖动，视频开头口述终端显示的时间用于对齐。不要为录像接近运动范围。
+4. **人工备注**：首次响是在回车初始运动/中心起步/中心保持/侧视/回中心/接近抓取哪一步；运动时与停住时哪个更强；是否连续、是否有可见抖动/漂移；Ctrl+C后是否停止；普通位置接管后是否仍响；期间是否碰过臂、物体或线缆。
+5. **现场变化**：本轮是否空载起步、是否成功夹住物体、末端安装/线缆/供电/固件/SDK/增益与此前是否变化。未知如实记未知，不用手触摸来定位振动。
+
+先采一轮即可；起步阶段已复现明显问题时，早停日志就有诊断价值，不需要多次重复完整抓取。后续先对齐模式切换及TX/RX，再决定修哪一层。
+
+<a id="hri-fff06b13f7ea"></a>
+
+## 当前：两模型固定持物实际松夹试验（2026-11-21更新）
+
+**后续需求已改为无标记夹爪外观定位，尚待训练/验证：** 用户每次换物、优先不贴标记，下方food5/banana自动框不是通用解决方案。已核查FoundationPose仍需深度/内参和首帧mask，建议先做二维夹指区域检测；68张旧录像候选帧已整理、尚未标注/训练。无需全局到基座外参也能判断二维邻近，但它不等于握持/承重。当前入口尚未切换，下面命令不代表已有夹爪检测器。[核查/候选帧/下一步](artifacts/handover_gripper_appearance_20261121/README.md)。仅补拍RGB可用`python scripts/preview_handover_camera.py --serial CL87B530020 --roi-mode manual`，无需画框或CAN，Q保存结束。
+
+<a id="t02-gripper-rgb-collection-20261121"></a>
+
+### 下一步只做：录一段30秒的夹爪外观
+
+**首段已通过文件和视角核查（12:32香蕉）：** 1535帧/51.059秒，逐帧可读，前后夹指露出、中间手靠近/局部遮挡撤开。香蕉不用重拍。下一步沿用当前相机机位，换另外两种能稳定抓住、形状不同的物品，分别按下方同一命令独立录约30秒，仍按“手离开10秒→靠近/局部遮挡撤开10秒→离开10秒”，每段Q保存并反馈目录+名称；无需R/B/画框/拉拽或松夹。本轮不是接取成功率测试，未知动作/抓取分组仍留待核。[首段原帧/核查](artifacts/handover_gripper_appearance_20261121/banana_123204/README.md)。下面保留首段准备方法，换物时复用即可。
+
+先用现有已验证流程让夹爪停在实际交接位置、保持原有控制。已经夹着物品就保持原样，不要求先换物；若尚未持物，也可以先用空夹爪检查视角。全局相机机位保持固定，画面能看到夹指根部和指尖，关闭其他占用这台全局相机的程序。
+
+```bash
+conda activate grasp_yolo26
+python scripts/preview_handover_camera.py \
+  --serial CL87B530020 --roi-mode manual \
+  --save-dir logs/gripper_appearance_20261121
+```
+
+这个入口只开全局相机录像，不连接CAN或控制夹爪；不需要R、B、框选、左右手设置或外参标定。manual在这里表示关闭上一版物品YOLO自动框，并非要求手动画框。
+
+1. 前10秒：双手离开，让夹指清楚可见。
+2. 中间10秒：任一手缓慢靠近夹指，部分遮住后再移开；不用拉拽物品，也不用松夹。
+3. 最后10秒：手再次离开，夹爪保持原位。
+4. 点击相机画面，按Q结束并保存。把终端最后的保存目录和这次物品名称（或空夹爪）发回。
+
+先检查这一段的视角/录像质量，再安排另外两种不同外形物品和姿态的补拍。当前30秒不是“数据已经足够”或释放效果试验；抽帧、标注准备与训练接续处理，不需要用户现在手工整理68张旧图。录像在`logs/gripper_appearance_20261121/时间目录/`，包含`global_rgb.avi`、`observations.jsonl`和`preview_summary.json`。候选提取脚本已兼容此相机预览目录布局，未知物理抓取group保留待核，不自动分训练/测试。
+
+### 上一版物品YOLO自动区域（历史实现，尚未替换为夹爪模型）
+
+**物品附近自动框，无需每轮R拖框，左右手不限。** 全局相机用现有YOLO找到所持物体（默认香蕉），连续确认后扩出绿框并固定。核对绿框确实在夹着的物体附近→手离开后B→握住先静止→绿色READY后轻拉。C取消并重新定位；R保留手动备用。未检出或多个同类目标会等待，不拿图像中心/旧场景位置当接取区。B后停止YOLO目标推理，保持原视觉/力矩/反馈门限与开夹限速。
+
+先只检查新默认框，无CAN或夹爪操作：
+
+```bash
+python scripts/preview_handover_camera.py --serial CL87B530020
+```
+
+关闭预览后，**已有物体稳定夹持、原抓取程序退出**时再试当前LR。下面group是新抓取示例，同一次真实抓取重启沿用原group，重新抓取换group：
+
+```bash
+python scripts/test_handover_models.py \
+  --model lr --grasp-group scene_live_20261121_grasp01 \
+  --condition pull --execute
+```
+
+RF改`--model rf`；去掉`--execute`只记候选。自动ROI是默认值；其他目标用`--roi-target-class 类名`（识别器须支持），纯手动用`--roi-mode manual`。只读同步采集也默认自动ROI/任一手，纯反馈模式不启动ROI。没有全局外参，自动框是否属于真实持物仍需B时人工核对；试验中改变相机/机器人摆放后C重定位。272项相关离线测试及旧录像回放通过，真实新场景效果待复测。[详细边界/截图](artifacts/handover_auto_roi_20261121/README.md)。
+
+下面保留11月12日模型试验历史和旧操作记录；当前默认操作以上段为准，历史R框选可用`--roi-mode manual`复现。
+
+**ROI新版真机21:43 LR：用户认为释放时机较准。** 26.79秒LR触发，81条开夹命令、约4.89秒，测量44.43→82.76mm；末尾因手不再满足区域指部条件停止，不以FAULT直接判交接失败。完整≥84mm反馈及最终接稳未单独确认；同附件RF仍未触发（最高0.297）。先冻结当前LR/ROI版本，不改门限，后续看可重复性及握住不拉/短碰的误松，不将单轮评价当模型准确率。[本轮确认与审计](artifacts/handover_roi_any_hand_20261112/live_lr_214308/README.md)。
+
+**当前已按用户要求取消左右手门槛：** 模型交接试验按已确认ROI选择区域内任一关键点有效的手，不再要求每帧Right/Left或左右分类分数≥0.7。旧命令带`--receiver-side Right`也只作历史参数，不阻挡本入口；可直接去掉它。画面显示`receiver=ROI (either hand)`。两手同时触及区域/关键点无效仍拒判，图像/力矩/限速等条件不变。20:50录像有效视觉帧508→923，但不能当实际松夹准确率；248项离线测试通过，无新真机操作。力矩模型/0.8门限未改，RF触发不足仍需后续校准。[实现/兼容/回放](artifacts/handover_roi_any_hand_20261112/README.md)。
+
+**20:42–20:50四轮复核：当前RF触发不足，LR时机不稳定，先不继续靠重复拉拽调试。** 两轮RF等待阶段最高0.331/0.356，均未达0.8；两轮LR35.85/51.42秒触发并发21/8条开夹命令，随后都因手身份/左右置信度不满足停止。20:50约31秒LR已0.99，但同一接取区域的手被标Left；51.4秒恢复Right才通过，且候选资格已被清除重建5次。45.6秒另一次高分过短、未达0.3秒。不能只靠更大框或降低模型阈值。下一版建议先保持接取手身份关联，再核真实动作标签、离线校准两模型；当前仅分析，代码/门限/模型不改，也不把FAULT等同交接失败。[曲线、截图与开发顺序](artifacts/handover_model_trial_20261112/timing_review_2042_2050/README.md)。以下命令保留为现版本试验记录。
+
+**20:33 RF / 20:35 LR 在未轻拉时自行退出：** 均0开夹命令。RF直接检查到电脑时钟后跳552.278ms；系统journal同时独立证实，并在LR退出附近记录前跳526.790ms。LR直接错误为设备反馈缺失/过期，具体包未记录，校时与此相符但不单独断言CAN丢包。实际保持模式为普通位置1，MIT只是共用检查器字样；这两轮不计模型漏检。先只读查系统校时来源/反馈时标，不改代码、模型、门限或时间服务，不靠反复拉拽排查。[证据与边界](artifacts/handover_model_trial_20261112/feedback_time_fault_2033_2035/README.md)。
+
+**20:19首轮LR已触发，用户要求先别改：** 用户确认轻拉后才开，并补充手已握住、未观察仔细，不算失败。日志为23条开夹命令、44.785→54.798mm、约1.4秒后指尖出固定ROI而停止；最终交接结果待核实，不用FAULT直接计任务失败。已撤回刚加的故障细分/停止后补录，运行代码逐字恢复为本轮真实测试源码快照，模型/门限不改。以下命令保留作已有试验记录，当前不推进代码或安排新松夹。[本轮记录与恢复核对](artifacts/handover_model_trial_20261112/first_lr_diagnosis/README.md)。
+
+**20:12第二轮RF拉了但没开：** 用户确认拉过、时间不记得；RF整轮最高0.401885<0.8，0开夹命令、正常到时。峰值时视觉有效，不能再只归因于画框。LR同流最高0.9999966，但本轮没有执行权限，也不代表更准确。先不降低RF门限、不加大拉力，仍持原物时同group试LR，下放托盘：
+
+```bash
+python scripts/test_handover_models.py \
+  --model lr --grasp-group scene02_grasp01 --condition pull \
+  --receiver-side Right --execute
+```
+
+R/B后握住先静止，绿色READY后轻拉，记录有没有未拉先松/拉后有没有松/是否接住。`waiting for new pull`只是等待模型高分，尚未识别拉拽。原记录未改，动作起止未知；[曲线与报告](artifacts/handover_model_trial_20261112/second_rf_diagnosis/README.md)。下面保留此前启动说明，本轮没有改模型/阈值/运行代码。
+
+**20:03首轮RF已核查：** R/B成功，正常到时退出、0条开夹命令；B后约88%的循环因指尖在框外受阻。“可以轻拉”曾出现，最长约6.6秒，用户没看到所以未拉，不能计轻拉漏检。已拆开等待原因并加大绿色`READY: gently pull`，判据不变。继续原group，R重框时包含物体接取部位和紧邻它的指尖范围。[截图与统计](artifacts/handover_model_trial_20261112/first_rf_diagnosis/README.md)。
+
+用户已确认仍夹香蕉、停稳、原抓取程序退出。新入口沿用普通位置保持，只允许选中模型控制夹爪；不用旧MIT shadow入口加载新版模型。先关全局相机预览，在物体下放托盘，试随机森林：
+
+```bash
+conda activate grasp_yolo26
+python scripts/test_handover_models.py \
+  --model rf --grasp-group scene02_grasp01 --condition pull \
+  --receiver-side Right --execute
+```
+
+等LOCAL_WAIT_ARM → 点击相机窗口，R拖框圈住物体接取部位和紧邻它的指尖范围 → 手完全离开后B → 接收手握住、先保持安静 → 看到底部绿色大字`READY: gently pull`再轻拉。若显示`fingertips OUTSIDE green box`，先调整手/重新R框选再B。符合视觉＋新持续高分后限速开夹；一次全开即保存退出。Q退出/C取消，故障不能R复位；停止不会自动夹紧。若正常轻拉不触发，按Q保留这次失败记录，不加大拉力硬触发。
+
+真实松夹后重新抓取、抓取程序正常退出，再试逻辑回归；实际重新抓取必须换group：
+
+```bash
+python scripts/test_handover_models.py \
+  --model lr --grasp-group scene02_live_grasp02 --condition pull \
+  --receiver-side Right --execute
+```
+
+同一次物理抓取重启沿用group；当前无需`--receiver-side`，旧参数只记录、不限制手侧。默认120秒；去掉`--execute`只记候选。后续两模型交替、同条件比较，除轻拉还须各测握住不拉(`hold_no_pull`)、手近不碰(`no_contact`)、短碰推(`bump_push`)。`--condition`只是计划，不自动当真值；记录实际动作、误松与是否接住，再按每轮统计。
+
+已完成234项离线测试及真实无接触力矩回放，**助手未启动新入口连接硬件、无实测松夹准确率**。回放假设视觉一直有效时，LR约87.7秒有误候选、RF无候选，不能据此直接选赢家。保留模型/阈值/候选标识，B在这里仅开启本轮、不要求旧固定基线通过。日志在`logs/handover_model_trials_20261112/`，新全局Femto RGB1280×720@30、V111、普通关节位置保持；模式不符会拒绝，不自动切MIT。[完整步骤、保护与公平对照](artifacts/handover_model_trial_20261112/README.md)。
+
+**此前训练记录：** L2逻辑回归和深度3随机森林已保存为弱标签探索候选。新场景动作仍需人工逐段核对，第三H误拉已排除，18:04确认N另作不参与拟合的开发挑战。97项训练相关测试及模型评分/哈希检查通过；训练阶段没有部署或真机/松夹操作。模型文件、曲线和再现命令见[训练结果](artifacts/handover_local_models_20261112/README.md)。
+
+<a id="hri-c3148c9e78ec"></a>
+
+## 固定持物同步采集（2026-11-12，当前T02入口）
+
+<a id="hri-90c1b4cf1447"></a>
+
+### 当前：直接读取120秒七轴反馈，无相机、无需R/B
+
+**18:04轮已完整采到，用户确认全程未接触：** 119.959秒/5962行、5961次健康检查，普通位置保持，未发生时钟跳变；J1/J3/J4力矩仍变化，q极差最大0.010°。无基线是本模式预期，暂不要求重复同样静止采集。确认单独保存、原始数据不改，先做离线动作/本底对照。[图与报告](artifacts/handover_feedback_only_20261112_180418/README.md)。
+
+用户要求再测一遍并全程不动臂。新增`--feedback-only`，保留原有持物与控制方式，直接被动接收七轴反馈，不启动相机/MediaPipe，不进入ROI、基线或动作标记流程。若仍是同一次物理抓取，运行：
+
+```bash
+conda activate grasp_yolo26
+python scripts/collect_handover_static.py \
+  --feedback-only --group scene02_grasp01 --split train --duration 120
+```
+
+启动后无需按任何键，保持不接触物体、夹爪和机械臂，约120秒自动保存退出；需要提前结束时Ctrl+C保存已有记录。已有MIT发送器负责保持时继续保留它，纯记录不接管控制。若已经实际重新抓取，使用新的group。输出仍在`logs/handover_dataset_20261112/train/scene02_grasp01/handover_fusion/<时间_pid>/`，包含原始`samples.jsonl`、`metadata.json`、`summary.json`和源码快照，**没有录像**；元数据明确`observed_raw_feedback`，不伪装成完成基线/融合训练来源。保留实际模式、逐轴时标、电流/力矩/位置/原始速度以及异常原因。时间跳变/反馈新鲜度检查与3秒停止条件保持；不会自动调整系统时间或将失效数据标成健康。107项相关离线测试通过，未启动真机读取；结束后提供目录并确认实际是否全程未碰。
+
+<a id="hri-19812de9b063"></a>
+
+### 下一轮只采120秒无接触本底
+
+**该轮已完成诊断，暂不立即重采：** 17:52录到83.8秒，用户确认全程未接触。约80.83秒主机系统时间前跳454ms导致校验拒绝并退出，CAN仍在更新；在此前固定30–75秒内力矩也不稳定，不能归为这次校时造成。下一步先分析已有本底和特征/参照。采集日志已显示具体原因、原门限保持，77项相关测试通过。[报告与曲线](artifacts/handover_static_20261112_175240/README.md)。以下命令保留为本轮协议记录。
+
+保留当前已夹住的物体、姿态和控制模式，不为本轮专门重新抓取或切MIT。先结束上一轮采集/相机预览；已有控制器仍负责保持。若一直是同一次物理抓取，继续原group：
+
+```bash
+conda activate grasp_yolo26
+python scripts/collect_handover_static.py \
+  --receiver-side Right --group scene02_grasp01 --split train \
+  --duration 120
+```
+
+等WAIT_BASELINE，R框选接取区；手完全离开后按N、B一次，然后直到120秒自动结束都不碰物体、夹爪或机械臂，也不做H/P/T/U。双手远离接取区，避免支撑物体/拉扯线缆或碰桌子带入干扰。即使提示NO BASELINE或视觉中断，也不反复按C/R/B，继续保留整段原始记录；本轮目的是检查无触碰时电流/力矩的自然变化，不要求在线基线必须通过。若发生误碰，记下约几秒，结束后说明；不把污染片段当无接触真值。
+
+若已实际重新抓取，换新的物理group（例如scene02_grasp02），不能把新抓取算入grasp01。结束后提供新目录，并确认是否全程未接触。我方将预先固定无接触分析区间后检查本底漂移/突变及可用参照，不搜索片段硬放行或直接放宽原门限。此次安排未启动硬件或改变采集/控制代码。
+
+**17:10轮数据边界：** 本轮14904条/8880完整帧已保存，但没有完成基线，不算已可训练。用户确认第三H约241.6–247.9秒误拉、30–40秒完全没碰；无触碰32–38秒J2也超过原基线稳定门限。先分析本底变化，再定向补采；保留原始记录和误拉备注，不放宽门限硬放行。[确认及曲线](artifacts/handover_static_20261112_171025/README.md)。
+
+**R框选操作提示已补：** 本模式不会弹第二个窗口。R后在原相机画面按住左键拖动，松开确认；更新版显示黄色边框/提示，终端记录R和鼠标事件，成功后绿框再B。首轮R已进入程序但未完成ROI，基线未建立；同一抓取可保留原group重启。84项相关离线测试通过，真实Qt鼠标链路待复测。[说明](artifacts/handover_roi_feedback_20261112/README.md)。
+
+已新增`--static`：保留机械臂当前已有的普通位置/MIT保持，只接收七轴反馈并同步录制全局Femto RGB；不切换模式、不启动跟随、不发送机械臂或夹爪命令。用户认为目前MIT应已正常，下面旧故障记录是历史证据，本轮未重新操作硬件判定其现状。实际模式/反馈质量随本次采集记录。
+
+先按已有抓取流程稳定持物。普通位置保持可在抓取程序正常退出后采；若已有MIT发送器在保持，保留它并另开终端运行，只读采集不会替代它。先关闭独占Femto的预览程序，再执行：
+
+```bash
+conda activate grasp_yolo26
+bash scripts/collect_handover_shadow.sh Right --held --static \
+  --group scene02_grasp01 --split train
+```
+
+等`FUSION_WAIT_BASELINE`后，R拖框物体接取区→手完全离开→B保持未接触5秒，等`BASELINE READY`再做动作。N不接触、H握住不拉、P握住轻拉、T碰/推、U完全松手后；每段尽量3–5秒，拉/碰后松手再录约5秒。C清除数据参照并重新停稳/R/B，Q或Ctrl+C只退出采集。默认最多5分钟，保存到`logs/handover_dataset_20261112/train/scene02_grasp01/handover_fusion/<本轮>/`，全程不自动松夹。
+
+同一物理抓取续采保留group；实际重新抓取才换group。另一次新抓取留测试时用`--group scene02_grasp_test01 --split test`。先试1轮核对视频/力矩对齐和握物可见性，再扩大；不把按键时间直接当真值。162项相关离线测试通过，未新启硬件。见[完整操作、数据格式与验证](artifacts/handover_static_capture_20261112/README.md)。
+
+<a id="hri-076f38a43f9a"></a>
+
+## 当前整套流程入口（2026-11-12）
+
+**全局Femto Bolt交接入口已适配：** 当前全局为奥比Femto Bolt `CL87B530020`，腕部Gemini335 `CP0F4630000K`。`collect_handover_shadow.sh`已明确选择全局`orbbec`、原生RGB1280×720@30，只开彩色；ROI/录像/元数据随实际尺寸更新，旧RealSense命令仍兼容。123项离线测试与实际观察进程60帧录像完整性检查通过，未连接CAN；这不解决下面记录的MIT故障。见[适配与验证](artifacts/handover_global_adaptation_20261111/README.md)。
+
+<a id="hri-c7824cc4e508"></a>
+
+### 先仅检查全局相机画面与人手识别
+
+本命令只运行Femto彩色观察、MediaPipe和录像，不连接机械臂或CAN，无需使能；不启全局深度。R/B/S不会建立停车、基线或释放许可。相机窗口Q/Esc退出，记录保存到`logs/handover_camera_preview/<时间>/`。
+
+```bash
+cd /home/yx/yx/panda_ws/src/whole-grasp
+conda activate grasp_yolo26
+python scripts/preview_handover_camera.py \
+  --backend orbbec --serial CL87B530020 \
+  --width 1280 --height 720 --fps 30
+```
+
+当前预览默认`Any`，显示任一侧人手，不要求先指定Left/Right；这一步先核对真实握物时的可见性。需要限定一侧作对照时才加`--receiver-side Left`或`Right`。无窗口有限帧检查可加`--headless --max-frames 60`。当前整套采集使用的相机参数为：
+
+```text
+--fusion-global-backend orbbec --fusion-global-serial CL87B530020
+--fusion-global-width 1280 --fusion-global-height 720 --fusion-global-fps 30
+```
+
+上述全局选项独立于腕部YAML，不需要把`global_camera.enabled`改成true。
+
+**当前机械臂固件已实测为1.11：** CAN版本回复`02fd349da576010b`，因此当前命令和`collect_handover_shadow.sh`改用`V111`。抓取入口与独立伺服入口均在使能前查询一次固件，所选SDK驱动不匹配或查询失败时直接退出，不自动选择另一个驱动、复位或继续运动。查询成功应出现`[firmware] device=1.11 profile=V111 ...`。
+
+**MIT异常尚未完成实机验证：** 13:59一轮在MIT固定目标、J1前馈为0时，J1反馈仍为约−21.46～+21.98 N·m；交回设备普通位置保持0.15秒后为0.06～0.87 N·m。V111/V112在本机SDK中共用MIT编码，改固件配置不能视为已消除振荡。MIT增益、反馈超时、力矩和碰撞阈值保持原值；下面当前抓取验证改用普通`move_j`，整套MIT跟随入口暂作参数记录。
+
+<a id="hri-a641ed5ce56d"></a>
+
+### 下一步：使能、当前位置保持并核对夹爪反馈
+
+先退出其他机械臂控制程序，沿用现场已有受控恢复流程。下面命令会使能机械臂、清除旧轨迹并保持读取到的当前位置；不去初始观察位、不启动相机、不运行MIT、不张闭爪，结束后电机保留使能。
+
+```bash
+cd /home/yx/yx/panda_ws/src/whole-grasp
+conda activate grasp_yolo26
+sudo ip link set can0 up type can bitrate 1000000
+
+bash scripts/run_grasp_safe.sh \
+  --config config/pipeline_orbbec.yaml --phase grasp --execute \
+  --nero-firmware V111 \
+  --trajectory-executor move_j \
+  --gripper-test status \
+  --save-dir logs/firmware_v111_check_20261111
+```
+
+核对`[firmware] device=1.11 profile=V111`与`[gripper] status value=... mode=width`。实物全开时应约`0.0999`m；如果再次出现`0.0001`m，保留本轮日志，尚不能继续将其归因于旧缓存。11:49失败轮已有新鲜时间戳，但读数仍为0.1mm；后续只读CAN为99.89mm，故障当时原始反馈尚未留存。当前没有修改开口单位或放宽张开确认。
+
+**16:07张爪反馈现场已抓到并恢复：** V111匹配后仍读0.1mm；随后5秒被动监听的676条原始`0x2A8`均为位置整数100，故本次SDK换算正确，异常值来自设备上报。用户确认空载且指间无人后，仅发送80mm、100mm夹爪指令：反馈分别恢复到80.123mm、99.744mm；之后使用生产读取函数连续读到99.757mm，并与同时间戳原始帧一致（只读检查TX增量0）。没有改单位、张开门槛、归零或自动重试逻辑。异常状态的触发原因尚未确认，下一步重跑上方同一条status命令，核对主程序使能前后是否保持恢复。证据：[故障与恢复记录](artifacts/gripper_feedback_20261111/diagnosis.json)。`gripper_test_complete/status=success`只表示状态读取流程结束，不代表开口已经通过抓取流程的张开确认。
+
+**11:00 MIT实机故障待处理：** `2026-11-11_10-59-14_971283_p23768` 已通过相机/遮罩/YOLO，但刚切入中心观察MIT轨迹约0.26秒，多路关节反馈达到约106–110ms老化，触发电子急停；用户报告机械臂下坠，现已停稳、无人受伤。下方MIT命令暂保留作参数记录，本轮后先不要直接重跑。故障前下发目标最大变化约0.011°；SDK的电子急停为阻尼制动，不能当作已验证的固定位置保持，日志未覆盖急停后的真实位置/使能状态。CAN接口接收丢包为累计统计，具体传输/线程原因仍待定位。见[本轮诊断](artifacts/mit_fault_20261111_1100/diagnosis.json)。本次未改100ms门限、控制增益或急停策略，未重新使能/发送运动。
+
+**随后张爪确认异常：** 11:15–11:16三次在初始张爪处结束，程序读0.1mm，用户肉眼看到已张开。用户确认期间没有操作；后续被动CAN及独立SDK只读对照均读99.993mm、时间戳一致、夹爪使能且传感器/驱动故障位未置位，固定单位错误未复现。原失败日志缺少反馈时间和状态位，尚不能确认是否为缓存/接收延迟或设备临时报告异常。已补反馈年龄/时间戳/状态码，预期张爪确认失败改记`grasp_not_detected`，开口门限及单位不变，未自动归零/复位或放行；这不代表MIT下坠问题已修复。见[只读证据](artifacts/gripper_feedback_20261111/diagnosis.json)。
+
+**11 月 11 日使用的 PARK 外参及夹指遮罩。** 当时的抓取和伺服都使用 `config/2026-11-10_29poses_PARK_multigroup_selected_calibration.json`。该轮三份外参均为米、XYZW、相机到法兰，矩阵和四元数一致。PARK 与 HORAUD 相差约 0.0117 mm、0.00473°。PARK 文件记录 52 个参与选优的非拟合样本，位置平均偏差 4.41 mm，最大 12.27 mm。本机没有该轮源数据集，核对范围为导出内容、格式与加载链。
+
+**11月11日相机识别修复：** 当前实际奥比为`CP0F4630000K`，用户确认PARK来自这台相机的当前安装。此前配置保留旧`CP0T963000S4`，导致按序列号筛选后为0台；不是需要启动相机节点。YAML、整套入口及USB预检已同步新序列号。已实际采到1280×720 RGB和1280×800原生深度。
+
+<a id="hri-b814c1b7bb00"></a>
+
+### 当前：MIT 单视角识别、抓取和抬升（PARK＋GraspGenX，2026-11-12）
+
+按2026-11-12用户要求，当前单视角命令恢复`--trajectory-executor mit`，关节速度上限8°/s、加速度上限8°/s²，记录MIT控制日志；原有MIT增益和保护阈值沿用。此前`move_j`用于控制故障排查，切回MIT本身不代表旧故障已通过新一轮实机验证。
+
+流程为：奥比RGB-D → YOLO香蕉分割 → 中心单视角点云 → GraspGenX＋Nero候选修正 → 路线预检 → 接近、闭爪 → 抬升到配置持物关节位。使用PARK外参、100mm开口和V111，成功后第4轴约100.6°。侧视角数为0，要求1个有效目标视角，跳过去往侧视角的运动；该轮记录当时写明NBV噪声过滤覆盖问题仍待处理；11月17日已补齐中心/侧视冻结安全云和融合环境地图，详见上方修复记录。本命令执行实际闭爪及抬升，阶段为`grasp`。
+
+本入口直接通过SDK连接奥比和Nero，**不需要单独启动ROS相机节点或机械臂节点**。设备通电、USB连接和CAN配置好后，运行下面的抓取命令即可。程序先连接/使能机械臂，按提示确认初始观察位运动，再自动启动相机采集。
+
+先退出占用腕部相机或机械臂控制的其他程序，把香蕉放到桌面，夹爪空载。命令沿用底座安装平面与目标桌面同高的`z=0`参考。准备环境：
+
+```bash
+cd /home/yx/yx/panda_ws/src/whole-grasp
+conda activate grasp_yolo26
+sudo ip link set can0 up type can bitrate 1000000
+```
+
+执行抓取：
+
+```bash
+MOTION_SUPPORT_RELEASE_HEIGHT=0.025 bash scripts/run_grasp_safe.sh \
+  --config config/pipeline_orbbec.yaml --phase grasp --execute \
+  --calib-json config/2026-11-10_29poses_PARK_multigroup_selected_calibration.json \
+  --nero-firmware V111 \
+  --target-class banana \
+  --yolo-weights models/food5_visible_v3_full_reviewed_corrected_best.pt \
+  --active-view --no-active-multiview-gate \
+  --active-center-height 0.35 --active-center-roll-plan-candidates 1 \
+  --no-active-center-optical-relaxation --active-capture-settle-seconds 1.0 \
+  --active-side-view-count 0 --grasp-required-view-count 1 \
+  --active-path-obstacle-cap 100000 --motion-path-obstacle-cap 100000 \
+  --grasp-table-reference-z -0.008 --table-z -0.008 --preview-cloud \
+  --trajectory-executor mit --mit-q-log \
+  --mit-max-joint-vel-deg-s 8 --mit-max-joint-accel-deg-s2 8 \
+  --grasp-generator graspgenx --nero-grasp-refine --graspgenx-contact-advance auto \
+  --grasp-close-pos-tol 0.004 \
+  --motion-compact-noise-filter \
+  --table-workspace-crop --table-workspace-margin 0 \
+  --no-mgpc \
+  --save-dir logs/grasp_park_20261112_v111_mit_single/banana
+```
+
+初始运动按终端提示确认；点云和最终抓姿窗口看完后关闭，继续按终端提示确认最终执行。成功后保持闭爪，结束抓取程序。日志保存在上述目录中自动新建的本轮子目录。
+
+**环境小簇去噪优化（2026-11-12）：** 上面的完整命令已显式增加`--motion-compact-noise-filter`。单视角和多视角均可使用；当前`--active-side-view-count 0`仍是单视角目标重建，环境地图按原流程保留已有初始/中心观察。以后使用多视角命令时也需保留此开关。只处理已有点云，不新增补拍或额外运动。
+
+**11:02轮次执行中止已定位并修正：** 第一中间路点已到达，第二段路径检查间隙73.9mm通过；保存关节FK与目标在俯仰90°附近使用不同欧拉角分支，旧逐项比较误报254.56°，实际旋转差仅0.000697°。共享姿态误差现改用相对旋转角；原3mm/1°一致性门限、碰撞/到位门限保留，上述命令无需更改。保存计划8个端点离线通过，73项相关测试通过；未操作硬件或验证完整实机抓取。见[诊断证据](artifacts/execution_pose_check_20261112_1102/README.md)。
+
+**11:19轮次固件查询失败：** 发生于`arm_setup`，`motion_sent=false`，尚未使能或进入抓取。后续3次固件只查询均未返回，CAN RX计数不增长、TX增加3，can0仍为UP/1Mbps且无bus-off。具体供电/控制器/接线状态待实物核对；保持V111及固件校验，不因查询无回应改驱动或跳过检查。未重跑抓取，见[当前通信诊断](artifacts/firmware_query_20261112_1119/README.md)。
+
+以下是11月12日历史试验时的过滤配置（≤30体素/50mm）。当前配置改为默认20mm连通距离、≤128体素、包围盒对角线≤100mm，且覆盖观察冻结安全云和融合环境地图；保护可靠多视角支持、目标15mm邻域和长结构，拒绝删空整个环境。GenX目标点云继续使用原有深度/目标去噪，不直接套用环境小簇删除规则。环境建图时处理一次，候选路线复用结果；显示与碰撞地图同步。
+
+保留SDK去噪、7帧原始深度支持、目标SOR和碰撞稀疏点过滤；补齐标定遮罩后的夹指边缘小岛处理，以及桌面配准重建时逐帧关节对应的三维自身过滤。固定ROI近场过滤沿用原开关，没有为本轮扩大范围。每轮去噪审计位于`<本轮save-dir>/environment_filter/`；原始RGB-D/点云保留。
+
+本轮离线回放中，A–H共99个标注点均不再出现在清理后的占据中；4条保存的接近路径通过原5mm间距要求，最小约5.65mm；117项相关测试通过。未重新验证完整抓取/抬升/持物路线，也未操作硬件。小型真实物体可能满足相同几何条件，因此新强过滤默认关闭、由本命令显式启用。见[实现与验证](artifacts/compact_noise_filter_validation_20261112/README.md)、[逐簇交互复核](artifacts/cloud_audit_20261112_091205/interactive_review.html)。
+
+本次已用新相机拍摄4张RGB-D，3张构建夹指遮罩、1张留出检查，已更新为11月11日CP0F版本。core/silhouette/outer原门限未放宽；按新相机实测颜色范围区分偏蓝黑夹指与棕色木纹。当前参考帧通过，后续运动中的画面仍逐帧检查。
+
+<a id="hri-e874458f4c58"></a>
+
+### 多视角观察与抓取：中心＋两个侧视（2026-11-12）
+
+**桌面范围裁剪已接入：** 下方命令增加`--table-workspace-crop`，同时保留`--motion-compact-noise-filter`。这是11月12日历史试验，桌面参考`z=0`及命令参数按当轮记录保留；当前统一桌面参考为`z=-0.008m`，见本文开头的当前设置。程序从初始帧的连续可见桌面建立共享XY凸包，默认外扩20mm，中心/侧视工作副本在容量检查前裁剪；各视图完整原始数据仍归档。后续桌面配准和环境去噪继续执行。该轮廓代表初始可见桌面范围，不保证完整物理桌沿；检测失败或目标保留率低于98%时拒绝继续。见[修改日志与边界说明](research/ACTIVE_PERCEPTION.md#src-table-workspace-changelog-20261112)。
+
+用户报告单视角抓取已执行成功，接下来使用下列多视角命令。中心视角后按scene-aware NBV选择两个侧视；每次侧视返回保存的中心关节，再进行下一次观察。要求配准/融合后保留3个有效目标视角；不足时跳过抓取。初始检测帧不计入这3个目标视角，其有效障碍观测仍参与环境安全地图。
+
+14:00轮次侧视1已通过目标质量门限，但初始＋中心＋侧视1安全场景累计58,987个5mm占据体素，超过默认50,000，导致中止融合并返回中心。下面显式把观察/后续抓取容量均设为100,000；容量提高后仍完整检查保留的占据点，原分辨率、碰撞门限和超限拒绝策略保留。保存点云离线精确复现并通过容量准备，不代表第二侧视和完整路线已验证。见[本轮证据](artifacts/multiview_cap_20261112_1400/README.md)。
+
+```bash
+MOTION_SUPPORT_RELEASE_HEIGHT=0.025 bash scripts/run_grasp_safe.sh \
+  --config config/pipeline_orbbec.yaml --phase grasp --execute \
+  --calib-json config/2026-11-10_29poses_PARK_multigroup_selected_calibration.json \
+  --nero-firmware V111 \
+  --target-class banana \
+  --yolo-weights models/food5_visible_v3_full_reviewed_corrected_best.pt \
+  --active-view --no-active-multiview-gate \
+  --active-center-height 0.35 --active-center-roll-plan-candidates 1 \
+  --no-active-center-optical-relaxation --active-capture-settle-seconds 1.0 \
+  --active-nbv-mode scene_aware \
+  --active-side-view-count 2 --grasp-required-view-count 3 \
+  --active-path-obstacle-cap 100000 \
+  --motion-path-obstacle-cap 100000 \
+  --grasp-table-reference-z -0.008 --table-z -0.008 --preview-cloud \
+  --trajectory-executor move_j \
+  --grasp-generator graspgenx --nero-grasp-refine --graspgenx-contact-advance auto \
+  --grasp-close-pos-tol 0.004 \
+  --motion-compact-noise-filter \
+  --table-workspace-crop \
+  --no-mgpc \
+  --save-dir logs/grasp_park_20261112_v111_move_j_multiview/banana
+```
+
+上午去噪继续作用于已有数据：逐帧自遮罩/边缘小岛、目标原有去噪与融合质量门限、融合环境的小簇过滤及其保护规则。GenX使用处理后的融合目标，后续抓取路径使用处理后的环境地图。去噪不新增补拍；正常侧视采集沿用现有尝试预算，默认最多3次侧视运动/采集尝试获取2个接受视图。原始视图在`multiview_raw/`，环境去噪审计在本轮`environment_filter/`。
+
+<a id="hri-b634b778fedf"></a>
+
+### 可选诊断：三份11月10日外参同批现场验证
+
+用户确认只有外参文件，没有源采集数据。文件记录的同一29姿态拟合结果如下，**这是导出文件自带统计，并非本机重新验证**：
+
+| 外参 | 位置平均 / 最大偏差 | 角度平均 / 最大偏差 |
+|---|---:|---:|
+| `2026-11-10_20-08-43_calibration.json`（TSAI） | 3.55 / 7.02 mm | 0.566 / 1.154° |
+| `2026-11-10_29poses_HORAUD_selected_calibration.json` | 3.47 / 7.55 mm | 0.562 / 1.184° |
+| `2026-11-10_29poses_PARK_multigroup_selected_calibration.json` | 3.47 / 7.57 mm | 0.562 / 1.185° |
+
+HORAUD另带17姿态选优结果（位置平均4.95mm），PARK另带52个非拟合样本结果（位置平均4.41mm）。两者统计样本不同，不能直接据此比较谁更准；都参与过选优，不能当作新的独立测试。支架拆装前的旧采集不用于验证本次外参。
+
+**下面只需采一轮，同时比较3份，不重新求解外参，也不更改抓取/伺服配置。** 程序打开奥比实时画面、标记ID与深度显示；只读取CAN反馈，不使能、不移动、不张闭爪。先退出占用相机或控制机械臂的程序，用已有受控操作换观察姿态。
+
+```bash
+cd /home/yx/yx/panda_ws/src/whole-grasp
+conda activate grasp_yolo26
+python tools/verify_handeye_aruco_consistency.py \
+  --config config/pipeline_orbbec.yaml \
+  --nero-firmware V111 \
+  --calib-json config/2026-11-10_20-08-43_calibration.json \
+  --compare-calib-json \
+    config/2026-11-10_29poses_HORAUD_selected_calibration.json \
+    config/2026-11-10_29poses_PARK_multigroup_selected_calibration.json \
+  --aruco-dict DICT_5X5_100 \
+  --samples 9 \
+  --save-dir logs/handeye_compare_20261111
+```
+
+把之前可识别的`DICT_5X5_100`标定板/标记固定在桌面，全程不挪动。每次换一个观察位置或腕部朝向，**松手、使能保持、停稳后**，确认预览中目标ID可见且深度有效，在相机窗口按S保存；共9个不同姿态，程序自动锁定同一ID。不要在一个姿态连拍9次。Q/Esc提前结束，已保存记录保留；无需重新量标记边长，本命令使用RGB-D中心位置。
+
+终端`[compare][depth]`会同时列出3份的`rms`（均方根偏差）、`max_to_mean`（最远一帧离平均位置多远）和`max_pairwise`（任意两帧最大位置差），单位mm。JSON中的`calibration_comparison`保存完整对比及同一批原始观测；至少采完不同朝向后再判断，第一张的0误差没有验证意义。这测的是固定标记在不同姿态下的位置一致性，包含深度与机器人反馈影响；**不等于绝对抓取误差，也不输出角度误差**。本轮没有提供标记实测边长，因此未开启RGB PnP分支。
+
+<a id="hri-2509ba2be75d"></a>
+
+### 新相机夹指遮罩参考（本次已完成）
+
+**当前默认（2026-11-22）：** 奥比 `CP0F4630000K` 从 `config/pipeline_orbbec.yaml` 加载 100 mm 时保存的两条固定夹指轮廓（含原 8 像素余量），只删轮廓内符合颜色条件的深度像素。仍核对序列号、分辨率、内参和配置开口。轮廓内的亮像素和轮廓外的黑布均不会触发旧版整帧亮度拒绝。运行日志显示 `mode=fixed_outline`。单视角、多视角和从抓取开始的交接采集共用这份配置。
+
+11 月 11 日曾切换到在固定搜索框内逐帧提取黑色连通轮廓。11 月 22 日的初始帧里，该规则把左夹指旁的黑布一起圈入。左图青色是当前恢复的固定轮廓，右图橙色是当时实际使用的遮罩。见[实拍对比](artifacts/gripper_mask_depth_audit_20261122_145159/fixed_vs_applied_outline.png)及[11 月 11 日回放记录](artifacts/gripper_boundary_20261111/validation.json)。
+
+本次新相机CP0F4630000K的参考已保存到`logs/orbbec_self_mask_20261111_cp0f/2026-11-11_10-44-15_800738/`，构建与留出检查见`artifacts/camera_identity_20261111/self_mask_validated_final/validation.json`。下方命令仅供以后重新安装或改变工作开口时补拍参考：保持空载夹爪已张到100mm，工具只拍相机，不连接CAN、不改变开口、不移动机械臂；`--opening-mm`只是声明现有状态。
+
+```bash
+python scripts/capture_self_mask_reference.py \
+  --config config/pipeline_orbbec.yaml \
+  --opening-mm 100 --samples 4 \
+  --save-dir logs/orbbec_self_mask_20261111
+```
+
+下面为整套MIT入口的参数记录；固件已改V111，但当前机械臂的MIT保持尚未通过验证，先使用上方普通控制验证命令。新相机当前参考遮罩已通过，桌面配置仍沿用原条件。外参导入核对见[记录](artifacts/handeye_20261111_import/check.json)。
+
+流程为：YOLO香蕉分割 → 单中心视角GenX抓姿与Nero修正 → 闭爪及抬升到已有持物关节位 → 腕部视觉跟随接收手（带预览）→ 停稳 → 外部Femto Bolt RGB1280×720可视化、ROI与未接触基线 → 视觉及七轴交接数据采集。
+
+**这条入口实际执行抓取和跟随，交接阶段为shadow，不自动松爪，也不加载力矩模型。** 11月10日首轮模型存在跨抓取漏检和故障后持续高分，尚未通过释放验证，不能将文件已生成当作可以启用release，见[首轮报告](artifacts/handover_reviewed_pilot_20261110/README.md)。该入口采用已有单视角/no-MGPC抓取组合，没有开启T01新MGPC/NBV反馈分支。
+
+**新摆放场景的适用条件：** 脚本指定新相机`CP0F4630000K`、PARK外参及11月11日100mm夹指遮罩。桌面`z=0`、中心高0.35m及YAML里的持物关节位沿用原值，尚未由这3份外参确认。底座/目标桌面的高度关系若改变，先更新对应几何参数。移动固定外部RGB相机后，停车重新确认ROI。
+
+准备环境与CAN：
+
+```bash
+cd /home/yx/yx/panda_ws/src/whole-grasp
+conda activate grasp_yolo26
+sudo ip link set can0 up type can bitrate 1000000
+```
+
+MIT适配与独立保持验证通过后，从桌面重新抓香蕉并继续跟随/交接观察，使用现有入口：
+
+```bash
+bash scripts/collect_handover_shadow.sh Right
+```
+
+这里的`Right`为外部未镜像预览中MediaPipe显示的接收手标签；如果画面显示Left，换成Left。程序会先做USB链路检查，再按终端提示确认初始运动和最终抓姿。看到原始/候选点云后关闭窗口继续，最终执行按终端要求输入GRASP。
+
+握持后伸手让腕部跟随；可在**全局相机窗口**按S人工停车（仅shadow），等`FUSION_WAIT_BASELINE`再按R框选物体可接取部位、Enter确认；无人接触物体/机械臂时按B，等`FUSION_WAIT_TAKE`再进行握持、轻拉等动作。N/H/P/T/U为粗动作标记；Q/Esc退出。没有加载模型时仅采集，不产生WOULD_RELEASE，且不会因轻拉松爪。
+
+若已经稳定夹着物体且原控制程序已经正常退出，才使用下面这条，跳过张爪和重新抓取：
+
+```bash
+bash scripts/collect_handover_shadow.sh Right --held
+```
+
+新场景正式采集可另加`--group scene02_grasp01 --split train`。同次真实抓取的重启仍沿用同group/split；另一次重新抓取才使用新group。无group的联调输出改为`logs/handover_fusion_20261111/orbbec_femto_shadow/`，带group仍位于`logs/handover_dataset_20261109/<split>/<group>/`；各次会话另建时间目录，不覆盖旧D457录像。当前已接入独立全局Orbbec backend及原生RGB模式，并验证60帧全局观察/录像；本次适配未连接CAN或移动机械臂，未改变PARK外参矩阵、桌面/运动和释放条件。整套MIT流程仍需先解决前述现场故障。
+
+<a id="hri-e2cb683f1150"></a>
+
 ## 最新 T01：实际重跑 MGPC／GenX 与三路输入对照（2026-11-09）
 
-新分支由 `--active-grasp-feedback` 显式启用，默认旧流程保留。中心后至少一次有效补看、最多两次尝试；先复核旧候选，再按需重新请求 MGPC/GenX。完整范围和限制见 [实现记录](research/ACTIVE_PERCEPTION_IMPLEMENTATION_20261109.md)，实际模型测试见 [新结果](artifacts/active_grasp_feedback_live_20261109/README.md)。当前小样本未显示混合升级收益，不能将软件测试通过等同于效果改善。
+新分支由 `--active-grasp-feedback` 显式启用，默认旧流程保留。中心后至少一次有效补看、最多两次尝试；先复核旧候选，再按需重新请求 MGPC/GenX。完整范围和限制见 [实现记录](research/ACTIVE_PERCEPTION.md#src-active-perception-implementation-20261109)，实际模型测试见 [新结果](artifacts/active_grasp_feedback_live_20261109/README.md)。当前小样本未显示混合升级收益，不能将软件测试通过等同于效果改善。
 
 **以下两步实际运行模型，不连接相机/机械臂。** 沙箱外 RTX 4060 已确认可用；之前的 `CUDA=False` 是沙箱内设备不可见。第一步必须写 `--inference live`，否则工具默认 `saved` 仅复用历史模型输出。输出目录需尚不存在；这两步仍不能代替新 NBV 选中角度的实采。
 
@@ -28,6 +1118,8 @@ OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 \
 
 以后显式试新运行分支时需 `--active-view --mgpc --mgpc-category banana --grasp-generator graspgenx --active-grasp-feedback --grasp-required-view-count 2`、中心/回中心/原始视图存档及已确认桌面参考；旧命令的 `--no-mgpc` 和 `--grasp-required-view-count 1` 需对应替换。新模式接管侧视数量及尝试预算，不按旧的 `--active-side-view-count 0` 跳过侧视。本轮没有改相机 YAML 或当前外参，也没有执行真机命令。[原缓存回放](artifacts/active_grasp_feedback_20261109/README.md)仅作流程验证记录。
 
+<a id="hri-eeefdd3181b2"></a>
+
 ### T01 真机试跑：新混合 MGPC＋NBV（用户要求，2026-11-09）
 
 独立入口 [test_active_grasp_feedback.sh](scripts/test_active_grasp_feedback.sh)。先退出占用奥比或机械臂的程序，香蕉放在桌面；已经持物时不要重复运行抓取入口。
@@ -47,6 +1139,8 @@ bash scripts/test_active_grasp_feedback.sh
 
 **17:22轮耗时与保护更新：** 两次侧视采集outer=0.288/0.179拒绝，无有效补看；第二次回中心因多路MIT反馈约100ms老化触发电子急停，尚未抓取。已跳过无新捕获后约159秒重复更新，并在原入口显式加入观察小预算（6个昂贵预检/1条路线目标/15秒Nero）；最终抓取仍为原预算和门限。相同真实候选的离线试算61.93→18.99秒、169项＋5子测试通过，见[耗时/故障记录](artifacts/active_grasp_feedback_timing_20261109_1722/README.md)及[当前入口参数](artifacts/active_grasp_feedback_timing_20261109_1722/entry_check.json)。这不代表反馈故障已修复；电子急停后的恢复沿用现场既有流程，不自动清故障继续。下一轮前仍需处理侧视轮廓旁的外侧黑背景问题，不能靠放宽反馈或遮罩门限取得通过。
 
+<a id="hri-734c55a672bd"></a>
+
 ## 最新 T02：奥比腕部＋全局RealSense同步采集（2026-11-09）
 
 **只补N不接触对照时：** 正常退出且仍稳定持物后，用`Right --held --group grasp01 --split train`原入口；启动阻抗ENGAGED并进入跟随阶段后，在全局窗口直接S人工停车，无需先伸手让腕部跟随。等WAIT_BASELINE再R/Enter、无人接触时B、WAIT_TAKE后N60秒/Q。20:45一轮在停稳阶段即触发姿态FAULT，尚无基线，反复R不能恢复；现有明确按键禁止提示。门限/故障锁存不变，见[最新R诊断](artifacts/handover_roi_locked_20261109_2045/README.md)。
@@ -59,7 +1153,7 @@ bash scripts/test_active_grasp_feedback.sh
 bash scripts/collect_handover_shadow.sh Right --held --group grasp01 --split train
 ```
 
-每批：R/B建基线→N不碰60秒→H握住不拉/P轻拉/U完全松手等待，6次→T碰推后松手等待，6次→N靠近不碰撤回，3次。按键为粗标签，保留录像复核；完整步骤与后续批次命令见[集中采集单](research/HANDOVER_COLLECTION_20261109.md)。同次物理抓取重启仍用同group/split，不能通过换编号伪造独立测试。数据在`logs/handover_dataset_20261109/<split>/<group>/`，旧无group入口仍兼容。退出后用`python tools/check_handover_dataset.py --root logs/handover_dataset_20261109`只读检查。全局所有手关键点、精确停车参考和采集源码/配置快照已加入新记录；不加载模型、不自动开夹。
+每批：R/B建基线→N不碰60秒→H握住不拉/P轻拉/U完全松手等待，6次→T碰推后松手等待，6次→N靠近不碰撤回，3次。按键为粗标签，保留录像复核；完整步骤与后续批次命令见[集中采集单](research/HANDOVER_DATA.md#src-handover-collection-20261109)。同次物理抓取重启仍用同group/split，不能通过换编号伪造独立测试。数据在`logs/handover_dataset_20261109/<split>/<group>/`，旧无group入口仍兼容。退出后用`python tools/check_handover_dataset.py --root logs/handover_dataset_20261109`只读检查。全局所有手关键点、精确停车参考和采集源码/配置快照已加入新记录；不加载模型、不自动开夹。
 
 **18:04实采后下一步：** 已自动停车并采到基线和3次轻拉／松手；当前瓶颈是侧手/遮挡导致全局掌宽过滤，以及P/U动作时刻不一致。先调整固定全局机位，让握住香蕉时手背/手指更清楚；腕部相机不动，停车后R重新圈区。握住不拉时先看全局candidate=True是否能出现，再采轻拉。按键尽量由另一人操作或事后按视频标注；本轮不直接训练。见[曲线、3次现象与截图](artifacts/handover_shadow_20261109_180449/README.md)。
 
@@ -140,6 +1234,8 @@ python tools/train_handover_pull.py \
 
 未来验证后将shadow改为`--fusion-handover release --fusion-pull-model models/handover_pull_pilot.json`才接开夹；无模型或模型窗口不一致/非同MIT模式会提前报错。默认短确认0.3秒、开夹5秒，沿用原伺服85 mm/0.5上限并服从更小的用户硬件限值；这些不是本轮新真机验证参数。本次仅代码修改与离线测试，没有启动相机、CAN或夹爪。
 
+<a id="hri-972325c93e82"></a>
+
 ## 0. 更换腕部奥比相机后的 SDK 测试（2026-11-02）
 
 旧仓库的奥比是 Gemini 330 系列 ROS 驱动；这里接入官方 Orbbec Python SDK v2，供抓取、NBV、视觉跟随共用。
@@ -156,6 +1252,8 @@ python tools/train_handover_pull.py \
 **0.20已按用户要求排除06／14重算：单排06、单排14、两张都排除均已与完整21张比较；排除14可略降留出平移误差，但旋转变差，其他帧仍有明显转角冲突。这是定向敏感性检验，未将任何候选设为运行外参。**
 **0.22已复算11月3日纯使能保持的14张：训练内位置一致性均值4.79 mm，最差姿态对相对转角差2.94°；跨批次参考仍有偏差。下一步采5个新姿态独立验收，候选尚未投入运行。**
 **0.23已用新采的8个独立姿态验证：位置一致性均值5.98 mm、最大8.85 mm，旋转均值1.49°、最大2.69°。已将这版作为试验外参填入奥比配置；抓取与跟随加载的矩阵已离线核对一致。**
+
+<a id="hri-07632c5261c9"></a>
 
 ### 0.1 只安装奥比 SDK，复用现有环境
 
@@ -182,6 +1280,8 @@ sudo bash /home/yx/miniconda3/envs/grasp_yolo26/lib/python3.10/site-packages/pyo
 
 它只安装 SDK 自带的奥比 udev 规则并重新加载设备权限，不需要让整个抓取程序以 root 运行。
 
+<a id="hri-1627e6a086e1"></a>
+
 ### 0.2 先看相机型号和支持的分辨率，再看 RGB-D 对齐
 
 结束旧相机进程和 ROS 奥比驱动，避免占用。以下全部只开相机，不连接 CAN，不启动机械臂。
@@ -197,6 +1297,8 @@ python scripts/preview_rgbd_camera.py --config config/pipeline_orbbec.yaml
 不支持某个模式时会列出支持模式，不会偷偷缩放深度冒充对齐；按列出的模式改奥比 YAML。
 `depth_filters: all` 在奥比上只启用噪声点剔除，不启用时域补洞、空间补洞或孔洞填充。
 若设备没有 `High Density` 预设，将奥比 YAML 的 `depth_preset` 改为 `unchanged` 使用设备当前预设。
+
+<a id="hri-f969b0e5df5d"></a>
 
 ### 0.3 测 YOLO 和人手深度（保留可视化）
 
@@ -288,6 +1390,8 @@ python scripts/test_realsense_hand.py \
 命令参数及相机对象配置已离线核对；848×480 实际采集和效果尚待用户测试。若中部张掌仍持续缺深度，后续再检查原生深度/左右红外及物体/夹指光路，不继续重复同样张掌截图或降低门槛。
 
 **2026-11-05 17:22 用户实测：** 启动日志确认 `depth=848x480@30`，3795 帧正常结束；选存 3 帧为 5/5 ok（Z=447 mm）、3/5 ok（Z=268.5 mm）、握持 no_hand_2d。3/5 帧缺失的手腕/小指根部在未滤波深度也全零；握持遮挡没有消失。没有同位置/独立距离配对，不能据这批快照认定 848×480 优于默认，更不能把终端 162–179 mm 数值当精度验证。详见 [本轮图片/数组核查](artifacts/orbbec_hand_depth_20261105_1722/README.md)。当前不改 YAML 或释放条件，相机初筛先收束，优先准备视觉状态、逐轴力矩和人工碰/拉/松事件的统一时钟记录；目前两个独立脚本不构成现成的同步采集器。
+
+<a id="hri-aaf9f860577d"></a>
 
 ### 0.4 奥比手眼标定：先识别板，再采集（2026-11-02）
 
@@ -384,6 +1488,8 @@ python tools/verify_handeye_aruco_consistency.py \
 新复算保存在 `logs/orbbec_handeye_diagnosis/board214x160_reanalysis.json`。下一步应查剩余的位姿／图像一致性问题；不再重复要求核对同一轮已经提供的粗测尺寸。
 `config/pipeline_orbbec.yaml` 的抓取／跟随外参仍未填入候选，桌面高度和SDK深度比例也未改动。
 
+<a id="hri-3fc3a3252ab3"></a>
+
 ### 0.5 换回原实体标定板：先采12个姿态作对照
 
 适用于换回原 D435 标定时使用的那块实体板；相机仍是当前奥比 Gemini 335。
@@ -406,6 +1512,8 @@ python tools/calibrate_d435i_charuco.py capture \
 
 完成后先离线试算这12张。若仍有厘米级跨姿态不一致，继续增加相似照片不能保证解决问题，应转查位姿反馈与图像对应关系；若明显改善，也需另采验证数据后再决定能否接入抓取。
 旧的25张、新板更正后的25张，以及本次旧板对照分别保留，不覆盖原始数据或自动更新运行外参。
+
+<a id="hri-37971361df4d"></a>
 
 ### 0.6 17:26 旧板21张已完成：后续只采关节／图像时序诊断
 
@@ -454,6 +1562,8 @@ python tools/calibrate_d435i_charuco.py capture \
 
 这9张的端点记录没有显示运动或回调读取积压，但未记录连续流及共同曝光时基，不能彻底排除采集窗口内变化、曝光前缓存或示教模式下的时序问题。用户最新说明旧采集为示教模式，当前为纯使能保持；此前“已使能保持”的前提由此更正。后续独立诊断见0.19，不能以当前静止模式验证通过直接证明旧21张同步正确。当前候选仍未验收，不改桌面或深度比例凑一致。
 用户已确认：相机随第7轴和夹爪一起转；机械臂底座用螺栓牢固固定在标定板所在的同一张台面上。当前没有证据把偏差归因于底座松动。
+
+<a id="hri-cfc9f5ccf81d"></a>
 
 ### 0.7 当前下一步：只转一次，比较三个独立的转角读数
 
@@ -522,6 +1632,8 @@ python tools/verify_handeye_rotation_imu.py \
 
 **当前先不继续第5轴或其余各轴，不重采整套。** 下一步核对奥比相机的实际固定结构，再区分支架随负载形变、机器人名义几何与实物差异、视觉位姿估计误差。用户已确认底座螺栓牢固；当前不能把根因直接定为机器人或支架。
 
+<a id="hri-b672e9e43265"></a>
+
 ### 0.8 尺寸来源核对：已确认当前实体板与历史尺寸一致
 
 用户已确认相机使用螺钉＋金属支架。当前没有独立测量证明支架形变，不能把它当作已定位的原因，也不继续逐轴试转。
@@ -550,6 +1662,8 @@ python tools/verify_handeye_rotation_imu.py \
 证据文件：`calibration/orbbec_oldboard_check_20261102_172656/board_dimension_assumption_audit.json`、`full_intrinsics_pose_audit.json`、`calibration/orbbec_sync_check_20261102_175351/joint_zero_crosscheck.json`、`logs/orbbec_handeye_diagnosis/depth_plane_pose_audit.json`。
 **尺寸问题现已回复：用户确认最新21张和后9张的实体板与历史尺寸一致。** 按约229×173 mm、黑色标记20.95 mm记录；保留历史测量精度，不再重复要求量板或重拍。运行外参仍未启用。
 
+<a id="hri-3a5e289b6570"></a>
+
 ### 0.9 已确认的输入矛盾：不使用板尺寸也能复现
 
 用户另确认：最新21张每次按S时，已松手，机械臂使能并保持位置。当前不支持把问题直接归因于手扶机械臂。
@@ -573,6 +1687,8 @@ python tools/verify_handeye_rotation_imu.py \
 证据：`calibration/orbbec_oldboard_check_20261102_172656/dimension_free_homography_audit.json`、`background_motion_audit.json`、`independent_corner_audit.json`；固件查询与只读反馈在 `calibration/orbbec_sync_check_20261102_175351/firmware_readonly_check.json`、`v112_readonly_feedback_audit.json`。
 图表在 `artifacts/orbbec_handeye_diagnosis_20261102/motion_consistency.png`／`.pdf`，汇总在同目录 `diagnostic_summary.json`。
 当前已定位到“图像运动与机器人姿态记录不相容”，尚未定位到产生差异的具体接口或物理环节。原21张没有关节记录，不能离线追溯当时每个关节的实物／编码器状态；不据此丢掉异常样本、强行给出已验收外参或继续盲目重采整套。
+
+<a id="hri-22f66fb146d8"></a>
 
 ### 0.10 先推进流程联调：误差对照与奥比手势窗口预演
 
@@ -605,6 +1721,8 @@ bash scripts/run_grasp_safe.sh \
 窗口显示手部骨架、深度及交接状态，Q／Esc退出。40 mm是模拟夹持开口。模拟机器人使用零关节角，不能据基座坐标或交接距离状态验证实机精度；本项也不等于已经跑通真机抓取→跟随→交接。
 真机串联仍需先确认新相机在实际抓取／跟随位置的定位偏差可接受；不要直接用第7项旧D435配置运行已换奥比的设备。
 
+<a id="hri-47e1275c1c60"></a>
+
 ### 0.11 用户指定9月1日外参：离线应用对照已完成
 
 对照文件为 `config/2026-09-01_19-08-35_calibration.json`，其定义明确是米制的相机到法兰变换 `T_flange_camera`，按原方向直接使用，没有重拟合外参、取逆试分数或删样本。下表固定使用同一批保存的图像位姿与机器人反馈：
@@ -620,6 +1738,8 @@ bash scripts/run_grasp_safe.sh \
 
 结论为“位置改善、旋转变差”，不能概括成整体已恢复到旧标定精度。该文件自身记录的平移均值4.19 mm来自9月旧数据，不能套给当前安装。
 报告：`artifacts/orbbec_handeye_diagnosis_20261102/compare_20260901_extrinsic.json`。本次只做离线对照，未连接机械臂、未修改YAML里的抓取／伺服外参路径。
+
+<a id="hri-6ca21894b74b"></a>
 
 ### 0.12 清理后下一步：9月外参的单视角局部实机检查
 
@@ -656,6 +1776,8 @@ MOTION_SUPPORT_RELEASE_HEIGHT=0.025 bash scripts/run_grasp_safe.sh \
 
 本命令的参数与标定文件格式已离线核对，尚未执行实机验证。正常完成时按现有接触检查流程拍照并退回；保护中断时可能停在当前位置，以终端状态为准。该轮现场位置确认通过后，再安排同场景闭爪试验，然后单独验证人手跟随，最后串联全流程；当前没有将任何局部检查称为完整精度验收。
 
+<a id="hri-37bad1e67406"></a>
+
 ### 0.13 在9月外参上修正旋转：离线拟合与留出对照
 
 可以用旧外参作初值／先验，并用今天的数据更新旋转；已完成离线试算。使用最新21张拟合，9张／3个独立姿态及单轴运动不参与拟合。保留全部样本；这些诊断记录此前已用于其他比较，因此下表不是全新的最终验收集。
@@ -675,11 +1797,15 @@ MOTION_SUPPORT_RELEASE_HEIGHT=0.025 bash scripts/run_grasp_safe.sh \
 
 上述到位对照已完成，暂停重复执行。两次都包含桌面配准和垂直抓姿修正，且分别重新生成候选，因此不能用实机外观相近来判断原始外参是否更准。
 
+<a id="hri-ac8f5a87af7b"></a>
+
 ### 0.14 当前只处理标定：保存输入的不相容下界
 
 未修改抓取、推进量、IK、控制或碰撞参数。后续标定验收只使用原始相机观测、机器人位姿记录及未参与拟合的验证记录；不以试抓结果替代精度验证。
 按当前21张保存的位姿，sample06／14的机器人相对转角7.981°、相机相对转角14.991°，差7.010°。固定手眼变换保持相对旋转角大小，因此对这批保存位姿，无论怎样拟合一个固定外参，至少有一帧的板方向一致性误差不小于3.505°。这是输入数据条件下的下界，不证明某个硬件损坏，也不等于实际TCP误差。
 证据及推导在 `artifacts/orbbec_handeye_diagnosis_20261102/calibration_input_error_bound.json`。补充固定桌面平面约束的外参试算也未取得足以验收的改进，记录在同目录 `known_table_plane_calibration_audit.json`。当前没有接受任何新修正版或覆盖原外参；需要先解决标定输入／位姿对应的不相容，不能继续靠改JSON或调整抓取参数来声称修好。
+
+<a id="hri-f32c0640fea9"></a>
 
 ### 0.15 按重投影误差排除Top2／Top3：已执行离线对照
 
@@ -705,6 +1831,8 @@ sample14的平均重投影误差仅0.177 px，但全21张解中的手眼位置�
 
 每种排除方案的外参JSON、完整五算法日志与验证JSON已分别保存；汇总为同目录 `comparison.csv`／`comparison.json`。后9张只有3个独立姿态，且此前已有诊断使用，不称为全新最终验收集。原始照片未删除，运行外参未替换；这次少量排帧试验尚未修复标定精度。
 
+<a id="hri-112c48f02bc8"></a>
+
 ### 0.16 收敛阈值／最大迭代次数核查：未发现无限求解
 
 已核对正式入口 `tools/calibrate_d435i_charuco.py`：`solve_opencv_methods`依次调用五种`cv2.calibrateHandEye`方法一次，随后比较残差、输出矩阵；没有“直到误差小于0.01才退出”的循环。实测最新21张、五方法全部完成约0.023秒。该API没有`max_iter`、`epsilon`或`timeout`输入参数，向板YAML添加这些字段不会改变它的行为。
@@ -712,6 +1840,8 @@ sample14的平均重投影误差仅0.177 px，但全21张解中的手眼位置�
 `tools/charuco_intrinsics.py`中可选的`cv2.calibrateCamera`用于内参诊断，是另一个函数；不能将其迭代条件当作当前外参求解的停止条件。本轮未修改任何收敛、筛选、抓取或控制参数。
 当前手眼采集只读取RGB，深度不参与角点／手眼求解。光照可能影响成像质量，但当前记录角点完整、重投影误差较低，没有证据支持因白天光线直接重采整套。
 实际问题仍是“矩阵已经求出，留出位姿一致性误差偏大”。运行审计在 `artifacts/handeye_solver_termination_audit_20261102.json`；防止程序挂起与提高外参精度需要分别判断，不能把正常退出当作精度验收。
+
+<a id="hri-36ad4aa26e5f"></a>
 
 ### 0.17 初值、LM、Huber、姿态分布与角点：23组离线对照
 
@@ -748,6 +1878,8 @@ OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MPLCONFIGDIR=/tmp/matplotlib python too
   --output artifacts/handeye_method_audit_20261102_complete
 ```
 
+<a id="hri-49c52e54fde3"></a>
+
 ### 0.18 能否按时间同步误差排除坏帧：元数据核查
 
 可以在有可靠曝光时间、机器人时间及运动记录的前提下排除不同步帧，但不能将手眼残差大直接称为不同步。当前采集直接使用Orbbec SDK和pyAgxArm，不通过ROS `joint_state`、`image_view snapshot`或快门软触发命令；按S之后读取视频流帧，并在前后读取机器人反馈。
@@ -760,6 +1892,8 @@ OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MPLCONFIGDIR=/tmp/matplotlib python too
 
 目前没有可确认的不同步帧，因此排除列表为空，未伪造一次“删同步坏帧后的精度提升”，也未修改采集、抓取或运行外参。后9张仅3个独立姿态，不能单独替代完整训练集。时间同步仍未彻底排除，但现有数据不支持将其直接认定为主因。
 固定法兰→TCP变换可以影响平移及旋转轴的表达，但不会改变相对旋转角的大小；仅凭“TCP原点不一样”不能解释8°与15°。停稳采集也并非必须依赖硬触发：关键是曝光、传输和反馈对应的整个窗口处在同一静止姿态。若继续验证同步，应先以少量同姿态连续记录查缓存／时间映射及关节流，不先删除原图或重采整套。
+
+<a id="hri-49fac884f668"></a>
 
 ### 0.19 当前执行：20秒连续图像／关节同步诊断
 
@@ -834,6 +1968,8 @@ python tools/diagnose_handeye_sync.py \
   --duration 20 --joint-hz 100
 ```
 
+<a id="hri-c34e8ecf65f4"></a>
+
 ### 0.20 排除8°／15°异常对后重算：已完成
 
 旧板21张中sample06和14的相对转角：机器人7.981°，视觉PnP 14.991°，相差7.010°。这只能说明至少有一张保存位姿不相容，不能指出具体哪一张有错。按用户要求运行四组：完整21张、仅排除06、仅排除14、同时排除06和14。这里“排除”仅用于派生求解；原始`images/`和`samples.json`均保留。全部使用原有五方法求解器，独立后9张按训练集确定的固定板位姿验证。板全程固定是这一列比较的前提。
@@ -848,6 +1984,8 @@ python tools/diagnose_handeye_sync.py \
 四组的推荐方法均为Daniilidis。单排06不改善，单排14使留出平移均值降低约1.53 mm但旋转变差，两张同时排除的平移均值只比单排14再低约0.02 mm。两张同时排除后仍有04／13约5.69°的转角冲突，所以这不是一对坏帧导致的全部问题。后9张只有3个独立姿态、此前也用于诊断，因此不能据这1.5 mm的探索性变化宣布外参已改准；候选均未投入抓取主流程。
 
 派生结果：[comparison.csv](artifacts/handeye_pair_exclusion_20261102/comparison.csv)、[comparison.json](artifacts/handeye_pair_exclusion_20261102/comparison.json)。每组另存候选外参JSON、五方法求解日志及后9张验证JSON，便于复核；本轮没有连接相机／机械臂，也没有修改原始图像、运行外参或抓取参数。
+
+<a id="hri-9c644a0ed16e"></a>
 
 ### 0.21 下一步：先重建可信的标定输入
 
@@ -868,6 +2006,8 @@ python tools/calibrate_d435i_charuco.py capture \
 ```
 
 保存到`sample 11`即12张，按`Q`退出。先检查这12张的机器人／视觉相对转角是否仍有数度冲突；若有，暂停采集并查记录的法兰位姿与实物运动。若没有，再求手眼候选，并另采至少5个**新的独立姿态**验证板位姿一致性；验证通过后才更新`config/pipeline_orbbec.yaml`中的抓取和伺服外参路径。不要把旧9张的三种重复姿态当成5个独立验收姿态。
+
+<a id="hri-7068cb910a20"></a>
 
 ### 0.22 11月3日纯使能保持采集结果与下一步
 
@@ -893,6 +2033,8 @@ python tools/calibrate_d435i_charuco.py capture \
 
 保存5个不同姿态后按`Q`，记录输出的Dataset目录。验证时使用`validate`命令且不加`--same-board-pose`，先检查新验证集自身的板位姿一致性；若板从训练到验证全程固定，可另加该选项检查相对训练板位姿的绝对偏差。验证前不启用新候选。
 
+<a id="hri-12040d655228"></a>
+
 ### 0.23 11月3日独立验证已完成：奥比试验外参
 
 新验证集为 `calibration/orbbec_enabled_hold_validate_20261103_143804`，8张照片均存在、帧号递增、每张35个角点；重投影均值0.193–0.408 px，采样前后最大关节变化0.001°。与14张训练集没有重复图片。
@@ -900,6 +2042,8 @@ python tools/calibrate_d435i_charuco.py capture \
 14张训练求出的PARK外参在这8张新姿态上的**板位姿内部一致性**：位置均值5.98 mm、最大8.85 mm；旋转均值1.49°、最大2.69°。若两次采集间标定板始终固定，相对训练时板位姿的均值为9.10 mm／1.73°、最大12.82 mm／2.25°。验证集28对相对转角差最大3.75°，说明角度误差并未完全消失。这些数值衡量相机／机器人推回的标定板是否落在同一位置，不能等同于夹指的实际到位误差。
 
 按此前“达到旧标定量级先走通流程”的试验标准，已从原候选单独保存 `config/orbbec_handeye_20261103_trial.json`，并将 `config/pipeline_orbbec.yaml` 的抓取与跟随外参都指向该文件。原始候选及采集数据未覆盖；此文件状态标记为`offline_independent_validation_complete_trial_only`。已离线验证两处加载器读出的4×4矩阵相同，最大元素差小于1e-14。下一次奥比实机测试使用 `--config config/pipeline_orbbec.yaml`，先在可视化中核对目标与相机坐标，再判断实际夹指到位情况；不要把这组板一致性数值当作实物精度证书。
+
+<a id="hri-d21a6475fd68"></a>
 
 ### 0.24 新奥比外参的香蕉实机到位检查
 
@@ -928,6 +2072,8 @@ bash scripts/run_grasp_safe.sh \
   --no-mgpc \
   --save-dir logs/orbbec_handeye_trial/contact_check
 ```
+
+<a id="hri-5f525b727d09"></a>
 
 ### 0.25 11月3日实机复测：一侧贴近与新奥比夹指遮罩
 
@@ -967,6 +2113,8 @@ bash scripts/run_grasp_safe.sh \
 
 本次两个观察帧的夹指遮罩分别剔除13,755和10,491个有效深度像素。红框中保留下的稀疏高点投影到观察图像时位于灰色桌面区域、夹指遮罩之外；它们更像深度／融合残点，继续扩大夹指遮罩会误删场景。最终到位快照本身只采RGB-D，不生成供规划用的点云。
 
+<a id="hri-0f2ad63b46b6"></a>
+
 ### 0.26 定位右指偏差：同一固定标记的两姿态只读对照
 
 本次不抓取、不改外参。把**原来那块8×6、`DICT_5X5_100`标定板**固定在香蕉原位置附近；同一黑色标记在下面两个姿态中都要看得见，期间不要移动板。先退出抓取程序，保持相机、机械臂连接只由本脚本使用。脚本**只读相机和CAN反馈，不发送机械臂使能、移动、停止或夹爪命令**；姿态调整由现场熟悉的受控示教／点动完成。
@@ -995,6 +2143,8 @@ python tools/verify_handeye_aruco_consistency.py \
 **11月3日16:05这组六次结果：**同一ID 23，前3次和后3次各自静止。深度反投影的固定标记基坐标组间差`[+0.66,+17.82,+9.35] mm`，合计20.13 mm，沿这次香蕉夹爪开合轴约−17.36 mm；各组内部最大两两差分别1.17和0.24 mm。整板35角点RGB PnP独立复算仍有`[-1.25,+18.74,+4.71] mm`组间差、姿态差约1.80°；每张平均重投影误差0.236–0.247 px。机器人报告转角20.598°，视觉整板转角20.528°，幅度只差0.070°。照片中的香蕉、红块、蓝块反投影后也分别沿基坐标Y变动约+16.4、+11.8、+13.8 mm，故不能把标记板意外移动或单个标记误检当成主要解释。
 
 已离线把相同六帧代入当前11月3日、9月1日原版、9月1日修正版和11月2日候选外参：整板组间差分别19.4、17.5、21.6和24.7 mm；换一个旧JSON没有实质消除偏差，运行配置**没有切换外参**。这些姿态只移动约88 mm、转约20.6°，还没有到最终抓取位，已经测到显著的跨姿态坐标不一致。它能够解释香蕉持续靠右指的一部分，但不能仅凭六帧把误差唯一归到手眼旋转、机器人名义运动学或深度对齐。下一步要在标定板保持固定的前提下，采覆盖目标工作区的多个**不同**姿态重算外参，并保留此六帧和原8个验证姿态作独立验收；六次采样只有两个不同姿态，不能单独解完整手眼外参。
+
+<a id="hri-145af98af7b7"></a>
 
 ### 0.27 下一步：在抓取工作区补足不同姿态，离线验收新外参
 
@@ -1048,6 +2198,8 @@ python tools/verify_handeye_rotation_imu.py \
 **17:13第二次实测：**`calibration/orbbec_rotation_audit/20261103_171357_575621/result.json`中机器人／视觉／陀螺仪转角为44.060°／44.575°／44.306°；主要关节变化是1号+7.6°、2号−8.2°、6号+52.4°、7号−2.4°。用户确认START到END期间标定板没有被碰到或移动。单帧板角点重投影为0.218／0.161 px，但按**当前运行外参**计算，同一固定板在基坐标的起终点位置差`[-1.03,+35.77,-5.73] mm`，合计36.24 mm，完整三维朝向差4.09°。新16张PARK候选对应32.21 mm／2.53°。所以三路**转角大小**接近，不代表相机到机器人基坐标的三维位置已对齐。
 
 纯离线试算一项固定的相机安装平移修正：同时拟合17:05、17:13和旧六帧三组固定板对照，三组残留仍为21.7／17.0／10.9 mm，且原独立8姿态的位置一致性恶化至均值17.3 mm、最大42.8 mm。单纯按一个固定横移／安装位置补偿不能兼顾各姿态；把板尺寸当自由缩放量时，17:13这组需约0.50倍且仍残留20.7 mm，也不支持以修改历史板尺寸直接修复。以上都是模型估计，**不是说实体板真的移动了36 mm**；运行外参仍未修改。暂不再重复同类转角测试，下一步需要独立核对相机或法兰的实际空间位移，才能区分相机安装／视觉测距与机器人名义位姿。
+
+<a id="hri-29989d8ad975"></a>
 
 ### 0.28 按11月3日全部可用照片联合求一次外参：候选及实机对位验证
 
@@ -1144,6 +2296,8 @@ bash scripts/run_grasp_safe.sh \
 
 **21:22实机反馈更新：当前右偏好转的成功基准见7.3。** 用户确认该轮右偏有所好转；`2026-11-05_21-22-39_197404_p375404`完整抓取、抬升及持物位均完成，使用的外参是`config/sept01_joint_refined_candidate.json`。选中GenX原网络候选21，保留原生朝向，自动推进8 mm，沿开合轴居中修正约11.85 mm；没有触发`nero_refinement`的姿态改造。闭夹接触宽度约33.9 mm，持物后约33.55 mm，力反馈绝对值约0.50持续保持。这一轮同时改变了抓姿、目标点云和实到位状态，不能把右偏好转单独归因于外参，更不能据此认定上面的`finger_fit_trial`已通过实机对位验证。当前优先沿用7.3这组已实测成功的组合，继续观察右偏的重复性。
 
+<a id="hri-982ff43d1719"></a>
+
 ### 0.29 新外参完整试跑：抓香蕉 → 持物位 → 可视化跟随A手 → B手交接
 
 本次只用`config/orbbec_handeye_20261103_all_data_trial.json`作试验：`--calib-json`供抓取定位，`--handeye`供伺服跟手，**两项必须同时传**。单视角先走通完整链路；抓取成功后按现有规划去配置的持物关节位，再自动转入人手跟随和手势交接。`--gesture-handover`启用双手识别：先单独伸出A手，连续识别后锁定为跟随手；另一只B手用于交接手势。`--servo-preview`打开实时相机／手部／深度／保持原因窗口。保留现有运动、碰撞和力矩保护；若抓取未成功，伺服不会启动。新外参在离线留出姿态仍有约26 mm的板位置差，这次实物对位结果需要单独记录。
@@ -1155,8 +2309,8 @@ sudo ip link set can0 up type can bitrate 1000000
 
 MOTION_SUPPORT_RELEASE_HEIGHT=0.025 bash scripts/run_grasp_safe.sh \
   --config config/pipeline_orbbec.yaml --phase all --execute \
-  --calib-json config/orbbec_handeye_20261103_all_data_trial.json \
-  --handeye config/orbbec_handeye_20261103_all_data_trial.json \
+  --calib-json config/2026-11-10_29poses_PARK_multigroup_selected_calibration.json \
+  --handeye config/2026-11-10_29poses_PARK_multigroup_selected_calibration.json \
   --nero-firmware V112 \
   --target-class banana \
   --yolo-weights models/food5_visible_v3_full_reviewed_corrected_best.pt \
@@ -1167,7 +2321,7 @@ MOTION_SUPPORT_RELEASE_HEIGHT=0.025 bash scripts/run_grasp_safe.sh \
   --grasp-table-reference-z 0 \
   --preview-cloud \
   --trajectory-executor mit --mit-q-log \
-  --mit-max-joint-vel-deg-s 8 --mit-max-joint-accel-deg-s2 8 \
+  --mit-max-joint-vel-deg-s 12 --mit-max-joint-accel-deg-s2 12 \
   --grasp-generator graspgenx --nero-grasp-refine --graspgenx-contact-advance auto \
   --grasp-close-pos-tol 0.004 \
   --no-mgpc \
@@ -1231,6 +2385,8 @@ sudo ip link set can0 up type can bitrate 1000000
 | 6 | 空夹爪脚本的手指比例预览 | 不连接CAN | 不执行 |
 | 7 | GenX多视角抓香蕉 → 指定持物位 → 可视化跟随A → B手松夹 | 抓取成功后接入 | 抓取夹持、B手确认后松夹 |
 
+<a id="hri-166e09c7aa94"></a>
+
 ## 1. 本次真机测试：跟随A手 → 学习B手 → 松夹
 
 启动前，夹爪应已夹住空杯或测试物体，机械臂处于静止状态。程序读取当前实测夹持开口，
@@ -1280,6 +2436,8 @@ bash scripts/run_grasp_safe.sh \
 最多0.3秒／额外3毫米／1厘米每秒，任一预算到达就暂停；它不计入稳定3秒，不产生松夹授权。
 A二维也消失时不会继续靠旧位置运动。出现 `MEMORY_APPROACH` 才表示实际进入该分支，不是每次丢深度都会进入。
 
+<a id="hri-3cb615beb881"></a>
+
 ## 2. 真机只跟随人手，不进入手势交接
 
 可空爪运行。只伸出一只手观察跟随、居中及有效深度下的近距离退让；本项不测试双手身份或手势接管。
@@ -1307,6 +2465,8 @@ bash scripts/run_grasp_safe.sh \
   --impedance-target-angular-vel 0.15
 ```
 
+<a id="hri-a4df69c4f3c0"></a>
+
 ## 3. 真机只测空夹爪：拇指食指比例开合
 
 **本项必须空载，不用于持杯。** 只开彩色流，不需要有效深度。显式的 `--prepare-can-hold`
@@ -1326,6 +2486,8 @@ python scripts/test_pinch_gripper.py \
 
 只伸出一只手，先捏合约1秒、再充分张开约1秒；学习后直接比例跟随，不需要按C或A，也不需要再次捏合确认。
 这与持杯交接的确认规则不同。丢手时停发目标，不自动回夹；`FAULT / NO RESPONSE` 表示已锁定故障，不能靠重新伸手自动恢复。
+
+<a id="hri-8fdc5068fff7"></a>
 
 ## 4. 只测主程序相机、识别与深度，不连接CAN
 
@@ -1362,6 +2524,8 @@ bash scripts/run_grasp_safe.sh \
 骨架清楚不代表深度有效。看 `Depth points`、`Camera XYZ` 和 `invalid_palm_depth`。
 模拟关节角不是实机角度，基座坐标和状态变化不能用于验证真实跟随或手眼精度。
 
+<a id="hri-4a69fe926777"></a>
+
 ## 5. 真机完整交接，但关闭有限记忆接近
 
 与第1项仅记忆开关不同，用于比较“只丢深度时直接暂停”和“有限记忆接近”。其余操作沿用第1项。
@@ -1392,6 +2556,8 @@ bash scripts/run_grasp_safe.sh \
   --gesture-open-seconds 5 --gesture-close-seconds 2
 ```
 
+<a id="hri-13f016d2b499"></a>
+
 ## 6. 只看手指比例与自动学习，不动夹爪
 
 不连接CAN，只开彩色流；学习操作与第3项一致。
@@ -1404,6 +2570,8 @@ python scripts/test_pinch_gripper.py \
   --open-seconds 5 --close-seconds 2 \
   --force 0.50 --max-lead-mm 5
 ```
+
+<a id="hri-53512f4371e6"></a>
 
 ## 7. 完整真机流程：GenX多视角抓香蕉 → 指定持物位 → 可视化跟随A → B手松夹
 
@@ -1475,6 +2643,8 @@ MOTION_SUPPORT_RELEASE_HEIGHT=0.025 bash scripts/run_grasp_safe.sh \
 - 抓取记录：`logs/banana_hri/genx_multi/<运行ID>/experiment_result.json`；伺服记录：`logs/banana_hri/genx_multi/servo_diagnostics/<运行ID>/samples.jsonl`，另有 `control_cycles.jsonl`（以终端实际输出路径为准）。
 - 此命令执行完整手势交接，不添加 `--servo-follow-only`。全开后不自动撤退或重新闭合。
 
+<a id="hri-3eada65cf68a"></a>
+
 ### 7.1 11 月 2 日手跟随诊断：RGB 看见手，但掌心深度经常无效
 
 09:56 抓取已闭爪并到指定持物位；10:00:45–10:01:52 的 66 条定时伺服诊断中，46 条为 `invalid_palm_depth`，15 条为 `receiver_absent_2d`，不是全程没有识别到手。
@@ -1501,6 +2671,8 @@ python scripts/test_realsense_hand.py \
 先将摊开的手掌放在相机前约 30–50 cm，再逐渐靠近。左侧看 RGB 骨架，右侧看深度；黑色表示没有当前有效深度，绿色圆圈是掌心五处采样区域。
 看见骨架但深度黑／`depth invalid: 0/5` 时按 **S**，现在允许保存“RGB 检测成功但深度失败”的帧，不再只允许保存成功帧。
 每份记录包含 `color.png`、`overlay.png`、`depth_m.npy`（实际检测深度）、`depth_filtered_m.npy`、`depth_raw_m.npy` 和 `hand_pose.json`。Q/Esc 退出。
+
+<a id="hri-a5abc351b589"></a>
 
 ### 7.2 持物拉拽：只读七轴力矩反馈与基线差值
 
@@ -1529,6 +2701,8 @@ python tools/monitor_grasp_pull_torque.py --plot --duration 60
 
 **14:32 拉／松标记成功：** PULL 从 32.870 s 到 45.586 s，之后操作者确认完全松手、物体悬空。J4 拉前 REST 的峰值基线差约 0.029 N·m，PULL 段约 3.677 N·m；但松手后仍持续偏移约 +2.51 N·m，未恢复初始基线。J2 拉前也已有约 0.898 N·m 的背景变化，PULL 段峰值约 2.104 N·m。此轮说明反馈有响应，尚不能用固定基线差阈值直接判定持续拉拽／松手。已分开计算拉前 REST 和松手后 REST，避免混为同一噪声水平；见 [分段曲线](artifacts/pull_torque_20261102_143233/pull_release_comparison.png) 与 [分段统计](artifacts/pull_torque_20261102_143233/analysis.json)。
 本轮 Ctrl+C 曾被 Tk 绘图回调捕获并继续运行到 60 s；记录器已改为 SIGINT 设置退出标志，循环退出后保存并关闭只读连接。P/R 也已解除与 Matplotlib 平移／复位快捷键的冲突，并支持大写。此次只修改记录器的交互与退出，不改变机械臂或夹爪控制。
+
+<a id="hri-cb051f506bf3"></a>
 
 ### 7.3 当前奥比：完整抓取后退出，再采静止拉／松力矩（2026-11-05）
 
@@ -1597,6 +2771,8 @@ python tools/monitor_grasp_pull_torque.py \
 
 **21:26第二轮实采与用户确认：** `logs/pull_torque/20261105_static_pull_release/2026-11-05_21-26-48_665149/`，1173条/约120秒/9.775 Hz，含唯一一次P约68.34–78.54秒。用户确认P/R对应实际拉/完全松手，之前和之后都不碰；不能将整轮归入全程未碰。J4拉前/拉时/松后最大偏差分别0.034/1.851/1.981 N·m，松后>1 N·m连续约8.495秒；J2拉时峰值2.577，但>0.6连续仅0.841秒。说明该次有交互响应，松后偏移却不能证明仍握持。先查拉后周期变化来源，再补同控制模式握住不拉/短碰负例，不启用自动开夹。见 [分阶段曲线与重算](artifacts/pull_torque_20261105_212648/README.md)。
 
+<a id="hri-622d83d966a6"></a>
+
 ## 8. 离线对比 GraspNet 与 GraspGenX：Nero 夹爪和桌面
 
 本节只读取 `2026-10-22_23-11-33_150232_p234265` 保存的中心视角点云与候选，不连接或移动机器人。
@@ -1636,6 +2812,8 @@ third_party/GraspGenX/.venv/bin/python tools/compare_grasp_generators_viewer.py 
 `tools/check_graspgenx_table.py` 生成。资源构建脚本为 `tools/build_nero_graspgenx_asset.py`，
 现有资源已经生成，无需重复运行。
 
+<a id="hri-f2573f43a4a3"></a>
+
 ## 9. 香蕉真机八组对比：单／多视角 × GraspNet／GraspGenX × 原始／MGPC
 
 **以下 9.2–9.9 是同一版 A–H 对比命令。** 八组统一启用 `--nero-grasp-refine`，使用 `--grasp-table-reference-z 0`、闭爪前位置容差 4 mm 和 25 mm 短抬升；GraspNet 先检查原姿态＋15 mm 推进，GraspGenX 先检查原生 TCP＋逐候选自动推进，均在没有完整可行候选时才启动姿态／深度修正。当前 A–H 的关节速度／加速度统一为 12°/s、8°/s²；本次只统一执行参数，抓取推进、候选修正和保护设置沿用现有配置。单视角与多视角的目标融合和桌面注册方式见下文。规划要求完整夹爪 CAD 离桌至少 5 mm，最终接近的运行阈值为 3 mm。截至 10 月 31 日，A–H 都已有至少一次功能成功记录，但此前轮次使用过不同速度／加速度及代码版本，不能直接拼成正式八组成功率。后续重复实验从 A–H 按统一参数采样；现有日志目录保留，使用各轮 run_id 区分记录，统计时核对保存命令并区分旧参数轮次。每次规划失败也如实记入该组，并单列为规划失败，不写作已经闭爪后的夹取失败。
@@ -1667,6 +2845,8 @@ GenX 候选使用固定 100 mm 张开宽度作为安全检查输入，**该宽�
 
 单视角组也先到与多视角组相同的中心观察位置。初始图像用于自动选目标和保留环境，不作为额外目标视角融合。
 中心位置或要求的目标视角数未取得时，该组停止，不把失败的多视角测试悄悄计作单视角。
+
+<a id="hri-742d02950eea"></a>
 
 ### 9.0 C／D／E 核对结果与下一步（历史记录；最新 E 真抓取命令见 9.0.3）
 
@@ -1850,6 +3030,8 @@ MOTION_SUPPORT_RELEASE_HEIGHT=0.025 bash scripts/run_grasp_safe.sh \
 
 规划日志应有 `[motion][table-policy] ... planning=5.0mm runtime=3.0mm`、`[graspgenx][contact-refine]` 和 `genx_native_tcp_advance = 实际值 mode = auto`；最终确认应包含 `close/support-release/joint-hold`，而不是 `CONTACT CHECK`。闭爪前通过时应打印 `close allowed`、位置容差 `0.0040m`，角度字段为 `rotation_err`。最终预览中的实体模型属于新候选，请确认后再执行；不要把旧的 −5 mm 诊断参数加回本命令。
 
+<a id="hri-cce2df4a35a3"></a>
+
 ### 9.1 先用相机实时检查 YOLO 掩膜（不连接机械臂）
 
 `models/food5_visible_v3_full_reviewed_corrected_best.pt` 是仓库已有的五类食物实例分割权重，类别包括 `banana`、`radish`、`carrot`、`tomato` 和 `cucumber`。
@@ -2005,6 +3187,8 @@ python tools/audit_gripper_camera_geometry.py \
   --output-dir artifacts/banana_planning_diagnosis/contact_1849
 ```
 
+<a id="hri-10bd62c5107f"></a>
+
 ### 9.1.1 可选诊断：固定标记的只读核验（不要求重新标定）
 
 保存的两个姿态中，SDK 法兰反馈与 IK URDF `link7` 的位置差均小于 0.02 mm，旋转差小于 0.003°，暂未发现两者坐标系混用。这是软件坐标一致性，不是独立的实物精度测量。
@@ -2032,6 +3216,8 @@ python tools/verify_handeye_aruco_consistency.py \
 - 两路都稳定而实际指尖仍偏离：需进一步核对 TCP／夹爪安装变换和开口映射；跨视角稳定也不等于绝对接触精度已验证。
 
 终端分别显示深度和 `[rgb-pnp consistency]` 统计，完整结果保存为 `logs/handeye_contact_check/handeye_aruco_consistency_*.json`。这一步用来确定下一处修正，不执行抓取，也不自动覆盖外参。
+
+<a id="hri-5e70c5645259"></a>
 
 ### 9.1.2 修复后的验证顺序：单视角 → 多视角 → 八组
 
@@ -2116,6 +3302,8 @@ bash scripts/run_grasp_safe.sh \
 
 这次离线验证使用上次实际反馈的 204 个记录样本：旧逻辑有4个低于5 mm的记录，新逻辑下这批已记录样本不触发保护；不代表未执行的后续运动必然通过。见 [运行时回放](artifacts/banana_planning_diagnosis/table_runtime_fix_validation/runtime_replay.json)。保存的真实多视角数据也完成了三视角桌面注册，见 [桌面回放](artifacts/banana_planning_diagnosis/table_runtime_fix_validation/table_replay.json)。实际抓取效果仍由这次验证决定，不降低其他保护阈值，不通过手动点选掩膜补自动识别失败。
 
+<a id="hri-b9ab1d3818e9"></a>
+
 ### 9.1.3 抓住后持物抬到指定关节位（已默认启用）
 
 按现场截图，七轴目标依次为 **`[-0.002, 0, 0.002, 100.6, 0, 0, 0]°`**，配置在 `config/pipeline.yaml` 的 `grasp.post_grasp_hold_joints_deg`。下面 A–H 原命令都有 `--config config/pipeline.yaml`，直接使用，不需要另加参数。
@@ -2132,12 +3320,16 @@ bash scripts/run_grasp_safe.sh \
 
 本次保存数据复查：候选 1 拒绝，候选 2／4 的完整网格桌面间隙为 7.18／6.45 mm，按原推荐规则改选候选 4；这只是离线筛选结果，新一轮会重新生成与检查。相关 119 项测试通过，见 [候选网格筛选回放](artifacts/banana_planning_diagnosis/contact_20261028/run_2034_mesh_filter.json)。继续使用下面 A 原命令，不增加参数；本次日志 `motion_sent=True` 包含此前观察位运动，不表示已经闭爪或执行指定持物抬升。
 
+<a id="hri-76c6156a7754"></a>
+
 ### 9.1.4 11:39 A 与 11:42 B 的停止原因及修复（当前生效）
 
 - **A 已确认夹持并完成短抬升，未到指定持物位。** `2026-10-29_11-39-46_357873_p567407` 在约 35.2 mm 开口处确认夹持，随后支撑脱离通过。搬运到 `target_joint_hold_waypoint2_waypoint_1of2` 时，末端位置误差约 1.84 mm、姿态误差约 1.02°，速度已为零，但最大关节误差约 1.0217°，略超旧 1° 到位门槛，等待 5 秒仍未收敛而停止，没有电子急停。现在 `free_open` 与 `carrying` 共用既有运动到位容差，并取下一段起点容差及跟踪限制的较小值；当前为 2°。下一段仍从实测关节重新检查路径，末端位置、姿态、速度及稳定采样门槛保留；`target_approach` 与 `support_release` 仍为原 1° 关节门槛，闭爪位置容差仍为命令中的 4 mm。此修复调整搬运的到位判定，没有提高控制器本身的跟踪精度。见 [A 停止反馈回放](artifacts/banana_planning_diagnosis/contact_20261029/A_1139_arrival_replay.json)。原轮次保留 `execution_failed`，不改写为已到指定持物位。
 - **B 停在侧视角计算阶段，尚未生成抓取候选。** `2026-10-29_11-42-33_124995_p580947` 完成中心观察后，侧视角 NBV 搜索触发旧 30 秒数值进程期限。用同一份保存点云、相机位姿和关节状态回放，搜索约需 33 秒，主要耗在多姿态／多种子 IK。数值请求默认期限现为 60 秒；控制健康检查继续运行，超时仍终止并保持，不内联计算或自动执行。修复后在禁止 CAN 的独立规划进程中约 33.5 秒返回 7 个端点有效的侧视角记录；这不等于后续完整路径已验证或实机多视角成功。见 [B 独立进程回放](artifacts/banana_planning_diagnosis/contact_20261029/B_1142_nbv_worker60_replay.json)。
 
 相关离线测试 **85 项通过，另 9 个子测试通过**。重新复制下面的 A、B 命令验证即可，无须添加参数；新一轮重新采集和规划，不从旧停止点续执行。两次旧日志保留原状态，新旧代码版本的结果分别注明，先确认这两组流程再继续其他组。
+
+<a id="hri-466bab5e1e48"></a>
 
 ### 9.1.5 11:54 B 的中心桌面修正（当前生效）
 
@@ -2152,6 +3344,8 @@ bash scripts/run_grasp_safe.sh \
 **14:38 B 实机复测已越过桌面修正，停在抓姿筛选：** `2026-10-29_14-38-21_488210_p613459` 的初始、中心、侧视角均出现 `correction=applied`，中心修正前倾角 5.16°、高度约 22.5 mm；中心＋侧视角成功融合为 2486 点。GraspNet 生成 12 个候选，其中 10 个未通过双侧接触检查，剩余 1／8 号的完整 CAD 对桌面间隙分别约 −38.0／−7.8 mm，均未进入抓取 IK；该轮为 `planning_failed`，未执行抓取接近或闭爪，观察运动已执行，没有电子急停。
 
 复用这轮相同网络输出、实测目标与桌面变换，对 0–30 mm 推进量按 1 mm 步长探测：9 号在 16–19 mm 时可同时通过双侧接触和 CAD 桌面检查，见 [同帧推进量探测](artifacts/banana_planning_diagnosis/contact_20261029/B_1438_advance_probe.json)。但进一步用 16 mm 检查完整流程时，虽然预抓取和抓取 IK 有解，最终接近中夹指对环境点的模型间隙仅约 0.7 mm，未通过 5 mm 路径检查，见 [16 mm 完整路径回放](artifacts/banana_planning_diagnosis/contact_20261029/B_1438_route16.json)。因此不能把这个几何候选当作可执行抓姿，也不据此把 B 命令改成固定 16 mm。该回放未连接机械臂；保留本轮失败结果，不将排障调参结果混入原参数统计。
+
+<a id="hri-138983686d15"></a>
 
 ### 9.1.6 为什么简单场景仍被拒绝：实体夹爪、姿态和具体障碍的定位
 
@@ -2176,6 +3370,8 @@ bash scripts/run_grasp_safe.sh \
 另已核对 SDK 法兰反馈与 URDF 前向计算：保存的各视角软件计算差约 0.02 mm／0.003°，未发现两套软件 FK 换算互相冲突；这不验证真实机械臂绝对精度。原始桌面的 10–34 mm／约 4–5° 偏差仍指向感知到机器人坐标映射链，需要继续区分手眼、RGB-D 与实机几何误差。对固定外参偏差的离线假设未能解释所有留出视角，未据此改写手眼文件，见 [只读外参假设审计](artifacts/banana_planning_diagnosis/contact_20261029/B_geometry_audit/plane_extrinsic_hypothesis.json)。
 
 桌面参考衔接相关测试 **42 项通过**，包括“侧视角总偏差 34 mm、相对中心偏差约 12 mm 应通过”和“相对中心仍超配置范围应拒绝”。本次只连接了数值计算进程，未连接或驱动机械臂。B 命令无需增加参数；修复只说明保存数据的桌面参考步骤可以继续，不保证重新生成的抓姿一定通过实体几何和完整路径检查。
+
+<a id="hri-c73299b4a392"></a>
 
 ### 9.1.7 Nero 100 mm 候选修正：修改前后离线完整路径对照
 
@@ -2208,6 +3404,8 @@ OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python tools/compare_nero_candidate_ref
   --output-dir artifacts/nero_candidate_refinement_repeat
 ```
 
+<a id="hri-c4f95c17979a"></a>
+
 ### 9.1.8 已接入主流程：GraspNet 和 GraspGenX 共用 Nero 候选修正
 
 **A–H 均已加 `--nero-grasp-refine`，直接复制 9.2–9.9 对应组命令。** 原始候选只要有一条路径连同指定关节持物位通过，就复用原候选；全部不通过时才搜索修正。修正使用实测目标和实测障碍，MGPC 补全只负责给网络提出抓姿，不能作为接触／碰撞通过的证据。100 mm 开口和慢闭爪反馈逻辑保持原样，规划 5 mm、运行 3 mm 门限保持原样。
@@ -2233,7 +3431,7 @@ E 的 1 号推进至 11 mm，已有自动推进也能找到，不能把它全部
 
 验证：115 项相关测试通过，覆盖两种生成器的实际推进量、原生 TCP、完整 CAD 预览、原可行路径复用、持物路径拒绝及数值进程隔离；A–H 命令均通过 shell 语法与 CLI 参数解析检查。本轮未连接或控制硬件。
 
-各帧的 `nero_refinement.json` 保存新增搜索次数、选用的方向／推进量及失败原因；`selected_grasp_pose.json` 和 `whole_workflow_motion_plan.json` 保存实际选中 TCP 与含持物位的路径。回放文件在 [主流程回放目录](artifacts/nero_candidate_refinement/mainflow/)。
+各帧的 `nero_refinement.json` 保存新增搜索次数、选用的方向／推进量及失败原因；`selected_grasp_pose.json` 和 `whole_workflow_motion_plan.json` 保存实际选中 TCP 与含持物位的路径。回放文件在 [主流程回放目录](artifacts/nero_candidate_refinement/mainflow)。
 
 如需离线复查 GraspGenX（使用现有环境，无需重装）：
 
@@ -2246,6 +3444,8 @@ OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python tools/replay_nero_refinement.py 
     logs/banana_mgpc/E_single_genx/2026-10-29_10-31-48_477903_p528171 \
   --output-dir artifacts/nero_candidate_refinement/genx_replay_repeat
 ```
+
+<a id="hri-91b3c7f12499"></a>
 
 ### 9.2 A：中心单视角，GraspNet，不加 MGPC
 
@@ -2268,6 +3468,8 @@ MOTION_SUPPORT_RELEASE_HEIGHT=0.025 bash scripts/run_grasp_safe.sh \
   --no-mgpc \
   --save-dir logs/banana_mgpc/ablation_v3_nero_refine/A_single
 ```
+
+<a id="hri-071799382055"></a>
 
 ### 9.3 B：多视角融合，GraspNet，不加 MGPC
 
@@ -2292,6 +3494,8 @@ MOTION_SUPPORT_RELEASE_HEIGHT=0.025 bash scripts/run_grasp_safe.sh \
   --no-mgpc \
   --save-dir logs/banana_mgpc/ablation_v3_nero_refine/B_multi
 ```
+
+<a id="hri-aac056f1b63d"></a>
 
 ### 9.4 C：中心单视角，MGPC 后用 GraspNet
 
@@ -2325,6 +3529,8 @@ MOTION_SUPPORT_RELEASE_HEIGHT=0.025 bash scripts/run_grasp_safe.sh \
   --save-dir logs/banana_mgpc/ablation_v3_nero_refine/C_single_mgpc
 ```
 
+<a id="hri-52801f6f7cf8"></a>
+
 ### 9.5 D：多视角融合，MGPC 后用 GraspNet
 
 下方命令已统一为本节 A–H 的新参数。后文的 21:12 结果是历史排障记录；正式对比可重测并记录规划失败，勿把旧轮次当作新参数的结果。E 的成功未证明 D 的候选问题已经解决。
@@ -2352,6 +3558,8 @@ MOTION_SUPPORT_RELEASE_HEIGHT=0.025 bash scripts/run_grasp_safe.sh \
   --mgpc --mgpc-category banana \
   --save-dir logs/banana_mgpc/ablation_v3_nero_refine/D_multi_mgpc
 ```
+
+<a id="hri-a917692c7aba"></a>
 
 ### 9.6 E：中心单视角，GraspGenX，不加 MGPC
 
@@ -2382,6 +3590,8 @@ MOTION_SUPPORT_RELEASE_HEIGHT=0.025 bash scripts/run_grasp_safe.sh \
   --save-dir logs/banana_mgpc/ablation_v3_nero_refine/E_single_genx
 ```
 
+<a id="hri-bbad87401943"></a>
+
 ### 9.7 F：多视角融合，GraspGenX，不加 MGPC
 
 ```bash
@@ -2405,6 +3615,8 @@ MOTION_SUPPORT_RELEASE_HEIGHT=0.025 bash scripts/run_grasp_safe.sh \
   --save-dir logs/banana_mgpc/ablation_v3_nero_refine/F_multi_genx
 ```
 
+<a id="hri-913e67353872"></a>
+
 ### 9.8 G：中心单视角，MGPC 后用 GraspGenX
 
 ```bash
@@ -2425,6 +3637,8 @@ MOTION_SUPPORT_RELEASE_HEIGHT=0.025 bash scripts/run_grasp_safe.sh \
   --mgpc --mgpc-category banana \
   --save-dir logs/banana_mgpc/ablation_v3_nero_refine/G_single_mgpc_genx
 ```
+
+<a id="hri-f371c3163338"></a>
 
 ### 9.9 H：多视角融合，MGPC 后用 GraspGenX
 
@@ -2448,6 +3662,8 @@ MOTION_SUPPORT_RELEASE_HEIGHT=0.025 bash scripts/run_grasp_safe.sh \
   --mgpc --mgpc-category banana \
   --save-dir logs/banana_mgpc/ablation_v3_nero_refine/H_multi_mgpc_genx
 ```
+
+<a id="hri-53625d084fd4"></a>
 
 ### 9.10 执行及记录
 
@@ -2474,6 +3690,8 @@ MGPC 曾在保存点云上完成 GPU 推理，输出 8192 点。GenX 工作进�
 40 个候选，25 个通过桌面网格检查；这是旧瓶子点云的离线通路验证，不代表香蕉抓取效果。首次实机仍须按本节预览核对 TCP 与夹爪几何。
 这八组的真机抓取成功率尚未测得，不能把离线可视化或模型分数当作真机结果。
 
+<a id="hri-7be84b907498"></a>
+
 ## 10. 网络权重离线重排：10% / 40% / 70%
 
 结果位于 `artifacts/grasp_weight_rerank/comparison.html`，三窗并排显示同一候选池的排名和保存 TCP 姿态。
@@ -2497,6 +3715,8 @@ PYTHONNOUSERSITE=1 MPLCONFIGDIR=/tmp/matplotlib .venv_mgpc/bin/python tools/rera
 只保留保存的完整流程检查通过候选，不将碰撞、检查失败或未检查候选重新加入排名。
 历史检查不等于当前实机安全认证，离线首选改变也不代表成功率提高；历史候选 ID 不能直接用于新采集执行。
 
+<a id="hri-56831e7613f5"></a>
+
 ## 11. GraspNet 输入点数离线对比：3000 点 / 全量目标点
 
 使用已保存的旧短瓶四组点云 A/B/C/D；香蕉新日志尚没有可用于这四组对比的完整目标数据。
@@ -2519,6 +3739,8 @@ python3 -m http.server 8083 --bind 127.0.0.1 --directory artifacts/graspnet_inpu
 cd /home/yx/yx/panda_ws/src/whole-grasp
 PYTHONNOUSERSITE=1 MPLCONFIGDIR=/tmp/matplotlib .venv_mgpc/bin/python tools/compare_graspnet_input_points.py
 ```
+
+<a id="hri-2962f003e83f"></a>
 
 ## 看状态、找日志与退出
 
@@ -2546,3 +3768,386 @@ PYTHONNOUSERSITE=1 MPLCONFIGDIR=/tmp/matplotlib .venv_mgpc/bin/python tools/comp
 以上旧手势测试中的力矩只记录，不参与松夹。11月9日新增fusion模式另见本文件顶部；其代码可联合视觉/动作模型决策，但尚无本机真实模型或新交接效果验证。
 
 本文件中的参数已核对CLI；代码离线验证不等于整套持杯交接已经通过真机验证。
+
+
+<a id="legacy-easychange-commands"></a>
+
+<a id="hri-0907aa7556eb"></a>
+
+## 原easychange快记命令归档
+
+以下命令从原easychange完整迁入，仅供追溯。其相机、外参、目标、控制器和桌面参数属于原记录条件；日常测试使用本文顶部对应的当前入口。命令参数没有因文档整理而修改。
+
+<details>
+<summary>展开22组原快记命令（历史条件）</summary>
+
+<a id="legacy-easychange-command-01"></a>
+
+<a id="hri-e855ad823de7"></a>
+
+### 原快记命令 01
+
+```bash
+cd /home/yx/yx/panda_ws/src/whole-grasp
+conda activate grasp_yolo26
+```
+
+<a id="legacy-easychange-command-02"></a>
+
+<a id="hri-90723b9b76c8"></a>
+
+### 原快记命令 02
+
+```bash
+firefox artifacts/mgpc_compare/comparison.html
+```
+
+<a id="legacy-easychange-command-03"></a>
+
+<a id="hri-d0fd849fa355"></a>
+
+### 原快记命令 03
+
+```bash
+firefox artifacts/mgpc_graspnet_compare/comparison.html
+```
+
+<a id="legacy-easychange-command-04"></a>
+
+<a id="hri-0fae16906653"></a>
+
+### 原快记命令 04
+
+```bash
+bash scripts/run_mgpc_offline_compare.sh --stage all
+```
+
+<a id="legacy-easychange-command-05"></a>
+
+<a id="hri-b1b4a60e891f"></a>
+
+### 原快记命令 05
+
+```bash
+bash scripts/run_grasp_safe.sh \
+  --config config/pipeline.yaml \
+  --phase grasp --execute \
+  --target-class bottle \
+  --yolo-weights models/yolo26m-seg.pt \
+  --active-view \
+  --no-active-multiview-gate \
+  --active-side-view-count 1 \
+  --active-center-height 0.35 \
+  --active-center-roll-plan-candidates 1 \
+  --no-active-center-optical-relaxation \
+  --active-capture-settle-seconds 1.0 \
+  --active-fusion-rigid-icp \
+  --active-reg-icp-estimation point_to_point \
+  --active-reg-icp-voxel 0.0025 \
+  --active-table-reg-max-height-shift 0.030 \
+  --grasp-advance 0.015 \
+  --save-active-raw-views \
+  --preview-cloud
+```
+
+<a id="legacy-easychange-command-06"></a>
+
+<a id="hri-a3f227ad8973"></a>
+
+### 原快记命令 06
+
+```bash
+--yolo-weights /绝对路径/best.pt
+```
+
+<a id="legacy-easychange-command-07"></a>
+
+<a id="hri-ee23dae060d0"></a>
+
+### 原快记命令 07
+
+```bash
+sudo ip link set can0 up type can bitrate 1000000
+
+GRASP_PREFLIGHT_MAX_CANDIDATES=18 bash scripts/run_grasp_safe.sh \
+  --config config/pipeline.yaml \
+  --phase all \
+  --execute \
+  --target-class bottle \
+  --active-view \
+  --no-active-multiview-gate \
+  --active-side-view-count 2 \
+  --save-active-raw-views \
+  --preview-cloud \
+  --yolo-weights models/yolo26m-seg.pt \
+  --trajectory-executor mit \
+  --mit-q-log \
+  --mit-max-joint-vel-deg-s 15 \
+  --mit-max-joint-accel-deg-s2 60 \
+  --enable-servo-delivery \
+  --target-source mediapipe \
+  --servo-follow-only \
+  --servo-preview \
+  --servo-diagnostics \
+  --delivery-distance 0.20 \
+  --max-linear-vel 0.01 \
+  --max-joint-vel 0.08 \
+  --follow-max-error-rad 0.03 \
+  --impedance-target-linear-vel 0.01
+```
+
+<a id="legacy-easychange-command-08"></a>
+
+<a id="hri-5c711cf4a332"></a>
+
+### 原快记命令 08
+
+```bash
+bash scripts/run_grasp_safe.sh \
+  --config config/pipeline.yaml \
+  --phase servo --execute \
+  --target-source mediapipe --servo-follow-only \
+  --servo-preview --servo-diagnostics \
+  --delivery-distance 0.20 \
+  --max-linear-vel 0.01 --max-joint-vel 0.08 \
+  --follow-max-error-rad 0.03 \
+  --impedance-target-linear-vel 0.01
+```
+
+<a id="legacy-easychange-command-09"></a>
+
+<a id="hri-ac622024c77b"></a>
+
+### 原快记命令 09
+
+```bash
+bash scripts/run_grasp_safe.sh \
+  --config config/pipeline.yaml \
+  --phase servo --execute \
+  --camera-width 640 --camera-height 480 --camera-fps 30 \
+  --target-source mediapipe --servo-follow-only \
+  --servo-preview --servo-diagnostics \
+  --hand-depth-radius 8 \
+  --delivery-distance 0.20 \
+  --max-linear-vel 0.02 --max-joint-vel 0.08 \
+  --follow-kp 4 --follow-max-error-rad 0.03 \
+  --impedance-target-linear-vel 0.02
+```
+
+<a id="legacy-easychange-command-10"></a>
+
+<a id="hri-b469fd455439"></a>
+
+### 原快记命令 10
+
+```bash
+bash scripts/run_grasp_safe.sh \
+  --config config/pipeline.yaml \
+  --phase servo --execute \
+  --camera-width 640 --camera-height 480 --camera-fps 30 \
+  --target-source mediapipe --servo-follow-only \
+  --servo-preview --servo-diagnostics \
+  --hand-depth-radius 8 \
+  --delivery-distance 0.20 \
+  --max-linear-vel 0.01 --max-joint-vel 0.08 \
+  --follow-kp 4 --follow-min-qdot 0.02 \
+  --follow-kp-rise-time 0.20 \
+  --follow-max-error-rad 0.03 \
+  --impedance-target-linear-vel 0.01
+```
+
+<a id="legacy-easychange-command-11"></a>
+
+<a id="hri-c5ef72412ff8"></a>
+
+### 原快记命令 11
+
+```bash
+bash scripts/run_grasp_safe.sh \
+  --config config/pipeline.yaml \
+  --phase servo --execute \
+  --camera-width 640 --camera-height 480 --camera-fps 30 \
+  --target-source mediapipe --servo-follow-only \
+  --hand-camera-center \
+  --servo-preview --servo-diagnostics \
+  --hand-depth-radius 8 \
+  --delivery-distance 0.20 \
+  --max-linear-vel 0.03 --max-joint-vel 0.15 \
+  --max-angular-vel 0.15 \
+  --follow-kp 4 --follow-min-qdot 0.02 \
+  --follow-kp-rise-time 0.20 \
+  --follow-max-error-rad 0.03 \
+  --impedance-target-linear-vel 0.03 \
+  --impedance-target-angular-vel 0.15
+```
+
+<a id="legacy-easychange-command-12"></a>
+
+<a id="hri-bbf6e5c1934c"></a>
+
+### 原快记命令 12
+
+```bash
+python scripts/test_realsense_hand.py --serial 243622072771 --width 1280 --height 720 --fps 30
+```
+
+<a id="legacy-easychange-command-13"></a>
+
+<a id="hri-37a1b38fb506"></a>
+
+### 原快记命令 13
+
+```bash
+--enable-servo-delivery --target-source mediapipe --servo-follow-only --servo-preview
+```
+
+<a id="legacy-easychange-command-14"></a>
+
+<a id="hri-5c41b852a0c9"></a>
+
+### 原快记命令 14
+
+```bash
+sudo ip link set can0 up type can bitrate 1000000
+
+bash scripts/run_grasp_safe.sh \
+  --config config/pipeline.yaml \
+  --phase grasp \
+  --execute \
+  --target-prompt \
+  --yolo-weights models/yolo26m-seg.pt
+```
+
+<a id="legacy-easychange-command-15"></a>
+
+<a id="hri-3cdcc96a088f"></a>
+
+### 原快记命令 15
+
+```bash
+bash scripts/run_grasp_safe.sh \
+  --config config/pipeline.yaml \
+  --phase grasp \
+  --execute \
+  --target-class cup \
+  --active-view \
+  --no-active-multiview-gate \
+  --active-side-view-count 2 \
+  --preview-cloud \
+  --yolo-weights models/yolo26m-seg.pt
+```
+
+<a id="legacy-easychange-command-16"></a>
+
+<a id="hri-78caf7700c07"></a>
+
+### 原快记命令 16
+
+```bash
+python scripts/test_D435i.py \
+  --weights models/yolo26m-seg.pt \
+  --target-class 你的类别名
+```
+
+<a id="legacy-easychange-command-17"></a>
+
+<a id="hri-7603d137b71f"></a>
+
+### 原快记命令 17
+
+```bash
+python scripts/test_realsense_hand.py \
+  --serial 243622072771 \
+  --width 640 \
+  --height 480 \
+  --fps 30
+```
+
+<a id="legacy-easychange-command-18"></a>
+
+<a id="hri-ce3fbf30606c"></a>
+
+### 原快记命令 18
+
+```bash
+conda activate grasp_yolo26
+python scripts/test_pinch_gripper.py \
+  --config config/pipeline.yaml \
+  --camera-width 640 --camera-height 480 --camera-fps 30 \
+  --open-seconds 5 --close-seconds 2 \
+  --force 0.50 \
+  --max-lead-mm 5 \
+  --prepare-can-hold \
+  --execute
+```
+
+<a id="legacy-easychange-command-19"></a>
+
+<a id="hri-77e098c03ef0"></a>
+
+### 原快记命令 19
+
+```bash
+bash scripts/run_grasp_safe.sh \
+  --config config/pipeline.yaml \
+  --phase servo --execute \
+  --camera-width 1920 --camera-height 1080 --camera-fps 30 \
+  --camera-depth-width 1280 --camera-depth-height 720 --camera-depth-fps 30 \
+  --camera-depth-filters all \
+  --target-source mediapipe --gesture-handover \
+  --hand-camera-center \
+  --servo-preview --servo-diagnostics \
+  --hand-depth-radius 8 \
+  --delivery-distance 0.05 \
+  --gesture-ready-distance 0.15 --hand-memory-approach \
+  --gesture-stable-seconds 3 --gesture-still-tolerance-mm 10 \
+  --max-linear-vel 0.03 --max-joint-vel 0.15 \
+  --max-angular-vel 0.15 \
+  --follow-kp 4 --follow-min-qdot 0.02 \
+  --follow-kp-rise-time 0.20 \
+  --follow-max-error-rad 0.03 \
+  --impedance-target-linear-vel 0.03 \
+  --impedance-target-angular-vel 0.15 \
+  --gesture-extra-close-mm 1 \
+  --gesture-open-seconds 5 --gesture-close-seconds 2
+```
+
+<a id="legacy-easychange-command-20"></a>
+
+<a id="hri-d30b6d84d708"></a>
+
+### 原快记命令 20
+
+```bash
+--camera-width 1920 --camera-height 1080 --camera-fps 30 \
+--camera-depth-width 1280 --camera-depth-height 720 --camera-depth-fps 30 \
+--camera-depth-filters all
+```
+
+<a id="legacy-easychange-command-21"></a>
+
+<a id="hri-63fa92291e11"></a>
+
+### 原快记命令 21
+
+```bash
+TABLE_Z=0.0
+```
+
+<a id="legacy-easychange-command-22"></a>
+
+<a id="hri-2b1cfa691bbf"></a>
+
+### 原快记命令 22
+
+```bash
+TABLE_Z=-0.05 \
+bash scripts/run_grasp_safe.sh \
+  --config config/pipeline.yaml \
+  --phase grasp \
+  --execute \
+  --target-prompt \
+  --yolo-weights models/yolo26m-seg.pt
+```
+
+</details>

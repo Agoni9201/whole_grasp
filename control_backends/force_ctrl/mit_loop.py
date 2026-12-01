@@ -13,6 +13,7 @@ from scipy.spatial.transform import Rotation as Rot
 
 from .data_types import JointCommands, JointState, ImpedanceConfig
 from .gravity_comp import NeroGravityCompensator
+from .diagnostic_trace import snapshot_motor_cache, snapshot_driver_cache
 from .real_velocity import read_real_qdot_sample
 from .feedback_health import ControlDeadlineMissed, FeedbackHealthMonitor, FeedbackStale
 from .normal_shutdown import MITSettlingCheck
@@ -85,8 +86,9 @@ def _diagnostic_json_value(value):
 class _MITDiagnosticWriter:
     """Bounded nonblocking producer; all JSON/file I/O belongs to the writer."""
 
-    def __init__(self, path, capacity):
+    def __init__(self, path, capacity, metadata=None):
         self.path = str(Path(path))
+        self.metadata = metadata
         self.records = queue.Queue(maxsize=int(capacity))
         self.stop_requested = threading.Event()
         self.ready = threading.Event()
@@ -139,7 +141,7 @@ class _MITDiagnosticWriter:
         try:
             with Path(self.path).open("x", encoding="utf-8") as stream:
                 metadata = {
-                    "type": "metadata", "schema_version": 1,
+                    "type": "metadata", "schema_version": 2,
                     "created_at": datetime.now(timezone.utc).isoformat(),
                     "units": {"q": "rad", "dq": "rad/s", "torque": "N.m", "time": "s"},
                     "torque_semantics": (
@@ -149,7 +151,16 @@ class _MITDiagnosticWriter:
                     "command_semantics": (
                         "Command fields are the completed host SDK batch, not device acknowledgement. "
                         "kp_12bit_estimate is a host estimate of V111 12-bit Kp encoding."),
+                    "motor_cache_semantics": (
+                        "motor_cache is a separate read-only SDK cache observation after send; "
+                        "it is asynchronous to q_actual and tau_feedback. Missing fields are null. "
+                        "SDK velocity is not firmware-internal velocity and may have been zeroed by an SDK getter."),
+                    "motor_cache_units": {"current": "A", "torque": "N.m (SDK current-derived)",
+                                          "velocity": "SDK rad/s field; firmware interpretation unverified",
+                                          "position": "SDK motor-position field; not q_actual"},
                 }
+                if self.metadata is not None:
+                    metadata = self.metadata
                 stream.write(json.dumps(metadata, ensure_ascii=False) + "\n")
                 stream.flush()
                 self.ready.set()
@@ -230,6 +241,7 @@ class NeroMITLoop:
         hold_recovery_timeout_s: float = 0.0,
         controlled_stop_kp=None,
         controlled_stop_kd=None,
+        keep_recent_control: bool = False,
     ):
         self._robot = robot
         self._feedback_guard_enabled = bool(feedback_guard_enabled)
@@ -242,6 +254,9 @@ class NeroMITLoop:
         self._hold_recovery_timeout_s = recovery_timeout
         self._hold_recovering = False
         self._last_healthy_hold_time = None
+        self._last_healthy_hold = None
+        self._last_hold_recovery = None
+        self._last_feedback_fault = None
         self._grav = gravity_comp
         self._freq = control_freq
         self._period = 1.0 / control_freq
@@ -319,6 +334,8 @@ class NeroMITLoop:
         self._electronic_stop_sent = False
         self._command_stop_latched = False
         self._last_sent_snapshot = None
+        self._recent_control = deque(maxlen=int(2 * control_freq)) if keep_recent_control else None
+        self._control_before_stop = None
         self._controlled_stop_transition = None
         self._controlled_stop_complete = False
         self._controlled_stop_completed_monotonic = None
@@ -405,7 +422,7 @@ class NeroMITLoop:
         """Whether the loop stopped because a terminal safety check tripped."""
         return bool(getattr(self, "_terminal_fault", False))
 
-    def start(self) -> None:
+    def start(self, *, initial_impedance=None) -> None:
         """Start the control loop in a background thread."""
         if getattr(self, "_terminal_fault", False):
             raise RuntimeError("Cannot restart MIT after a terminal fault; explicit recovery is required")
@@ -417,6 +434,9 @@ class NeroMITLoop:
         if self._thread is not None and self._thread.is_alive():
             raise RuntimeError("Cannot start: previous MIT control thread is still alive")
 
+        if initial_impedance is not None:
+            self.set_cartesian_impedance(initial_impedance)
+
         # The v111 SDK calls _maybe_set_motion_mode() inside every move_mit().
         # Auto mode would therefore add 7 mode frames per 200 Hz cycle.  Match
         # the validated standalone path: disable auto mode and let
@@ -426,7 +446,7 @@ class NeroMITLoop:
         with self._get_actuation_lock():
             self._terminal_fault = False
             with self._impedance_lock:
-                if self._impedance_cfg is not None:
+                if self._impedance_cfg is not None and initial_impedance is None:
                     self._impedance_cfg.active = False
                     self._impedance_generation += 1
         self._running = True
@@ -434,6 +454,7 @@ class NeroMITLoop:
         self._mit_mode_set = False
         self._reset_impedance_safety_state(clear_last_trip=True)
         self._last_control_loop_start = None
+        self._last_healthy_hold_time = self._last_healthy_hold = None
         self._thread = threading.Thread(
             target=self._control_loop, daemon=True, name="nero_mit_loop"
         )
@@ -515,6 +536,9 @@ class NeroMITLoop:
                 raise RuntimeError("Cannot hold with an inactive MIT control loop")
             if getattr(self, "_command_stop_latched", False):
                 return False
+            recent_control = getattr(self, "_recent_control", None)
+            if recent_control is not None:
+                self._control_before_stop = recent_control.copy()
             # This snapshot is installed under this same lock only after a
             # complete seven-axis command batch. Diagnostic/state publication
             # happens later and can still describe the preceding cycle.
@@ -625,6 +649,15 @@ class NeroMITLoop:
             except Exception:
                 pass  # A diagnostic failure cannot invalidate physical hold.
 
+    def recent_control_trace(self):
+        """Serialize short windows after the control thread has stopped."""
+        return _diagnostic_json_value({
+            "before_stop": list(self._control_before_stop or ()),
+            "before_sender_exit": list(self._recent_control or ()),
+            "last_hold_recovery": self._last_hold_recovery,
+            "feedback_fault": self._last_feedback_fault,
+        })
+
     def ensure_control_diagnostics(self, path):
         status = self.get_diagnostics_status()
         if not status.get("enabled"):
@@ -664,11 +697,19 @@ class NeroMITLoop:
             raw_sample = read_real_qdot_sample(self._robot, n_joints=self.N_JOINTS)
         except Exception:
             raw_sample = None
+        motor_cache = snapshot_motor_cache(self._robot)
+        diagnostic_now = time.monotonic()
+        if diagnostic_now >= getattr(self, "_next_driver_diagnostic", 0.0):
+            writer.submit({"type": "device_cache", "wall_time": time.time(),
+                           "monotonic_time": diagnostic_now,
+                           **snapshot_driver_cache(self._robot)})
+            self._next_driver_diagnostic = diagnostic_now + 0.1
         writer.submit({
             "type": "cycle", "wall_time": time.time(),
             "monotonic_time": time.monotonic(), "loop_dt": float(loop_dt),
             "phase": getattr(self, "_diagnostics_phase", "unknown"),
             "control_path": control_path,
+            "motor_cache": motor_cache,
             "q_actual": np.asarray(q).copy(), "dq_actual": np.asarray(dq).copy(),
             "dq_source": (getattr(self, "_last_velocity_source", "unknown")
                           if control_path == "impedance" else "finite-diff"),
@@ -722,7 +763,9 @@ class NeroMITLoop:
 
     def _record_fault_diagnostics(self, reason, fault_wall_time, fault_monotonic_time, timing):
         writer = getattr(self, "_diagnostics_writer", None)
-        if writer is None or not writer.accepting:
+        write_event = writer is not None and writer.accepting
+        keep_snapshot = getattr(self, "_recent_control", None) is not None
+        if not write_event and not keep_snapshot:
             return
         monitor = getattr(self, "_feedback_health", None)
         attempted = (getattr(monitor, "last_read_sample", None)
@@ -731,17 +774,22 @@ class NeroMITLoop:
         # or make an old q/torque calculation pass the safety gate.
         raw_cache = FeedbackHealthMonitor.timestamp_snapshot(self._robot)
         cache_wall_time = time.time()
-        writer.submit({
+        event = {
             "type": "fault", "wall_time": fault_wall_time,
             "monotonic_time": fault_monotonic_time, "reason": str(reason),
             "phase": getattr(self, "_diagnostics_phase", "unknown"),
             "timing": timing,
             "feedback_snapshot": FeedbackHealthMonitor.describe_snapshot(attempted, fault_wall_time),
+            "last_hold_recovery": copy.deepcopy(getattr(self, "_last_hold_recovery", None)),
             "parser_cache_after_stop_request": {
                 **FeedbackHealthMonitor.describe_snapshot(raw_cache, cache_wall_time),
                 "captured_monotonic_time": time.monotonic(), "diagnostic_only": True,
             },
-        })
+        }
+        if keep_snapshot:
+            self._last_feedback_fault = event
+        if write_event:
+            writer.submit(event)
 
     def get_joint_state(self) -> JointState:
         """Get the latest joint state (thread-safe)."""
@@ -984,12 +1032,20 @@ class NeroMITLoop:
                             f"{name} must be finite and non-negative"
                         )
                     setattr(owned_cfg, name, value)
+                if not 0.0 <= owned_cfg.route_arrival_assist <= 1.0:
+                    raise ValueError("Cartesian route arrival assist must be in [0, 1]")
+                if owned_cfg.route_arrival_assist and owned_cfg.max_position_error is None:
+                    raise ValueError("Cartesian route arrival assist requires a position error clamp")
                 if owned_cfg.follow_max_error is not None:
                     follow_max_error = float(owned_cfg.follow_max_error)
                     if not np.isfinite(follow_max_error) or follow_max_error < 0.0:
                         raise ValueError(
                             "follow_max_error must be finite and non-negative"
                         )
+                if owned_cfg.hold_joint_error_rad is not None:
+                    drift_limit = float(owned_cfg.hold_joint_error_rad)
+                    if not np.isfinite(drift_limit) or drift_limit <= 0 or owned_cfg.q_follow is None:
+                        raise ValueError("Planned hold requires q_follow and a positive finite drift limit")
                 if (
                     not np.isfinite(float(owned_cfg.qdot_trip_fast))
                     or float(owned_cfg.qdot_trip_fast) <= 0.0
@@ -1016,6 +1072,27 @@ class NeroMITLoop:
                     "Non-uniform joint_weights post-multiply J^T torque and "
                     "do not preserve Cartesian passivity. Use all ones for the "
                     "safe production baseline.")
+
+    def update_cartesian_route_reference(self, position, rotation, twist, joints, *, arrival_assist=0.0):
+        """Update only the moving reference of an already validated config."""
+        position = np.asarray(position, dtype=np.float64).reshape(3).copy()
+        rotation = np.asarray(rotation, dtype=np.float64).reshape(3, 3).copy()
+        twist = np.asarray(twist, dtype=np.float64).reshape(6).copy()
+        joints = np.asarray(joints, dtype=np.float64).reshape(self.N_JOINTS).copy()
+        if any(not np.isfinite(value).all() for value in (position, rotation, twist, joints)):
+            raise ValueError("Cartesian route reference contains non-finite values")
+        if not 0.0 <= arrival_assist <= 1.0:
+            raise ValueError("Cartesian route arrival assist must be in [0, 1]")
+        with self._get_actuation_lock(), self._impedance_lock:
+            cfg = self._impedance_cfg
+            if (self._terminal_fault or self._command_stop_latched or self._hold_recovering
+                    or cfg is None or not cfg.active or cfg.hold_joint_error_rad is not None):
+                raise RuntimeError("Cartesian route is no longer active")
+            if arrival_assist and cfg.max_position_error is None:
+                raise ValueError("Cartesian route arrival assist requires a position error clamp")
+            cfg.target_tcp, cfg.R_target = position, rotation
+            cfg.target_twist, cfg.q_follow = twist, joints
+            cfg.route_arrival_assist = float(arrival_assist)
 
     def disable_cartesian_impedance(self) -> None:
         """Disable in-loop impedance and fall back to the buffered command path.
@@ -1095,7 +1172,7 @@ class NeroMITLoop:
         """
         pos, R_tcp, J = self._pin.fk_and_jacobian(q)
         e_pos = _clamp_vector_norm(
-            cfg.target_tcp - pos,
+            (cfg.target_tcp - pos) * (1.0 + 0.5 * cfg.route_arrival_assist),
             cfg.max_position_error,
         )
         # World-frame orientation error (single rotation). NOTE: this differs from
@@ -1622,7 +1699,16 @@ class NeroMITLoop:
                 or np.any(q < NERO_JOINT_LIMITS[:, 0])
                 or np.any(q > NERO_JOINT_LIMITS[:, 1])):
             raise RuntimeError("Invalid feedback or physical joint limit exceeded")
-        if not self._command_stop_latched and not self._check_joint_limits(q):
+        stop_reason = None
+        if not self._command_stop_latched:
+            if not self._check_joint_limits(q):
+                stop_reason = "R2: software joint-limit buffer reached"
+            else:
+                cfg = getattr(self, "_impedance_cfg", None)
+                if (cfg is not None and cfg.active and cfg.hold_joint_error_rad is not None
+                        and np.max(np.abs(q - cfg.q_follow)) > cfg.hold_joint_error_rad):
+                    stop_reason = "Cartesian hold drifted from the verified joint pose"
+        if stop_reason is not None:
             kp, kd = self._controlled_stop_kp, self._controlled_stop_kd
             if kp is None or kd is None:
                 raise RuntimeError("Software joint buffer reached without a configured position hold")
@@ -1632,7 +1718,7 @@ class NeroMITLoop:
                 pos=q.copy(), vel=np.zeros(7), kp=kp.copy(), kd=kd.copy(),
                 torques=np.zeros(7),
             ))
-            self._controlled_stop_reason = "R2: software joint-limit buffer reached"
+            self._controlled_stop_reason = stop_reason
             self._buffer_stop_started = time.monotonic()
         if self._buffer_stop_started is None:
             return
@@ -1694,15 +1780,19 @@ class NeroMITLoop:
             except Exception as exc:
                 logger.error("MIT fault diagnostics unavailable: %s", exc)
 
-    def _stationary_hold_command(self):
-        """Only an established fixed position hold may use the recovery grace."""
+    def _stationary_hold_reference(self):
+        """Return the installed fixed hold so recovery can verify its identity."""
         if self._diagnostics_phase != "hold" or self._command_stop_latched:
             return None
         with self._impedance_lock:
-            if self._impedance_cfg is not None and self._impedance_cfg.active:
+            cfg = self._impedance_cfg
+            if cfg is not None and cfg.active:
+                if (getattr(cfg, "hold_joint_error_rad", None) is not None
+                        and cfg.target_twist is not None and np.all(cfg.target_twist == 0.0)):
+                    return cfg
                 return None
         with self._command_lock:
-            command = copy.deepcopy(self._commands)
+            command = self._commands
         if any(not np.isfinite(getattr(command, name)).all()
                for name in ("pos", "vel", "kp", "kd", "torques")):
             return None
@@ -1714,8 +1804,8 @@ class NeroMITLoop:
     def _try_recover_stationary_hold(self, error):
         """Wait for fresh CAN frames, then recompute the unchanged hold.
 
-        This is not trajectory/impedance recovery. No stale MIT batch is sent,
-        no timestamp is refreshed synthetically, and no new hold target is made.
+        No stale MIT batch is sent. Moving Cartesian references and trajectory
+        commands remain subject to the immediate stop path.
         The budget includes the interruption already observed, not just polling.
         """
         if not isinstance(error, (ControlDeadlineMissed, FeedbackStale)):
@@ -1727,16 +1817,29 @@ class NeroMITLoop:
             return False
         deadline = last_good + budget
         with self._get_actuation_lock():
-            command = self._stationary_hold_command()
-            if command is None or self._terminal_fault or not self._running:
+            hold = self._stationary_hold_reference()
+            if (hold is None or hold is not self._last_healthy_hold
+                    or self._terminal_fault or not self._running):
                 return False
+            target = hold.q_follow if isinstance(hold, ImpedanceConfig) else hold.pos
             reference = np.asarray(state.pos, dtype=float).copy()
             # Do not apply a grace period to a moving/poorly settled hold.
             if (not np.isfinite(reference).all() or not np.isfinite(state.vel).all()
                     or np.max(np.abs(state.vel)) > np.deg2rad(1.0)
-                    or np.max(np.abs(command.pos - reference)) > np.deg2rad(1.0)):
+                    or np.max(np.abs(target - reference)) > np.deg2rad(1.0)):
                 return False
             self._hold_recovering = True
+        trace = dict(initial_error=f"{type(error).__name__}: {error}",
+                     phase=self._diagnostics_phase, started_monotonic=time.monotonic(),
+                     budget_s=budget, result="checking", fresh_reads=0, stale_reads=0,
+                     advancing_reads=0, nonadvancing_reads=0, speed_resets=0,
+                     stable_samples=0, last_speed_deg_s=None, max_speed_deg_s=0.0,
+                     last_fresh_feedback_age_ms=None, max_drift_deg=0.0)
+        if self._cycle_feedback_read_started:
+            trace["initial_feedback"] = _diagnostic_json_value(
+                FeedbackHealthMonitor.describe_snapshot(self._feedback_health.last_read_sample, time.time())
+            )
+        self._last_hold_recovery = trace
         previous = None
         stable = 0
         try:
@@ -1746,10 +1849,17 @@ class NeroMITLoop:
                 try:
                     sample = self._feedback_health.read(
                         self._robot, time.time(), time.monotonic())
-                except FeedbackStale:
+                except FeedbackStale as stale:
+                    trace["stale_reads"] += 1
+                    trace["last_feedback_error"] = str(stale)
                     time.sleep(self._period)
                     continue
+                trace["fresh_reads"] += 1
+                stamps = np.r_[sample["position_timestamps"], sample["motor_timestamps"]]
+                trace["last_fresh_feedback_age_ms"] = float((sample["sampled_wall_time"] - np.min(stamps)) * 1000)
                 q = sample["q"]
+                trace["last_q_rad"] = q.tolist()
+                trace["max_drift_deg"] = max(trace["max_drift_deg"], float(np.rad2deg(np.max(np.abs(q - reference)))))
                 if not self._check_joint_limits(q):
                     raise RuntimeError("MIT hold recovery: joint limit exceeded")
                 if np.max(np.abs(q - reference)) > np.deg2rad(0.5):
@@ -1761,22 +1871,28 @@ class NeroMITLoop:
                     dt = float(np.min(sample["position_timestamps"])
                                - np.min(previous["position_timestamps"]))
                     speed = float(np.max(np.abs(q - previous["q"]))) / dt
+                    trace["advancing_reads"] += 1
+                    trace["last_speed_deg_s"] = float(np.rad2deg(speed))
+                    trace["max_speed_deg_s"] = max(trace["max_speed_deg_s"], trace["last_speed_deg_s"])
+                    trace["speed_resets"] += int(speed > np.deg2rad(1.0))
                     stable = stable + 1 if speed <= np.deg2rad(1.0) else 0
                     previous = sample
                 elif previous is None:
                     previous = sample
+                else:
+                    trace["nonadvancing_reads"] += 1
+                trace["stable_samples"] = stable
                 if stable >= 3:
                     with self._get_actuation_lock():
-                        current = self._stationary_hold_command()
-                        if (not self._running or self._terminal_fault or current is None
+                        if (not self._running or self._terminal_fault
                                 or time.perf_counter() >= deadline
-                                or any(not np.array_equal(getattr(current, name), getattr(command, name))
-                                       for name in ("pos", "vel", "kp", "kd", "torques"))):
+                                or self._stationary_hold_reference() is not hold):
                             return False
                     # Next iteration re-reads q, recomputes gravity and validates
                     # age again. The failed cycle's torque is never reused.
                     self._last_control_loop_start = None
-                    self._last_healthy_hold_time = None
+                    self._last_healthy_hold_time = self._last_healthy_hold = None
+                    trace["result"] = "recovered"
                     writer = self._diagnostics_writer
                     if writer is not None and writer.accepting:
                         try:
@@ -1797,6 +1913,9 @@ class NeroMITLoop:
                 f"MIT fixed-hold recovery failed within {budget:.3f}s; "
                 "fresh, stable feedback was not confirmed")
         finally:
+            if trace["result"] == "checking":
+                trace["result"] = "failed" if self._running and not self._terminal_fault else "cancelled"
+            trace["ended_monotonic"] = time.monotonic()
             self._hold_recovering = False
 
     def _send_mit_commands(
@@ -1858,6 +1977,7 @@ class NeroMITLoop:
         step_count = 0
         exceed_count = 0
         report_start = time.time()
+        recent_control = getattr(self, "_recent_control", None)
 
         while self._running:
             loop_start = time.perf_counter()
@@ -1937,8 +2057,10 @@ class NeroMITLoop:
                     actuation_owned = False
                     break
                 with self._impedance_lock:
-                    imp_cfg = copy.deepcopy(self._impedance_cfg)
+                    installed_impedance = self._impedance_cfg
+                    imp_cfg = copy.deepcopy(installed_impedance)
                 if imp_cfg is not None and imp_cfg.active and self._pin is not None:
+                    command_source = installed_impedance
                     # Velocity source for the Cartesian damper -B*J*qdot. Prefer
                     # the REAL motor velocity (parser-direct, sign-corrected): it
                     # is clean (firmware-filtered), so a PROPER B works — the
@@ -2063,7 +2185,8 @@ class NeroMITLoop:
                         break
                 else:
                     with self._command_lock:
-                        cmds = copy.deepcopy(self._commands)
+                        command_source = self._commands
+                        cmds = copy.deepcopy(command_source)
                     if self._command_stop_latched:
                         cmds, stop_batch_complete = self._stop_transition_command(
                             cmds, time.monotonic())
@@ -2097,7 +2220,7 @@ class NeroMITLoop:
                 )
                 # Publish only completed batches, while the stop latch still
                 # shares this actuation lock. No diagnostic I/O occurs here.
-                self._last_sent_snapshot = {
+                sent_snapshot = self._last_sent_snapshot = {
                     "pos": cmd_pos.copy(), "vel": vel_cmd.copy(),
                     "kp": kp_cmd.copy(), "kd": kd_cmd.copy(),
                     "q_measured": q.copy(), "dq_measured": vel.copy(),
@@ -2106,6 +2229,7 @@ class NeroMITLoop:
                     "wall_time": time.time(), "monotonic_time": time.monotonic(),
                     "control_path": control_path,
                 }
+                control_phase = self._diagnostics_phase if recent_control is not None else None
                 if self._command_stop_latched and stop_batch_complete:
                     if not self._controlled_stop_complete:
                         self._controlled_stop_completed_monotonic = time.monotonic()
@@ -2116,6 +2240,15 @@ class NeroMITLoop:
                 # 10. Update joint state for external readers
                 self._begin_cycle_stage("state_publish")
                 torque = self._read_joint_torque()
+                feedback_timestamp = getattr(self, "_joint_pos_timestamp", None)
+                if recent_control is not None:
+                    recent_control.append({
+                        **sent_snapshot, "phase": control_phase, "loop_dt": loop_dt,
+                        "torque_feedback": torque,
+                        "position_feedback_timestamp": feedback_timestamp,
+                        "torque_feedback_timestamps": self._last_feedback_torque_timestamps,
+                        "torque_feedback_valid": self._last_feedback_torque_valid,
+                    })
                 with self._state_lock:
                     self._last_control_path = control_path
                     if control_path == "impedance":
@@ -2124,9 +2257,6 @@ class NeroMITLoop:
                     self._last_gravity_torque = grav_torque.copy()
                     self._last_total_torque = total_torque.copy()
                     self._last_feedback_torque = torque.copy()
-                    feedback_timestamp = getattr(
-                        self, "_joint_pos_timestamp", None
-                    )
                     self._joint_state = JointState(
                         pos=q,
                         vel=vel,
@@ -2137,10 +2267,11 @@ class NeroMITLoop:
                             else float(feedback_timestamp)
                         ),
                     )
-                if self._stationary_hold_command() is not None:
+                if self._stationary_hold_reference() is command_source:
                     self._last_healthy_hold_time = time.perf_counter()
+                    self._last_healthy_hold = command_source
                 else:
-                    self._last_healthy_hold_time = None
+                    self._last_healthy_hold_time = self._last_healthy_hold = None
                 try:
                     self._begin_cycle_stage("diagnostics")
                     self._record_control_cycle(

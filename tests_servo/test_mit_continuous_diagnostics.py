@@ -153,6 +153,9 @@ def test_continuous_log_spans_hold_and_stop_and_matches_sent_packets(tmp_path, m
     assert samples[0]["tau_ff_sent"] == [1.0] * 7
     assert samples[0]["tau_requested"] == [0.0] * 7
     assert samples[0]["tau_feedback"] == list(range(1, 8))
+    assert samples[0]["motor_cache"]["joints"][0]["current"] is None
+    assert samples[0]["motor_cache"]["joints"][0]["velocity"] == 0.01
+    assert any(row["type"] == "device_cache" for row in rows)
     assert samples[0]["torque_feedback_timestamps"] == list(range(101, 108))
     assert samples[0]["position_feedback_timestamp"] == 123.0
     assert samples[0]["wall_time"] > 0.0
@@ -173,7 +176,7 @@ def test_continuous_log_spans_hold_and_stop_and_matches_sent_packets(tmp_path, m
             assert packet["kp"] == sample["kp"][joint]
             assert packet["kd"] == sample["kd"][joint]
     status = loop.get_diagnostics_status()
-    assert status["written_cycles"] == 3
+    assert status["written_cycles"] == 4  # three cycles plus the low-rate device cache
     assert status["dropped_cycles"] == 0
     assert status["closed"] is True
 

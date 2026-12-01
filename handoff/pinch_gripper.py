@@ -284,7 +284,9 @@ class GripperOnlyLink:
 
     def read(self):
         self.device_status = {}
-        state = _fresh(copy.deepcopy(self.robot.get_arm_status()), time.time(), self.timeout)
+        wrapped_status = copy.deepcopy(self.robot.get_arm_status())
+        state = _fresh(wrapped_status, time.time(), self.timeout)
+        self.last_status_timestamp = float(wrapped_status.timestamp)
         self.device_status.update(
             arm_status=int(state.arm_status), err_code=int(state.err_code),
             motion_status=int(state.motion_status), mode_feedback=int(state.mode_feedback),
@@ -318,6 +320,7 @@ class GripperOnlyLink:
         wrapped = copy.deepcopy(self.gripper.get_gripper_status())
         wall_time = time.time()
         msg = _fresh(wrapped, wall_time, self.timeout)
+        self.last_gripper_timestamp = float(wrapped.timestamp)
         self.device_status.update(
             gripper_enabled=bool(msg.foc_status.driver_enable_status),
             gripper_feedback_age_ms=(wall_time - wrapped.timestamp) * 1000.,

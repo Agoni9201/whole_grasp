@@ -224,6 +224,12 @@ def grasp_to_tcp_poses(
     T_base_grasp = T_base_camera @ T_camera_grasp
 
     genx_tcp = getattr(grasp, "nero_tcp_pose_camera", None)
+    fixed_genx = getattr(args, "graspgenx_table_only", False) or getattr(args, "genx_residual_collect", False)
+    if fixed_genx:
+        if (genx_tcp is None or args.min_grasp_z is not None
+                or args.fixed_rpy is not None or args.use_current_rpy):
+            raise ValueError("raw GenX execution requires an unchanged native TCP pose")
+        width_shift = 0.0
     if genx_tcp is not None:
         # GraspGenX predicts a physical Nero asset pose. Its root is mapped
         # through link7 and the configured TCP offset by the adapter.
@@ -256,6 +262,8 @@ def grasp_to_tcp_poses(
                      if genx_tcp is None else float(native_advance))
     if hasattr(grasp, "nero_execution_advance_m"):
         total_advance = float(grasp.nero_execution_advance_m)
+    if fixed_genx:
+        total_advance = 0.0
     if abs(total_advance) > 1e-9:
         T_base_grasp = T_base_grasp @ make_T(
             np.eye(3), approach_axis * total_advance

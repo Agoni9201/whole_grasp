@@ -254,13 +254,20 @@ def _plan_tcp_motion_stage_options(
         planning_seed_limit = getattr(args, "_planning_ik_seed_limit", None)
         if planning_seed_limit is not None:
             solve_kwargs["seed_limit"] = max(int(planning_seed_limit), 1)
-        joint_options = solve_ik_solutions(
-            arm,
-            flange_pose,
-            args,
-            f"{label}_plan",
-            **solve_kwargs,
-        )
+        from .genx_training_log import emit as training_emit
+        training_emit(args, "pregrasp_ik_started", tcp_pose, flange_pose, q_previous, label)
+        try:
+            joint_options = solve_ik_solutions(
+                arm,
+                flange_pose,
+                args,
+                f"{label}_plan",
+                **solve_kwargs,
+            )
+        except BaseException as exc:
+            training_emit(args, "pregrasp_ik_finished", label, exc=exc)
+            raise
+        training_emit(args, "pregrasp_ik_finished", label, solution_count=len(joint_options))
         rejected_options = []
         stages = []
         for option_index, option_joints in enumerate(joint_options, start=1):
@@ -562,6 +569,8 @@ def _plan_tcp_stage_sequence_beam(
                     else stage_option_cache.get(failure_key)
                 )
                 if cached_failure is not None:
+                    from .genx_training_log import emit as training_emit
+                    training_emit(args, "pregrasp_ik_cached", tcp_pose, parent_q, branch_label)
                     print(
                         f"[{branch_label}][ik][cache] reused collision/IK "
                         "stage failure"

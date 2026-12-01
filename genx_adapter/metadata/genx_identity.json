@@ -1,0 +1,54 @@
+{
+  "commit": "b9429097728cb1c430dd78b92edf17ba318aad03",
+  "source_sha256": {
+    "graspgenx/models/generator.py": "e42f3b4d9356ba23211159d98029b9bfc26c67ce3d99e918b5127307172c7f3c",
+    "graspgenx/models/discriminator.py": "6c6ba9a75ad035b9cdd0d62185bde9a031550386cc2e62fb5a1f1fba98e71067"
+  },
+  "checkpoint_sha256": {
+    "generator": "8b55f31cdb8340a573b4df27b027c15cff326bd6debcb389bf631d2aaab7ac44",
+    "discriminator": "cbf3f3bdb2e4c03fca8486ed24de0e6a8a859e6bd22bce2f1434a610335abd3e"
+  },
+  "checkpoint_names": {
+    "generator": "epoch_736.pth",
+    "discriminator": "epoch_1056.pth"
+  },
+  "config_sha256": {
+    "gen": "16aedbdc23441a1db818261b865f55bd71451d6224fc514615e0d1ab744b7dcb",
+    "dis": "43cf8ea0ade67d938040bde0df318b3f4c9c19e4f88d97052dc175df2c28c8e7"
+  },
+  "asset_sha256": {
+    "config.json": "d581a4fecb8876708eaa042b34f3951eb38405f9890506d3887ac223794fea27",
+    "gripper.urdf": "71d653010e5f12da2dec58bde6ea2be983a84b865238f651c6b366f940532112",
+    "points.json": "ba0441eee15feecca67069600aa6bc04c4c8b36ef7af79ad33fbf2dbad69354a",
+    "coll_mesh.obj": "b3625dc781edba754c39f54e6d620c6e90cfc78d902280f618ac1335e03a9c53"
+  },
+  "gripper": "nero_2f_100",
+  "opening_m": 0.1,
+  "grasp_repr": "r3_so3",
+  "kappa": 3.27,
+  "grid_size_m": 0.01,
+  "inference_steps": 20,
+  "effective_schedulers": {
+    "noise_scheduler_pos": {
+      "num_train_timesteps": 20,
+      "beta_start": 0.0001,
+      "beta_end": 0.02,
+      "beta_schedule": "scaled_linear",
+      "trained_betas": null,
+      "variance_type": "fixed_small",
+      "clip_sample": true,
+      "prediction_type": "epsilon"
+    },
+    "noise_scheduler_rot": {
+      "num_train_timesteps": 20,
+      "beta_start": 0.0001,
+      "beta_end": 0.02,
+      "beta_schedule": "squaredcos_cap_v2",
+      "trained_betas": null,
+      "variance_type": "fixed_small",
+      "clip_sample": true,
+      "prediction_type": "epsilon"
+    }
+  },
+  "point_input": "reconstructed model-consumed centered camera XYZ, then native kappa and PTv3 formatting"
+}

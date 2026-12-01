@@ -13,6 +13,7 @@ def save_capture_snapshot(args, directory):
         'scripts/collect_handover_shadow.sh', 'handoff/fusion_handover.py',
         'handoff/fusion_servo.py', 'handoff/fusion_observer.py', 'handoff/fusion_cli.py',
         'handoff/fusion_recording.py', 'handoff/fusion_capture_snapshot.py',
+        'cameras/realsense.py','cameras/orbbec.py',
         'servo_delivery.py', 'targets/hand_selection.py',
         'targets/mediapipe_hand_landmarker.py', 'tools/train_handover_pull.py',
         'tools/check_handover_dataset.py', 'control_backends/force_ctrl/impedance_profile.py',

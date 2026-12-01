@@ -52,6 +52,7 @@ class NeroArm:
             bitrate=int(bitrate),
         )
         self.arm = AgxArmFactory.create_arm(cfg)
+        self.firmware = str(firmware)
         self.enable_timeout_s = float(enable_timeout_s)
         self.speed_percent = speed_percent
 
@@ -154,10 +155,18 @@ def wrap_angle_error(a, b):
 
 
 def pose_error(current_pose, target_pose):
+    """Position distance and physical relative rotation angle (metres/radians).
+
+    Euler components are not a distance between orientations: near pitch
+    +/-90 degrees, equivalent branches can differ by pi in roll and yaw.
+    Keep the existing caller tolerances, but compare rotations on SO(3).
+    """
     current_pose = np.asarray(current_pose, dtype=float).reshape(6)
     target_pose = np.asarray(target_pose, dtype=float).reshape(6)
     pos_err = float(np.linalg.norm(current_pose[:3] - target_pose[:3]))
-    rpy_err = float(np.linalg.norm(wrap_angle_error(current_pose[3:], target_pose[3:])))
+    current_rotation = R.from_euler("xyz", current_pose[3:])
+    target_rotation = R.from_euler("xyz", target_pose[3:])
+    rpy_err = float((target_rotation * current_rotation.inv()).magnitude())
     return pos_err, rpy_err
 
 

@@ -23,11 +23,13 @@ from handoff.fusion_handover import FEATURE_VERSION, torque_features
 from tools.check_handover_dataset import read_inner_faults
 from tools.review_handover_labels import LABELS, read_jsonl, video_gaps
 from tools.indexed_mjpeg_avi import IndexedMJPEGVideo, FRAME_READER_VERSION
+from tools.handover_offline_reference import validate_reference
 
 TARGET = {'TAKE_PULL': 1, 'NO_CONTACT': 0, 'BUMP_PUSH': 0, 'POST_RELEASE': 0}
 
 
-def prepare(annotation_file, *, margin=.2, stride=.1):
+def prepare(annotation_file, *, margin=.2, stride=.1, offline_reference=None,
+            include_fault_diagnostics=False):
     if not np.isfinite([margin, stride]).all() or margin < 0 or stride <= 0:
         raise ValueError('Margin must be nonnegative and stride positive')
     annotation_file = Path(annotation_file)
@@ -41,12 +43,20 @@ def prepare(annotation_file, *, margin=.2, stride=.1):
     if digest != annotations.get('source_sha256'):
         raise ValueError('Annotation/source hash mismatch')
     meta = json.loads((source/'metadata.json').read_text())
-    if meta.get('dry_run') is not False or meta.get('mode') != 'shadow' or meta.get('control_mode') != 'mit_cartesian_hold':
+    passive = meta.get('control_mode') == 'observed_static_hold' and meta.get('collection_only') is True
+    if (meta.get('dry_run') is not False or meta.get('mode') != 'shadow'
+            or (meta.get('control_mode') != 'mit_cartesian_hold' and not passive)):
         raise ValueError('Require real same-mode shadow data')
+    if passive and offline_reference is not None:
+        raise ValueError('Passive collection uses its own operator-confirmed references, not legacy MIT test references')
     group = annotations.get('physical_grasp_group')
     split = annotations.get('split')
     if not group or split not in ('train', 'validation', 'test', 'test_candidate'):
         raise ValueError('Reviewed intervals need explicit physical grasp group and split')
+    if offline_reference is not None and split not in ('test','test_candidate'):
+        raise ValueError('Offline reference is restricted to explicitly reserved test sources')
+    if include_fault_diagnostics and offline_reference is None:
+        raise ValueError('Fault diagnostics require a separate offline test reference')
     frames = read_jsonl(source/'global/observations.jsonl')
     gaps=video_gaps([float(frame['received_monotonic']) for frame in frames])
     gap_starts=[gap['start_monotonic'] for gap in gaps]
@@ -76,6 +86,11 @@ def prepare(annotation_file, *, margin=.2, stride=.1):
     config = meta['config']
     duration = float(config['window_seconds'])
     rows = read_jsonl(source/'samples.jsonl')
+    reference=(None if offline_reference is None else
+        validate_reference(offline_reference,source,rows,annotations,config))
+    original_faults=[float(r['monotonic']) for r in rows
+        if (r.get('policy') or {}).get('phase')=='FUSION_FAULT']
+    first_original_fault=min(original_faults) if original_faults else float('inf')
     bad_streams, reasons, counts = Counter(), Counter(), Counter()
     window = deque()
     previous_stamps = None
@@ -83,6 +98,8 @@ def prepare(annotation_file, *, margin=.2, stride=.1):
     previous_now = None
     last_export = None
     window_baseline = None
+    window_stratum = None
+    window_control = None
     output = []
     per_interval = [dict(index=i+1, label=a['label'], note=a.get('note', ''),
         duration_seconds=a['end_monotonic']-a['start_monotonic'],
@@ -133,21 +150,51 @@ def prepare(annotation_file, *, margin=.2, stride=.1):
         if now >= inner_cutoff:
             reject('inner_control_fault', True)
             continue
-        baseline = policy.get('baseline_nm')
+        if reference is not None and now<=reference['end_monotonic']:
+            reject('offline_reference_not_yet_completed',True)
+            continue
+        baseline = policy.get('baseline_nm') if reference is None else reference['baseline_nm']
         if baseline is None:
             reject('no_completed_baseline', True)
             continue
-        if policy.get('phase') not in ('FUSION_WAIT_TAKE', 'FUSION_CONFIRM'):
+        allowed=('FUSION_WAIT_TAKE','FUSION_CONFIRM') if reference is None else (
+            'FUSION_WAIT_BASELINE','FUSION_WAIT_TAKE','FUSION_CONFIRM','FUSION_FAULT')
+        if policy.get('phase') not in allowed:
             reject('policy_not_valid_for_primary_action', True)
             continue
         device = r.get('device_status') or {}
-        if device != dict(ctrl_mode=1, mode_feedback=6, arm_status=0, err_code=0):
+        valid_device = device == dict(ctrl_mode=1, mode_feedback=6, arm_status=0, err_code=0)
+        if passive:
+            mode = device.get('mode_feedback')
+            valid_device = (device == dict(ctrl_mode=1, mode_feedback=mode, arm_status=0, err_code=0)
+                and mode in (1,4,6) and policy.get('control_mode_lock') == [1,mode]
+                and r.get('feedback_error') is None)
+            stamp = r.get('device_status_wall_timestamp')
+            valid_device = valid_device and isinstance(stamp, (int,float)) and 0 <= sampled_wall-stamp <= .5
+        if not valid_device:
             reject('invalid_device_status', True)
             continue
+        control = (device['mode_feedback'], policy.get('reference_id')) if passive else (6, None)
+        if window_control != control:
+            window.clear()
+            window_control = control
         hold = policy.get('hold_q_rad')
-        if hold is None or np.max(np.abs(q-np.asarray(hold))) > config['hold_drift_rad']:
+        outside_pose=hold is None or np.max(np.abs(q-np.asarray(hold))) > config['hold_drift_rad']
+        # A passive C creates a new operator-confirmed DATA reference; legacy
+        # live-control faults retain their original session-wide cutoff.
+        faulted=(policy.get('phase') == 'FUSION_FAULT' if passive else now>=first_original_fault)
+        diagnostic=reference is not None and (faulted or outside_pose)
+        if diagnostic and not include_fault_diagnostics:
+            reject('original_pose_fault_excluded',True)
+            continue
+        if outside_pose and not diagnostic:
             reject('outside_original_pose_limit', True)
             continue
+        stratum=('pose_fault_diagnostic' if diagnostic else
+            'primary_offline_action' if reference is not None else 'primary_online_action')
+        if stratum!=window_stratum:
+            window.clear()
+            window_stratum=stratum
         base = np.asarray(baseline, float)
         if base.shape != (7,) or not np.isfinite(base).all():
             reject('invalid_baseline', True)
@@ -189,26 +236,36 @@ def prepare(annotation_file, *, margin=.2, stride=.1):
             use='primary_action' if a['label'] in TARGET else 'hold_no_pull_separate',
             monotonic=now, window_start=window[0][0], window_end=window[-1][0],
             reviewed_interval_start=a['start_monotonic'], reviewed_interval_end=a['end_monotonic'],
-            labels_verified_by_operator=True, baseline_origin='original_online_baseline',
+            labels_verified_by_operator=True,
+            control_mode=meta['control_mode'], observed_mode_feedback=device['mode_feedback'],
+            data_reference_id=policy.get('reference_id') if passive else None,
+            baseline_origin='original_online_baseline' if reference is None else reference['origin'],
+            original_online_baseline_present=policy.get('baseline_nm') is not None,
+            evaluation_stratum=stratum,original_policy_fault=faulted,
+            outside_original_pose_limit=bool(outside_pose),release_permission_restored=False,
             policy_phase=policy['phase'],
             visual_candidate=bool((r.get('visual') or {}).get('visible') and (r.get('visual') or {}).get('in_roi')))
         item.update({f'feature_{i}':float(v) for i,v in enumerate(features)})
         output.append(item)
         counts[a['label']] += 1
         per_interval[idx]['windows'] += 1
-    primary = Counter(r['label'] for r in output if r['use']=='primary_action')
+    primary = Counter(r['label'] for r in output if r['use']=='primary_action'
+                      and r['evaluation_stratum']!='pose_fault_diagnostic')
     report = dict(version=1, annotation=str(annotation_file.resolve()),
         annotation_sha256=hashlib.sha256(annotation_bytes).hexdigest(), source=str(source), source_sha256=digest,
-        physical_grasp_group=group, split=split,
+        physical_grasp_group=group, split=split, control_mode=meta['control_mode'],
         reviewed_intervals=len(intervals), reviewed_interval_counts=dict(Counter(a['label'] for a in intervals)),
         window_seconds=duration, boundary_margin_seconds=margin, export_stride_seconds=stride,
         feature_version=FEATURE_VERSION,
+        offline_reference=reference,
+        windows_by_stratum=dict(Counter(r['evaluation_stratum'] for r in output)),
+        first_original_fault=None if not original_faults else first_original_fault,
         video_gaps=gaps,
         frame_index_sha256=hashlib.sha256((source/'global/observations.jsonl').read_bytes()).hexdigest(),
         windows_by_action=dict(counts), primary_windows_by_action=dict(primary),
         total_windows=len(output), primary_windows=sum(primary.values()),
-        primary_positive=sum(r['binary_target']==1 for r in output),
-        primary_negative=sum(r['binary_target']==0 for r in output),
+        primary_positive=sum(r['binary_target']==1 and r['evaluation_stratum']!='pose_fault_diagnostic' for r in output),
+        primary_negative=sum(r['binary_target']==0 and r['evaluation_stratum']!='pose_fault_diagnostic' for r in output),
         exclusions=dict(reasons), stream_issues=dict(bad_streams), per_interval=per_interval,
         model_trained=False, ready_for_generalization_claim=False,
         notes=['Exported windows overlap and are not independent trials.',
@@ -221,6 +278,8 @@ def prepare(annotation_file, *, margin=.2, stride=.1):
         raise ValueError('Source changed during preparation')
     if annotation_file.read_bytes()!=annotation_bytes:
         raise ValueError('Annotations changed during preparation; run again after saving')
+    if reference is not None and hashlib.sha256(Path(reference['path']).read_bytes()).hexdigest()!=reference['sha256']:
+        raise ValueError('Offline reference changed during preparation')
     return report, output
 
 
@@ -230,8 +289,11 @@ def main(argv=None):
     p.add_argument('--out', type=Path)
     p.add_argument('--margin-seconds', type=float, default=.2)
     p.add_argument('--stride-seconds', type=float, default=.1)
+    p.add_argument('--offline-reference',type=Path)
+    p.add_argument('--include-fault-diagnostics',action='store_true')
     args = p.parse_args(argv)
-    report, windows = prepare(args.annotation, margin=args.margin_seconds, stride=args.stride_seconds)
+    report, windows = prepare(args.annotation, margin=args.margin_seconds, stride=args.stride_seconds,
+        offline_reference=args.offline_reference,include_fault_diagnostics=args.include_fault_diagnostics)
     out = args.out or PROJECT/'artifacts/handover_label_review_20261109/prepared'/Path(report['source']).name
     out.mkdir(parents=True, exist_ok=True)
     (out/'report.json').write_text(json.dumps(report, ensure_ascii=False, indent=2)+'\n')

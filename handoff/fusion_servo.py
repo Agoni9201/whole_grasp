@@ -20,18 +20,20 @@ MIT_STARTUP_TIMEOUT_SECONDS = 2.
 
 def start_fusion_session(args):
     """Start/verify observation before acquiring a new control backend."""
-    from .fusion_observer import FusionObserver
+    from .fusion_observer import FusionObserver,global_camera_settings
     from .fusion_recording import FusionRecorder
     run = datetime.now().strftime('%Y-%m-%d_%H-%M-%S_%f')+f'_p{os.getpid()}'
     directory = Path(getattr(args, 'save_dir', 'logs') or 'logs').resolve()/'handover_fusion'/run
+    global_settings=global_camera_settings(args)
     recorder = FusionRecorder(directory, dict(
         version=1, control_mode='mit_cartesian_hold', mode=args.fusion_handover,
         dry_run=not bool(args.execute), config=asdict(fusion_config(args)),
         pull_model=model_metadata(args.fusion_pull_model),
         wrist_serial=getattr(args, 'camera_serial', None), global_serial=args.fusion_global_serial,
+        wrist_backend=getattr(args,'camera_backend','realsense'),global_backend=global_settings['backend'],
         wrist_profile=[getattr(args, 'camera_width', 640), getattr(args, 'camera_height', 480),
                        getattr(args, 'camera_fps', 30)],
-        global_color_profile=[640, 480, 30], global_depth_enabled=False,
+        global_color_profile=[global_settings[key] for key in ('width','height','fps')], global_depth_enabled=False,
         receiver_side=args.fusion_receiver_side, support_verified=None,
         collection=dict(group=getattr(args, 'fusion_collection_group', None),
                         split=getattr(args, 'fusion_collection_split', None),
@@ -40,8 +42,12 @@ def start_fusion_session(args):
         feedback_kind='current_derived_joint_torque_not_external_force',
         parking_policy='early 3D preparation segment; shadow-only manual S fallback; no blind approach',
         instructions='S: shadow-only park; R: ROI after hold; B: confirm untouched; P/T/U/H/N: action labels; C: reset; Q: quit'))
-    observer = FusionObserver(dict(serial=args.fusion_global_serial, hand_model=args.hand_model,
+    observer = FusionObserver(dict(**global_settings, hand_model=args.hand_model,
         receiver_side=args.fusion_receiver_side, roi=args.fusion_roi,
+        roi_mode=getattr(args, 'fusion_roi_mode', 'manual'),
+        aruco_dict=getattr(args, 'fusion_aruco_dict', 'DICT_4X4_50'),
+        aruco_ids=getattr(args, 'fusion_aruco_ids', None),
+        aruco_expand=getattr(args, 'fusion_aruco_expand', 3.0),
         allow_manual_stop=args.fusion_handover == 'shadow', save_dir=str(directory/'global')))
     try:
         if getattr(args, 'fusion_collection_group', None):

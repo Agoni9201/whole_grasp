@@ -14,6 +14,7 @@ import cv2
 import numpy as np
 from scipy.spatial.transform import Rotation as R
 
+from .graspgenx_evaluation import use_raw_candidates
 from .types import (
     GraspSelectionDeclined,
     InvalidGraspSelection,
@@ -202,6 +203,15 @@ def recommend_grasp_candidate(rows, args, *, annotate=True):
     rows = list(rows)
     if not rows:
         return None
+
+    if use_raw_candidates(args):
+        selected = max(rows, key=lambda row: float(row["generator_score"]))
+        if annotate:
+            for row in rows:
+                row["recommended_grasp"] = row is selected
+                row["recommendation_score"] = float(row["generator_score"])
+                row["recommended_reason"] = "original GenX score; contact quality not evaluated"
+        return selected
 
     table_z = getattr(args, "table_z", None)
     try:
@@ -805,6 +815,10 @@ def annotate_grasp_candidate_physical_aperture(
         width_signs = [1.0]
         variants = []
         valid_signs = []
+        from .genx_training_log import capture_enabled
+        training_geometry = capture_enabled(args)
+        if training_geometry:
+            row["_training_geometry_poses"] = {}
         for width_sign in width_signs:
             variant = {"width_sign": float(width_sign), "ok": False}
             try:
@@ -815,6 +829,9 @@ def annotate_grasp_candidate_physical_aperture(
                     current_tcp_pose,
                     width_sign=width_sign,
                 )
+                if training_geometry:
+                    row["_training_geometry_poses"][float(width_sign)] = dict(
+                        grasp_tcp=np.asarray(raw_grasp_tcp).tolist(), centering_applied=False)
                 T_base_tcp = make_T_from_pose_fn(raw_grasp_tcp)
                 tcp = np.asarray(
                     T_base_tcp[:3, 3], dtype=float
@@ -880,7 +897,7 @@ def annotate_grasp_candidate_physical_aperture(
                 # millimetres off the target midpoint.  Recenter only along
                 # the final commanded TCP width axis; every corrected pose is
                 # subsequently re-run through IK and full-scene preflight.
-                width_shift = 0.5 * (lower + upper)
+                width_shift = 0.0 if "manual_taught_pose_base_tcp" in row else 0.5 * (lower + upper)
                 variant["tcp_width_shift"] = float(width_shift)
                 if abs(width_shift) > recenter_max + 1e-9:
                     variant["reason"] = (
@@ -899,6 +916,9 @@ def annotate_grasp_candidate_physical_aperture(
                     width_sign=width_sign,
                     width_shift=width_shift,
                 )
+                if training_geometry:
+                    row["_training_geometry_poses"][float(width_sign)] = dict(
+                        grasp_tcp=np.asarray(corrected_grasp_tcp).tolist(), centering_applied=True)
                 T_base_tcp = make_T_from_pose_fn(corrected_grasp_tcp)
                 tcp = np.asarray(
                     T_base_tcp[:3, 3], dtype=float
@@ -984,6 +1004,15 @@ def annotate_grasp_candidate_physical_aperture(
                 variant["bilateral_support_score"] = float(
                     minimum_side_score * bilateral_balance
                 )
+                if getattr(args, "occlusion_guided_grasp", False) and min(
+                    left_contact_points, right_contact_points
+                ) < contact_side_points:
+                    variant["reason"] = (
+                        f"measured bilateral support {left_contact_points}/{right_contact_points} "
+                        f"points; each side requires {contact_side_points}"
+                    )
+                    variants.append(variant)
+                    continue
                 # Width support alone accepts a surface that only grazes the
                 # distal finger edge. Both predicted contact bands must also
                 # sit inside the straight finger segment, away from its front
@@ -1181,6 +1210,8 @@ def grasp_candidate_width_shift(row, width_sign):
 def filter_grasp_candidates_by_width(rows, args, *, grasp_width_m_hook=None):
     grasp_width_m_fn = grasp_width_m if grasp_width_m_hook is None else grasp_width_m_hook
     rows = list(rows)
+    if use_raw_candidates(args):
+        return rows
     if args.max_grasp_width is None:
         return rows
     max_width = float(args.max_grasp_width)
@@ -1457,6 +1488,8 @@ def _defer_candidate_endpoint_reachability(args):
     and better informed.  Single-solution direct mode keeps the inexpensive
     legacy precheck.
     """
+    if use_raw_candidates(args):
+        return True
     return bool(
         getattr(args, "grasp_motion_path_guard", True)
         and (

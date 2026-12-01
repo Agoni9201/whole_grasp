@@ -36,22 +36,22 @@ whole-grasp 是 Nero 七轴机械臂上的整段抓取与递送工程。它用�
 | 路径 | 内容 |
 | --- | --- |
 | [`main.py`](main.py) | 启动入口，转入 `real_nero_grasp.runtime` |
-| [`real_nero_grasp/`](real_nero_grasp/) | 感知、主动视角、融合、规划、执行和安全停止 |
-| [`cameras/`](cameras/) | 奥比与 RealSense 采集、预检和流水线参数 |
-| [`models/`](models/) | YOLO 权重、手部模型、Nero 模型 |
-| [`manipulator_grasp/`](manipulator_grasp/) | 机械臂与夹爪模型、仿真资源 |
-| [`graspnet-baseline/`](graspnet-baseline/) | GraspNet |
-| [`third_party/MGPC/`](third_party/MGPC/) | 点云补全；本地改过 `models/MGPC.py` |
-| [`third_party/GraspGenX/`](third_party/GraspGenX/) | 抓取候选生成；含本地夹爪资产和脚本改动 |
-| [`servo/`](servo/)、[`servo_delivery.py`](servo_delivery.py) | 视觉伺服、阻抗与递送安全 |
-| [`handoff/`](handoff/) | 抓取到递送的交接，以及视觉/力矩开夹 |
-| [`control_backends/`](control_backends/) | `move_j`、SDK 速度和力控后端 |
-| [`targets/`](targets/) | 人手、ArUco 和深度手部目标 |
-| [`config/`](config/) | 相机流水线、手眼和外参 |
-| [`calibration/`](calibration/) | 手眼与自遮罩的数值结果 |
-| [`tools/`](tools/)、[`scripts/`](scripts/) | 标定、回放、诊断和启动脚本 |
-| [`tests/`](tests/)、[`tests_servo/`](tests_servo/) | 抓取与伺服测试 |
-| [`research/`](research/) | 主动感知、交接、GenX 三个专题 |
+| [`real_nero_grasp/`](real_nero_grasp) | 感知、主动视角、融合、规划、执行和安全停止 |
+| [`cameras/`](cameras) | 奥比与 RealSense 采集、预检和流水线参数 |
+| [`models/`](models) | YOLO 权重、手部模型、Nero 模型 |
+| [`manipulator_grasp/`](manipulator_grasp) | 机械臂与夹爪模型、仿真资源 |
+| [`graspnet-baseline/`](graspnet-baseline) | GraspNet |
+| [`third_party/MGPC/`](third_party/MGPC) | 点云补全；本地改过 `models/MGPC.py` |
+| [`third_party/GraspGenX/`](third_party/GraspGenX) | 抓取候选生成；含本地夹爪资产和脚本改动 |
+| [`servo/`](servo)、[`servo_delivery.py`](servo_delivery.py) | 视觉伺服、阻抗与递送安全 |
+| [`handoff/`](handoff) | 抓取到递送的交接，以及视觉/力矩开夹 |
+| [`control_backends/`](control_backends) | `move_j`、SDK 速度和力控后端 |
+| [`targets/`](targets) | 人手、ArUco 和深度手部目标 |
+| [`config/`](config) | 相机流水线、手眼和外参 |
+| [`calibration/`](calibration) | 手眼与自遮罩的数值结果 |
+| [`tools/`](tools)、[`scripts/`](scripts) | 标定、回放、诊断和启动脚本 |
+| [`tests/`](tests)、[`tests_servo/`](tests_servo) | 抓取与伺服测试 |
+| [`research/`](research) | 主动感知、交接、GenX 三个专题 |
 
 `real_nero_grasp/runtime.py` 负责按阶段把模块接起来。感知、视角、规划和执行的实现在同包的独立模块里。模块边界和依赖方向见 [`real_nero_grasp/README.md`](real_nero_grasp/README.md)。
 
@@ -74,7 +74,7 @@ bash scripts/run_grasp_safe.sh --config config/pipeline_orbbec.yaml
 - `--grasp-generator graspnet|graspgenx`
 - `--execute`：允许发送抓取运动
 
-抓取会话在进入机械臂上下文时就会使能并保持当前位置。没有 `--execute` 也不等于全程离线。实机命令、历史试验和当前外参以 [`HRI_TEST_COMMANDS.md`](HRI_TEST_COMMANDS.md) 为准。执行顺序的逐函数说明在 [`STEP4_CODE_EXECUTION_GUIDE.md`](STEP4_CODE_EXECUTION_GUIDE.md)；其中相机描述写于 2026-09-16，当前腕部相机以奥比配置为准。
+抓取会话在进入机械臂上下文时就会使能并保持当前位置。没有 `--execute` 也不等于全程离线。实机命令、历史试验和当前外参以 [`HRI_TEST_COMMANDS.md`](HRI_TEST_COMMANDS.md) 为准。执行顺序的逐函数说明在 [`STEP4_CODE_EXECUTION_GUIDE.md`](docs/engineering/CODE_GUIDE.md#src-step4-code-execution-guide)；其中相机描述写于 2026-09-16，当前腕部相机以奥比配置为准。
 
 ## 仓库里没有的数据
 
@@ -92,10 +92,16 @@ bash scripts/run_grasp_safe.sh --config config/pipeline_orbbec.yaml
 
 ## 文档
 
+完整分类见[文档导航](docs/README.md)。日常命令只在HRI_TEST_COMMANDS.md维护，专题说明和历史记录已按主题合并。
+
 | 文档 | 用途 |
 | --- | --- |
-| [`RESEARCH_STATUS.md`](RESEARCH_STATUS.md) | 论文目标、三个专题的进度和已核实事实 |
-| [`research/`](research/) | 主动感知、交接、GenX 的专题记录 |
-| [`HRI_TEST_COMMANDS.md`](HRI_TEST_COMMANDS.md) | 实机命令和试验记录 |
-| [`STEP1_GRASP_MIGRATION.md`](STEP1_GRASP_MIGRATION.md) 到 [`STEP4_CODE_EXECUTION_GUIDE.md`](STEP4_CODE_EXECUTION_GUIDE.md) | 迁移步骤和代码导读 |
-| [`OPEN_ISSUES.md`](OPEN_ISSUES.md)、[`issue.md`](issue.md) | 历史问题；日期较早，不直接当作当前故障 |
+| [RESEARCH_STATUS.md](RESEARCH_STATUS.md) | 当前目标、研究专题、已验证事实和决定 |
+| [HRI_TEST_COMMANDS.md](HRI_TEST_COMMANDS.md) | 当前实机命令、试验协议及历史命令归档 |
+| [easychange.md](easychange.md) | 常用入口速查，不再复制整套命令 |
+| [research/ACTIVE_PERCEPTION.md](research/ACTIVE_PERCEPTION.md) | NBV、融合、MGPC；清障方案由导航继续进入 |
+| [research/GENX_EXECUTION.md](research/GENX_EXECUTION.md) | GenX生成、候选修正与网络改进 |
+| [research/HANDOVER.md](research/HANDOVER.md) | 视觉/力矩交接；采集与模型实验由导航继续进入 |
+| [research/MOTION_CONTROL.md](research/MOTION_CONTROL.md) | MIT、J1振荡、停止和参数排查 |
+| [docs/LITERATURE_REVIEW.md](docs/LITERATURE_REVIEW.md) | 文献研读与改进路线 |
+| [docs/engineering/](docs/engineering/) | 代码导读、迁移历史、历史问题与配置 |

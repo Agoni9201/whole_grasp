@@ -231,6 +231,8 @@ def _build_active_information_proxy(
     target_center,
     current_camera_pos,
     args,
+    *,
+    measured_only=False,
 ):
     """Build a light-weight surface and parallel-jaw information model.
 
@@ -270,11 +272,13 @@ def _build_active_information_proxy(
     observation_dirs = np.where(valid_normal[:, None], normals, radial)
     observation_valid = valid_radial | valid_normal
     observation_dirs = observation_dirs[observation_valid]
-    observation_strength = np.clip(
-        observation_dirs @ current_dir,
-        0.0,
-        1.0,
-    )
+    if measured_only:
+        # Fused normals may come from either side of the center optical axis.
+        # Only actual samples contribute to the second-view coverage.
+        observation_strength = np.ones(len(observation_dirs), dtype=np.float32)
+        current_visibility = np.zeros_like(current_visibility)
+    else:
+        observation_strength = np.clip(observation_dirs @ current_dir, 0.0, 1.0)
     useful = observation_strength > 0.02
     observation_dirs = observation_dirs[useful]
     observation_strength = observation_strength[useful]
@@ -540,7 +544,7 @@ def _score_active_candidate_information(
     occlusion_weight = float(getattr(args, "active_nbv_occlusion_weight", 0.10))
     image_weight = float(getattr(args, "active_nbv_image_weight", 0.10))
     redundancy_weight = float(getattr(args, "active_nbv_redundancy_weight", 0.10))
-    motion_weight = float(getattr(args, "active_nbv_motion_weight", 0.10))
+    motion_weight = float(getattr(args, "active_nbv_motion_weight", 0.0))
     score = (
         surface_weight * surface_gain
         + contact_weight * contact_gain

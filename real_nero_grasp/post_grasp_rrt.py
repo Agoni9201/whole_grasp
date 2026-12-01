@@ -261,7 +261,30 @@ def plan_post_grasp_joint_hold(q_start, carrying_context, args, label):
     if path is None:
         raise PlanNotExecutable(f"{label} no collision-free route to requested hold joints")
     path = _shortcut(path, edge, int(getattr(args, "post_grasp_rrt_shortcut_attempts", 80)))
-    path = _densify(path, np.deg2rad(float(getattr(args, "post_grasp_execution_waypoint_deg", 20.0))))
+    use_single_async = (
+        bool(getattr(args, "move_j_single_edge_async", False))
+        and str(getattr(args, "trajectory_executor", "move_j")).lower() == "move_j"
+    )
+    async_ok = False
+    if use_single_async and len(path) >= 2:
+        try:
+            for idx_a, (seg_before, seg_after) in enumerate(zip(path, path[1:]), start=1):
+                validate_motion_joint_path(
+                    seg_before,
+                    seg_after,
+                    context,
+                    args,
+                    f"{label}_seg{idx_a}_async_check",
+                    path_model="nero_async",
+                )
+            async_ok = True
+        except UnsafeMotionTarget as exc:
+            print(
+                f"[{label}] single-edge async path rejected ({exc}); "
+                "fallback to densified waypoints"
+            )
+    if not async_ok:
+        path = _densify(path, np.deg2rad(float(getattr(args, "post_grasp_execution_waypoint_deg", 20.0))))
     stages = []
     for index, (before, after) in enumerate(zip(path, path[1:]), start=1):
         stage_label = f"{label}_waypoint{index}"

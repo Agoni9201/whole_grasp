@@ -1,0 +1,76 @@
+{
+  "daily_coverage": [
+    {
+      "day": "2026-11-10",
+      "files": 4,
+      "cycles": 41762,
+      "continuous_sessions": 1
+    },
+    {
+      "day": "2026-11-11",
+      "files": 6,
+      "cycles": 2819,
+      "continuous_sessions": 4
+    },
+    {
+      "day": "2026-11-12",
+      "files": 8,
+      "cycles": 15572,
+      "continuous_sessions": 4
+    },
+    {
+      "day": "2026-11-13",
+      "files": 0,
+      "cycles": 0,
+      "continuous_sessions": 0
+    },
+    {
+      "day": "2026-11-14",
+      "files": 41,
+      "cycles": 118653,
+      "continuous_sessions": 9
+    }
+  ],
+  "manifest_bytes": 2853134941,
+  "retiming": {
+    "tested_paths": 25,
+    "duration_ratio_min_median_max": [
+      1.1407551960457831,
+      1.1666666666666667,
+      1.166666666666667
+    ],
+    "peak_jerk_ratio_min_median_max": [
+      0.551020408163265,
+      0.5510204081632654,
+      0.5894278962515231
+    ],
+    "max_geometry_deviation_rad": 9.224903340011758e-10
+  },
+  "dynamics": {
+    "evaluated_cycles": 178685,
+    "excluded_phase_boundary_cycles": 121,
+    "all_historical_references_max_abs_addition_nm_by_axis": [
+      0.14020095872024382,
+      0.2844359222035786,
+      0.05813414164339509,
+      0.09841049782740718,
+      0.007687017094079998,
+      0.003352626512582229,
+      0.004035820330656692
+    ],
+    "seventh_retimed_8deg_limits_max_abs_addition_nm_by_axis": [
+      0.028867552991675326,
+      0.05907834579094429,
+      0.01726982588184442,
+      0.02061158300306687,
+      0.0016080991997411698,
+      0.0004678814987009452,
+      0.0009068729070832639
+    ]
+  },
+  "model_consistency_spectral_ratio_range": [
+    23.139126309371733,
+    40.668431657178076
+  ],
+  "interpretation": "Mathematical replay/geometry/limit tests passed; changed-gain current reduction and physical stability are not validated."
+}

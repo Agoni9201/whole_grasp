@@ -13,6 +13,10 @@ class FeedbackStale(RuntimeError):
     pass
 
 
+class FeedbackNotReady(RuntimeError):
+    """A required frame has not reached the SDK cache."""
+
+
 class FeedbackHealthMonitor:
     def __init__(self, max_age_s=0.1, max_skew_s=0.05, max_control_gap_s=0.1):
         values = (max_age_s, max_skew_s, max_control_gap_s)
@@ -106,6 +110,8 @@ class FeedbackHealthMonitor:
             ("joint_7", ("joint_7",)),
         ):
             wrapped = getattr(parser, name, None)
+            if wrapped is None:
+                raise FeedbackNotReady(f"MIT position feedback unavailable: {name}")
             try:
                 stamp = float(wrapped.timestamp)
                 values = [float(getattr(wrapped.msg, field)) for field in fields]
@@ -117,6 +123,8 @@ class FeedbackHealthMonitor:
             position_stamps.extend([stamp] * len(fields))
         for index in range(1, 8):
             wrapped = getattr(parser, f"motor_state_{index}", None)
+            if wrapped is None:
+                raise FeedbackNotReady(f"MIT motor feedback unavailable: joint{index}")
             try:
                 stamp = float(wrapped.timestamp)
                 values = [float(getattr(wrapped.msg, key)) for key in ("velocity", "torque")]

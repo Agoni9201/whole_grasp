@@ -67,9 +67,10 @@ def _persist_runtime_collision_diagnostic(
         hooks, "tcp_transform_from_joints"
     )
     q = np.asarray(joints, dtype=float).reshape(7)
+    trigger_time = float(metrics.get("trigger_time_unix", time.time()))
     payload = {
-        "timestamp": time.strftime("%Y-%m-%d_%H-%M-%S"),
-        "time_unix": float(time.time()),
+        "timestamp": time.strftime("%Y-%m-%d_%H-%M-%S", time.localtime(trigger_time)),
+        "time_unix": trigger_time,
         "label": str(label),
         "map_id": str(context.scene.map_id),
         "phase": str(context.phase),
@@ -241,6 +242,7 @@ def _check_runtime_joint_torque(
         return None
 
     metrics = {
+        "trigger_time_unix": time.time(),
         "margin": -peak_delta,
         "nearest_clearance": -peak_delta,
         "required_clearance": delta_limit,
@@ -251,10 +253,6 @@ def _check_runtime_joint_torque(
         "torque_delta_nm": delta,
         "confirm_samples": int(state["consecutive"]),
     }
-    _persist_runtime_collision_diagnostic = _require_hook(
-        hooks, "persist_runtime_collision_diagnostic"
-    )
-    _persist_runtime_collision_diagnostic(args, label, joints, context, metrics)
     msg = (
         f"{label} runtime torque-contact stop: joint{peak_index + 1} delta="
         f"{peak_delta:.2f}N.m >= {delta_limit:.2f}N.m for "
@@ -269,13 +267,23 @@ def _check_runtime_joint_torque(
             f"details={response}; MIT stays stopped, other executors require a verified retreat"
         )
     except Exception as exc:
+        metrics["controlled_stop_error"] = f"{type(exc).__name__}: {exc}"
         failure_msg = (
             f"{msg}; controlled motion stop could not be confirmed: "
-            f"{type(exc).__name__}: {exc}; escalating because physical motion stop is unconfirmed"
+            f"{metrics['controlled_stop_error']}; escalating because physical motion stop is unconfirmed"
         )
         setattr(arm, "_safety_stop_reason", failure_msg)
         _require_hook(hooks, "safe_stop")(arm, failure_msg)
         raise SafetyStopTriggered(failure_msg) from exc
+    finally:
+        # A stop request must not wait for FK or file I/O. Keep the timestamp
+        # above so the saved sample still aligns with the triggering feedback.
+        try:
+            _require_hook(hooks, "persist_runtime_collision_diagnostic")(
+                args, label, joints, context, metrics
+            )
+        except Exception as exc:
+            print(f"[protect][diag][warn] could not save torque stop: {type(exc).__name__}: {exc}")
     retreat_joints = getattr(args, "_runtime_motion_stage_start_joints", None)
     if retreat_joints is None:
         retreat_joints = np.asarray(joints, dtype=float).reshape(7)
@@ -346,7 +354,26 @@ def check_runtime_collision_current(
             residual_deg = float(
                 np.rad2deg(np.max(np.abs(q - projected)))
             )
-            residual_limit_deg = max(
+            if (
+                bool(getattr(args, "move_j_single_edge_async", False))
+                and str(getattr(args, "trajectory_executor", "move_j")).lower() == "move_j"
+                and edge_norm_sq > 1e-12
+            ):
+                from .collision import nero_async_joint_sample
+
+                dom = int(np.argmax(np.abs(edge)))
+                dom_delta = float(edge[dom])
+                s_async = (
+                    0.0
+                    if abs(dom_delta) <= 1e-12
+                    else float(np.clip((q[dom] - q_start[dom]) / dom_delta, 0.0, 1.0))
+                )
+                q_async = nero_async_joint_sample(q_start, q_target, s_async)
+                async_residual_deg = float(
+                    np.rad2deg(np.max(np.abs(q - q_async)))
+                )
+                residual_deg = min(residual_deg, async_residual_deg)
+            base_residual_limit_deg = max(
                 float(
                     getattr(
                         args,
@@ -356,6 +383,13 @@ def check_runtime_collision_current(
                 ),
                 0.0,
             )
+            if base_residual_limit_deg > 0.0 and context.phase in {
+                "free_open",
+                "carrying",
+            }:
+                residual_limit_deg = max(base_residual_limit_deg, 15.0)
+            else:
+                residual_limit_deg = base_residual_limit_deg
             confirm_samples = max(
                 int(
                     getattr(
@@ -744,10 +778,22 @@ def check_runtime_collision_current(
             }
             and np.isfinite(nearest_clearance)
             and np.isfinite(required_clearance)
-            and required_clearance > 0.0
+            and (
+                required_clearance > 0.0
+                or (
+                    required_clearance == 0.0
+                    and (
+                        pointcloud_clearance_source
+                        or metrics.get("source") == "table_plane"
+                    )
+                )
+            )
             and nearest_clearance < required_clearance
-            and (nearest_clearance > 0.0 or pointcloud_clearance_source
-                 or metrics.get("source") == "table_plane")
+            and (
+                nearest_clearance > 0.0
+                or pointcloud_clearance_source
+                or metrics.get("source") == "table_plane"
+            )
         )
         if metrics.get("primitive") == "measured_joint_path_residual":
             msg = (

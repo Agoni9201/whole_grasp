@@ -18,35 +18,8 @@ import cv2
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from real_nero_grasp.camera_self_mask import calibrated_self_mask
+from real_nero_grasp.camera_self_mask import calibrated_self_mask, measured_fingers
 from tools.rebuild_camera_self_mask import polygons
-
-
-def measured_fingers(image, calibration):
-    """Fixed offline segmentation, not a runtime mask search/growth rule."""
-    regions = calibration['provenance']['roi_polygons_px']
-    if len(regions) != 2:
-        raise ValueError('this tool requires two previously reviewed finger ROIs')
-    dark = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY) <= calibration['rgb_guard']['max_gray']
-    dark &= image.max(axis=2)-image.min(axis=2) <= calibration['mask_color_guard']['max_channel_spread']
-    result = np.zeros(image.shape[:2], np.uint8)
-    for polygon in regions:
-        roi = np.zeros_like(result)
-        cv2.fillPoly(roi, [np.asarray(polygon, np.int32)], 1)
-        # A bounded 8px expansion of the reviewed ROI permits the new reference
-        # boundary, without letting cables elsewhere become a finger.
-        roi = cv2.dilate(roi, np.ones((17, 17), np.uint8))
-        candidate = cv2.morphologyEx((dark & (roi > 0)).astype(np.uint8),
-                                    cv2.MORPH_OPEN, np.ones((13, 13), np.uint8))
-        count, labels, stats, _ = cv2.connectedComponentsWithStats(candidate)
-        eligible = [i for i in range(1, count) if np.any(labels[-1] == i)]
-        if not eligible:
-            raise ValueError('no bottom-connected finger inside a reviewed ROI')
-        index = max(eligible, key=lambda i: stats[i, cv2.CC_STAT_AREA])
-        if stats[index, cv2.CC_STAT_AREA] < 500:
-            raise ValueError('measured finger is too small')
-        result[labels == index] = 1
-    return result
 
 
 def rebuild(previous, training, validation, output, report_dir):
@@ -60,6 +33,8 @@ def rebuild(previous, training, validation, output, report_dir):
         raise FileExistsError('output calibration/report directory must not already exist')
     prior = json.loads(Path(previous).read_text())
     calibration = copy.deepcopy(prior)
+    # This command builds a fixed reference; the live contour mode is separate.
+    calibration.update(mask_mode="rgb_guarded", boundary_margin_px=0)
     height, width = calibration['profile']['height'], calibration['profile']['width']
     samples = []
     for directory in training+validation:
@@ -75,7 +50,7 @@ def rebuild(previous, training, validation, output, report_dir):
             if abs(meta['intrinsics'][key]-expected) > .5:
                 raise ValueError(f'intrinsic mismatch {key}: {directory}')
         samples.append((directory, image, meta))
-    measurements = [measured_fingers(image, prior) for _, image, _ in samples[:len(training)]]
+    measurements = [measured_fingers(image, calibration) for _, image, _ in samples[:len(training)]]
     union, intersection = np.maximum.reduce(measurements), np.minimum.reduce(measurements)
     overlap = float(np.count_nonzero(intersection)/np.count_nonzero(union))
     if overlap < .95:

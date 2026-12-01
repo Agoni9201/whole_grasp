@@ -14,6 +14,60 @@ from .grasp_geometry import _axis_vector, _rotation_from_axis_constraints
 from .paths import PROJECT_ROOT
 
 
+class GenXAdapterError(RuntimeError):
+    """An Adapter input or worker failure that must end this workflow."""
+
+
+def adapter_options(args):
+    model = getattr(args, "genx_adapter_model", "E0")
+    if model not in ("E0", "E1", "E2", "E3"):
+        raise ValueError("GenX Adapter model must be E0, E1, E2 or E3")
+    if model == "E0":
+        return None
+    pos = float(args.genx_adapter_lambda_position)
+    rot = float(args.genx_adapter_lambda_rotation)
+    if not np.isfinite([pos, rot]).all() or min(pos, rot) < 0:
+        raise ValueError("GenX Adapter strengths must be finite and nonnegative")
+    if pos == rot == 0:
+        return None
+    if args.grasp_generator != "graspgenx" or args.phase == "servo":
+        raise ValueError("GenX Adapter requires GraspGenX generation")
+    return dict(model=model, lambda_position=pos, lambda_rotation=rot)
+
+
+def adapter_scene_context(arm, args, target, scene, camera, obstacles, environment_map):
+    from .genx_training_log import read_joint_snapshot
+    from .runtime import prepare_motion_safety_scene
+
+    def capture():
+        state = read_joint_snapshot(arm, "worker_ready_before_generation")
+        if state["status"] != "available":
+            raise GenXAdapterError(f"Adapter joint feedback unavailable: {state['reason']}")
+        try:
+            safety_scene = prepare_motion_safety_scene(
+                target, scene, camera, args, map_id="genx_adapter_input",
+                motion_environment_cloud=obstacles, current_joints=np.asarray(state["value_rad"]),
+                environment_map=environment_map,
+            )
+        except (RuntimeError, ValueError) as exc:
+            raise GenXAdapterError(f"Adapter environment preparation failed: {exc}") from exc
+        return state, safety_scene.environment_base
+
+    return capture
+
+
+def graspgenx_worker_launch(args, *worker_args):
+    python = Path(args.graspgenx_python).expanduser().absolute()
+    if not python.is_file():
+        raise FileNotFoundError(f"GraspGenX worker Python missing: {python}")
+    env = os.environ.copy()
+    env.update(PYTHONNOUSERSITE="1", OMP_NUM_THREADS="4", MKL_NUM_THREADS="4")
+    env.pop("PYTHONPATH", None)
+    env.pop("PYTHONHOME", None)
+    command = [str(python), str(PROJECT_ROOT / "tools/run_graspgenx_worker.py"), *worker_args]
+    return command, env
+
+
 def gripper_asset(args=None):
     opening = min(float(getattr(args, "gripper_open_width", .100)),
                   float(getattr(args, "gripper_hardware_max_width", .100)))
@@ -78,10 +132,15 @@ def _validate_pose(pose):
 
 def grasp_mesh_table_margin(args):
     trial = getattr(args, "grasp_contact_check_clearance", None)
-    return float(trial) if trial is not None else max(
-        float(getattr(args, "graspgenx_table_margin", .005)),
-        float(getattr(args, "motion_path_min_clearance", .005)),
-    )
+    if trial is not None:
+        return float(trial)
+    path_margin = getattr(args, "graspgenx_table_path_margin", None)
+    if path_margin is not None:
+        return float(path_margin)
+    table_margin = float(getattr(args, "graspgenx_table_margin", .005))
+    if getattr(args, "graspgenx_manual_collect", False):
+        return table_margin
+    return max(table_margin, float(getattr(args, "motion_path_min_clearance", .005)))
 
 
 def open_gripper_vertices_tcp(args):
@@ -106,20 +165,31 @@ def selected_mesh_table_clearance(pre_tcp, grasp_tcp, args):
     minima = [float(np.min(vertices @ pose[2, :3]) + pose[2, 3]) for pose in (pre, grasp)]
     clearance = min(minima) - float(args.table_z)
     if not np.isfinite(clearance) or clearance < float(args.graspgenx_table_margin):
-        raise RuntimeError(
+        failure = RuntimeError(
             f"[grasp][mesh-table] open gripper CAD mesh vs table plane z={float(args.table_z):.4f}m: "
             f"modeled table clearance {clearance * 1000:.1f}mm "
             f"< required {float(args.graspgenx_table_margin) * 1000:.1f}mm"
         )
+        # Attach the existing check's measured result; same guard, exception
+        # type and message. Dataset code need not infer collisions from text.
+        failure.training_table_check = dict(status="fail" if np.isfinite(clearance) else "error",
+            clearance=float(clearance), required_margin=float(args.graspgenx_table_margin),
+            source="gripper_mesh_table_clearance")
+        raise failure
     return clearance
 
 
-def generate_graspgenx_candidates(proposal_cloud, T_base_camera, args, out_dir, *, measured_target=None, runner=None):
+def generate_graspgenx_candidates(proposal_cloud, T_base_camera, args, out_dir, *,
+                                 measured_target=None, runner=None, adapter_context=None,
+                                 proposal_only=False):
     """Keep native-safe poses first, plus table-rejected poses for refinement only."""
     if args.topdown_grasp or args.fixed_rpy is not None or args.use_current_rpy or args.use_graspnet_depth_advance:
         raise ValueError("GraspGenX requires native orientation, no fixed RPY/topdown/depth override")
-    auto_advance = args.graspgenx_contact_advance == "auto"
-    if auto_advance and measured_target is None:
+    from .graspgenx_evaluation import use_raw_candidates
+    raw_candidates = use_raw_candidates(args)
+    table_only = bool(getattr(args, "graspgenx_table_only", False))
+    auto_advance = args.graspgenx_contact_advance == "auto" and not raw_candidates
+    if auto_advance and measured_target is None and not proposal_only:
         raise ValueError("GraspGenX auto contact advance requires the measured target cloud")
     if (int(args.graspgenx_num_grasps) <= 0 or int(args.graspgenx_topk_per_pass) <= 0
             or not np.isfinite(float(args.graspgenx_timeout)) or float(args.graspgenx_timeout) <= 0
@@ -130,9 +200,7 @@ def generate_graspgenx_candidates(proposal_cloud, T_base_camera, args, out_dir, 
     T_base_camera = _validate_pose(T_base_camera)
     folder = Path(out_dir) / "graspgenx"
     folder.mkdir(parents=True, exist_ok=True)
-    python = Path(args.graspgenx_python).expanduser().absolute()
-    if not python.is_file():
-        raise FileNotFoundError(f"GraspGenX worker Python missing: {python}")
+    command, env = graspgenx_worker_launch(args, "--request", str((folder / "request.json").resolve()))
     points = np.asarray(proposal_cloud.points, dtype=float)
     if points.ndim != 2 or points.shape[1] != 3 or len(points) < 100 or not np.isfinite(points).all():
         raise ValueError("GraspGenX requires at least 100 finite target points")
@@ -154,31 +222,81 @@ def generate_graspgenx_candidates(proposal_cloud, T_base_camera, args, out_dir, 
         "topk_per_pass": int(args.graspgenx_topk_per_pass),
         "seed": int(args.graspgenx_seed),
     }
+    adapter = adapter_options(args)
+    if adapter is not None:
+        if adapter_context is None:
+            raise GenXAdapterError("Adapter requires a measured scene and joint feedback")
+        request["adapter"] = dict(adapter, ik_urdf=str(Path(args.ik_urdf).resolve()),
+                                  ik_base_link=args.ik_base_link, ik_tip_link=args.ik_tip_link)
+    if proposal_only:
+        request["inspect_all_candidates"] = True
+    training_scene = None if table_only else getattr(args, "_genx_training_scene", None)
+    if training_scene is not None:
+        from .genx_training_log import emit
+        emit(args, "configure", T_base_camera, request, T_canonical_tcp)
+        request["training_object_path"] = str((folder / "model_points.npy").resolve())
+    if training_scene is not None or adapter is not None:
+        request["training_ready_path"] = str((folder / "generation_ready.json").resolve())
+        request["training_release_path"] = str((folder / "generation_state.json").resolve())
+        for key in ("training_object_path", "training_ready_path", "training_release_path"):
+            if key in request:
+                Path(request[key]).unlink(missing_ok=True)
     if not np.isfinite([request["table_z"], request["table_margin"], request["pregrasp_offset"]]).all():
         raise ValueError("invalid table/pregrasp settings")
     (folder / "request.json").write_text(json.dumps(request, indent=2) + "\n")
-    env = os.environ.copy()
-    env.update(PYTHONNOUSERSITE="1", OMP_NUM_THREADS="4", MKL_NUM_THREADS="4")
-    env.pop("PYTHONPATH", None)
-    env.pop("PYTHONHOME", None)
-    command = [str(python), str(PROJECT_ROOT / "tools/run_graspgenx_worker.py"), "--request", str((folder / "request.json").resolve())]
     try:
         with (folder / "worker.log").open("w") as log:
-            (subprocess.run if runner is None else runner)(command, check=True, timeout=float(args.graspgenx_timeout), stdout=log, stderr=subprocess.STDOUT, env=env)
+            if (training_scene is not None or adapter is not None) and runner is None:
+                from .genx_training_log import run_worker_with_state
+                run_worker_with_state(command, scene=training_scene,
+                    ready=request["training_ready_path"], release=request["training_release_path"],
+                    adapter_context=adapter_context if adapter is not None else None,
+                    timeout=float(args.graspgenx_timeout), stdout=log, stderr=subprocess.STDOUT, env=env)
+            else:
+                (subprocess.run if runner is None else runner)(command, check=True, timeout=float(args.graspgenx_timeout), stdout=log, stderr=subprocess.STDOUT, env=env)
     except (subprocess.SubprocessError, OSError) as exc:
+        if adapter is not None:
+            log_path = folder / "worker.log"
+            lines = log_path.read_text(errors="replace").splitlines() if log_path.is_file() else []
+            detail = lines[-1] if lines else str(exc)
+            raise GenXAdapterError(f"Adapter {adapter['model']} worker failed: {detail}") from exc
         raise RuntimeError(f"[graspgenx] worker failed; see {folder / 'worker.log'}: {exc}") from exc
     if not output.is_file():
         raise RuntimeError("[graspgenx] worker produced no candidates.json")
     data = json.loads(output.read_text())
     if data.get("source") != f"GraspGenX diffusion, {asset_name}":
         raise RuntimeError("[graspgenx] unexpected worker output")
+    if training_scene is not None:
+        emit(args, "generated", data, request["training_object_path"])
+    if proposal_only:
+        return data
     grasp_api = str(PROJECT_ROOT / "graspnet-baseline/graspnetAPI")
     if grasp_api not in sys.path:
         sys.path.insert(0, grasp_api)
     from graspnetAPI import Grasp
-    native = [candidate for candidate in data["candidates"] if candidate["table_safe"]][:int(args.manual_topk)]
+    native = [candidate for candidate in data["candidates"] if candidate["table_safe"]]
+    if raw_candidates:
+        native.sort(key=lambda candidate: -float(candidate["score"]))
+    else:
+        native = native[:int(args.manual_topk)]
+    advance_mode = "auto" if auto_advance else "fixed"
+    if raw_candidates:
+        advance_mode = "disabled_table_only" if table_only else "disabled_manual_collection"
     deferred = []
-    if getattr(args, "nero_grasp_refine", False):
+    if getattr(args, "genx_adapter_collect", False):
+        min_clr = float(getattr(args, "genx_adapter_collect_table_min_clearance", -0.015))
+        deferred = sorted(
+            (candidate for candidate in data["candidates"]
+             if not candidate["table_safe"]
+             and float(candidate.get("minimum_table_clearance_m", -1.0)) >= min_clr),
+            key=lambda item: -float(item["score"]),
+        )
+        if not native and not deferred and data["candidates"]:
+            deferred = sorted(
+                data["candidates"],
+                key=lambda item: (-float(item.get("minimum_table_clearance_m", -1.0)), -float(item["score"])),
+            )[:5]
+    elif getattr(args, "nero_grasp_refine", False) and not raw_candidates:
         # Keep every rejected pose as repair material. Search still uses the
         # existing parent/route/time budgets; proximity to the table constraint
         # determines repair priority, not the network confidence alone.
@@ -211,11 +329,13 @@ def generate_graspgenx_candidates(proposal_cloud, T_base_camera, args, out_dir, 
             "genx_refinement_only": not bool(candidate["table_safe"]),
             "genx_pose_camera": T_camera_canonical.tolist(),
             "genx_tcp_pose_camera": T_camera_tcp.tolist(),
-            "genx_contact_advance_m": 0.0 if auto_advance else float(args.graspgenx_contact_advance),
-            "genx_contact_advance_mode": "auto" if auto_advance else "fixed",
+            "genx_contact_advance_m": 0.0 if auto_advance or raw_candidates else float(args.graspgenx_contact_advance),
+            "genx_contact_advance_mode": advance_mode,
         })
     if not rows:
         raise RuntimeError("[graspgenx] no candidate passed full open-mesh table clearance")
+    if training_scene is not None:
+        emit(args, "tag_rows", rows)
     if auto_advance:
         from .grasp_candidates import annotate_grasp_candidate_physical_aperture
         from .grasp_geometry import grasp_to_tcp_poses
@@ -240,6 +360,11 @@ def generate_graspgenx_candidates(proposal_cloud, T_base_camera, args, out_dir, 
             for original, probe in zip(pending, probes):
                 variant = next((item for item in probe["physical_aperture_variants"] if item["ok"]), None)
                 if variant is None:
+                    if training_scene is not None:
+                        from .genx_training_log import geometry_trace
+                        emit(args, "variant", original["generator_index"], dict(
+                            geometry_trace(probe, T_base_camera, args, "auto_contact_advance", advance, False),
+                            attempt_stage="auto_contact"))
                     unresolved.append(original)
                     continue
                 pre, contact, _ = grasp_to_tcp_poses(
@@ -248,6 +373,11 @@ def generate_graspgenx_candidates(proposal_cloud, T_base_camera, args, out_dir, 
                 poses = [_make_T_from_pose(pose) for pose in (pre, contact)]
                 clearance = min(float(np.min(vertices @ pose[2, :3]) + pose[2, 3])
                                 for pose in poses) - float(args.table_z)
+                if training_scene is not None:
+                    from .genx_training_log import geometry_trace
+                    emit(args, "variant", original["generator_index"], dict(
+                        geometry_trace(probe, T_base_camera, args, "auto_contact_advance", advance, True, clearance),
+                        attempt_stage="auto_contact"))
                 if clearance < margin:
                     unresolved.append(original)
                     continue
@@ -263,7 +393,15 @@ def generate_graspgenx_candidates(proposal_cloud, T_base_camera, args, out_dir, 
             row["grasp"].nero_tcp_contact_advance = 0.0
             print(f"[graspgenx][contact-refine] candidate={row['idx']} no contact+table solution "
                   "on 0..15mm grid; native pose retained as rejected diagnostic", flush=True)
+    if table_only:
+        policy = "table-only: unchanged poses, original scores, no repairs or Adapter collection"
+    elif getattr(args, "genx_residual_collect", False):
+        policy = "main-workflow residual collection: unchanged poses, table filter and original scores"
+    elif raw_candidates:
+        policy = "manual collection: original poses and scores, no automatic corrections"
+    else:
+        policy = "table-rejected poses cannot enter IK until repaired contact and CAD checks pass"
     print(f"[graspgenx] generated={len(data['candidates'])} native_table_safe={len(native)} "
           f"refinement_only={len(deferred)} retained={len(rows)}; "
-          "table-rejected poses cannot enter IK until repaired contact and CAD checks pass", flush=True)
+          f"{policy}", flush=True)
     return [row["grasp"] for row in rows], rows

@@ -257,6 +257,20 @@ class ServoDiagnostics:
     def _empty_counts():
         return dict(ticks=0, frames=0, detected=0, lost=0, duplicate=0, reference_updates=0)
 
+    @staticmethod
+    def read_gripper_feedback(gripper):
+        try:
+            return gripper.diagnostic_feedback()
+        except Exception as exc:
+            return {"read_error": f"{type(exc).__name__}: {exc}"}
+
+    def record_gripper_snapshot(self, stage, gripper):
+        self.writer.submit({
+            "type": "gripper_snapshot", "stage": stage,
+            "timestamp": datetime.now().astimezone().isoformat(),
+            "gripper_feedback": self.read_gripper_feedback(gripper),
+        })
+
     def observe(self, sample, *, model, cfg, status, reason, stage,
                 frame_sequence=None, frame_received_monotonic=None, target_time=None,
                 now=None, wall_time=None):
@@ -336,6 +350,7 @@ class ServoDiagnostics:
             "jump_reacquire": sample.get('jump_reacquire'),
             "jump_reacquire_error_m": sample.get('jump_reacquire_error_m'),
             "device_feedback": sample.get('device_feedback'),
+            "gripper_feedback": sample.get('gripper_feedback'),
             "stop_reason": sample.get("stop_reason") or debug.get("controlled_stop_reason"),
             "interval_counts": self._counts.copy(),
             "writer_dropped": getattr(self.writer, "dropped", 0),

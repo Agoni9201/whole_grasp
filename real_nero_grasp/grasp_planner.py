@@ -9,6 +9,7 @@ import numpy as np
 from scipy.spatial.transform import Rotation as R
 
 from .grasp_geometry import grasp_planning_pose_variants
+from .graspgenx_evaluation import use_raw_candidates
 from . import ik_solver
 from .types import (
     GraspMotionPlan,
@@ -413,6 +414,19 @@ def _plan_grasp_pose_fallbacks(
             "attempt_index": attempt_index - 1,
         }
 
+    if use_raw_candidates(args):
+        # A fixed validation-only support release is part of the requested
+        # protocol, not a fallback. Never expand pose/transport variants here.
+        variant = variants[0]
+        if (getattr(args, "grasp_validation_first", False)
+                and getattr(args, "grasp_validation_mode", False)):
+            return try_validation_only(variant, validation_first=True), failures
+        plan, _failure = run(variant, "direct")
+        if plan is None:
+            return None, failures
+        return dict(plan=plan, variant=variant, transport_route_mode="direct",
+                    attempt_index=0), failures
+
     for pre_variant in requested_lift:
         if bool(getattr(args, "grasp_validation_first", False)) and bool(
             getattr(args, "grasp_validation_mode", False)
@@ -626,6 +640,7 @@ def _plan_direct_grasp_sequence_beam(
     transform_points,
     tcp_transform_from_joints,
     modeled_tcp_pose_for_joints,
+    settled_grasp_plan=None,
 ):
     """Plan the complete direct workflow with cross-stage IK backtracking."""
     route_mode = str(pregrasp_route_mode or "direct")
@@ -697,19 +712,20 @@ def _plan_direct_grasp_sequence_beam(
             f"{plan_label}_pregrasp_target_policy",
         )
 
-    specs.append(
-        {
-            "tcp_pose": pre_tcp,
-            "context": free_context,
-            "label": (
-                f"{plan_label}_via_neutral_to_pregrasp"
-                if route_mode == "neutral"
-                else f"{plan_label}_to_pregrasp"
-            ),
-            "post_validate": validate_pregrasp_endpoint,
-        }
-    )
-    roles.append("pregrasp")
+    if settled_grasp_plan is None:
+        specs.append(
+            {
+                "tcp_pose": pre_tcp,
+                "context": free_context,
+                "label": (
+                    f"{plan_label}_via_neutral_to_pregrasp"
+                    if route_mode == "neutral"
+                    else f"{plan_label}_to_pregrasp"
+                ),
+                "post_validate": validate_pregrasp_endpoint,
+            }
+        )
+        roles.append("pregrasp")
     micro_lift_cache = {}
 
     def validate_grasp_micro_lift(_q_previous, stage):
@@ -751,6 +767,7 @@ def _plan_direct_grasp_sequence_beam(
             "tcp_pose": grasp_tcp,
             "context": approach_context,
             "label": f"{plan_label}_grasp",
+            "fixed_joints": q_start if settled_grasp_plan is not None else None,
             "post_validate": validate_grasp_micro_lift,
         }
     )
@@ -1097,7 +1114,13 @@ def _plan_direct_grasp_sequence_beam(
                 ) and reverse_index == 0:
                     break
 
-            if not bool(
+            if settled_grasp_plan is not None:
+                for stage in settled_grasp_plan.empty_recovery:
+                    context = motion_context(scene, stage.phase, min_tcp_z=stage.min_tcp_z)
+                    validate_motion_joint_path(q_previous, stage.joints, context, args, stage.label)
+                    empty_recovery.append(stage)
+                    q_previous = stage.joints
+            elif not bool(
                 getattr(args, "skip_empty_grasp_return", False)
             ) and not bool(args.skip_initial_move):
                 home_joints = np.deg2rad(
@@ -1202,6 +1225,7 @@ def plan_up_and_over_grasp_sequence(
     transform_points_hook=None,
     tcp_transform_from_joints_hook=None,
     modeled_tcp_pose_for_joints_hook=None,
+    settled_grasp_plan=None,
 ):
     """TRAC-IK plan and validate every success/empty-grasp motion before motion."""
     if str(getattr(args, "motion_mode", "cartesian")) != "ik_joint":
@@ -1264,6 +1288,9 @@ def plan_up_and_over_grasp_sequence(
     )
 
     q_start = np.asarray(arm.get_joint_angles(), dtype=float).reshape(7)
+    from .genx_training_log import emit as training_emit
+    if settled_grasp_plan is None:
+        training_emit(args, "teacher_started", q_start, pre_tcp, plan_label)
     scene_kwargs = {
         "map_id": f"{plan_label}_preflight",
         "motion_environment_cloud": motion_environment_cloud,
@@ -1273,13 +1300,36 @@ def plan_up_and_over_grasp_sequence(
     # map is actually available for this capture.
     if motion_environment_map is not None:
         scene_kwargs["environment_map"] = motion_environment_map
-    scene = prepare_motion_safety_scene_fn(
-        target_cloud,
-        motion_scene_cloud,
-        T_base_camera,
-        args,
-        **scene_kwargs,
-    )
+    scene = (settled_grasp_plan.safety_scene if settled_grasp_plan is not None else
+             prepare_motion_safety_scene_fn(target_cloud, motion_scene_cloud, T_base_camera, args, **scene_kwargs))
+    if getattr(args, "genx_residual_collect", False):
+        free = motion_context_fn(scene, "free_open")
+        approach = motion_context_fn(scene, "target_approach")
+        specs = (
+            dict(tcp_pose=pre_tcp, context=free, label=f"{plan_label}_to_pregrasp"),
+            dict(tcp_pose=grasp_tcp, context=approach, label=f"{plan_label}_grasp"),
+        )
+        branches = plan_tcp_stage_sequence_beam_fn(
+            arm, specs, q_start, args, plan_label,
+            beam_width=args.grasp_stage_beam_width, stage_option_cache=planning_stage_cache,
+        )
+        observation_tcp = modeled_tcp_pose_for_joints_fn(q_start, args)
+        failures = []
+        for (pregrasp, grasp), _score in branches:
+            try:
+                withdraw = plan_tcp_motion_stage_fn(
+                    arm, pregrasp.tcp_pose, grasp.joints, approach, args,
+                    f"{plan_label}_open_withdraw", fixed_joints=pregrasp.joints,
+                )
+                observe = plan_tcp_motion_stage_fn(
+                    arm, observation_tcp, withdraw.joints, free, args,
+                    f"{plan_label}_open_return_to_observation", fixed_joints=q_start,
+                )
+            except (PlanNotExecutable, UnsafeMotionTarget) as exc:
+                failures.append(str(exc))
+                continue
+            return GraspMotionPlan(q_start, (pregrasp, grasp), (), (), (withdraw, observe), scene)
+        raise PlanNotExecutable(f"{plan_label} open-jaw return failed: {'; '.join(failures)}")
     assert_pickup_payload_table_start_fn(
         scene,
         args,
@@ -1287,9 +1337,9 @@ def plan_up_and_over_grasp_sequence(
     )
     start_tcp = np.asarray(arm.get_tcp_pose(), dtype=float).reshape(6)
 
-    if bool(getattr(args, "grasp_stage_beam_search", False)) and not bool(
+    if settled_grasp_plan is not None or (bool(getattr(args, "grasp_stage_beam_search", False)) and not bool(
         getattr(args, "motion_up_and_over", False)
-    ):
+    )):
         return _plan_direct_grasp_sequence_beam(
             arm,
             start_tcp,
@@ -1322,6 +1372,7 @@ def plan_up_and_over_grasp_sequence(
             transform_points=transform_points_fn,
             tcp_transform_from_joints=tcp_transform_from_joints_fn,
             modeled_tcp_pose_for_joints=modeled_tcp_pose_for_joints_fn,
+            settled_grasp_plan=settled_grasp_plan,
         )
 
     if str(pregrasp_route_mode or "direct") == "neutral":
@@ -1776,6 +1827,8 @@ def _ordered_grasp_roll_offsets(
     grasp_to_tcp_poses_fn,
 ):
     """Order roll offsets cheaply; complete-route cost makes the final choice."""
+    if use_raw_candidates(args):
+        return [0.0]
     roll_angles = [
         float(value)
         for value in getattr(args, "grasp_roll_candidates_deg", [0.0])
@@ -1870,6 +1923,10 @@ def annotate_grasp_candidate_workflow_preflight(
     """
     planning_started = time.perf_counter()
     rows = [dict(row) for row in rows]
+    fixed_candidates = use_raw_candidates(args)
+    open_only = getattr(args, "genx_residual_collect", False)
+    if fixed_candidates:
+        rows.sort(key=lambda row: -float(row["generator_score"]))
     planning_stats = {
         "input_candidate_count": len(rows),
         "cheap_eligible_count": 0,
@@ -2027,6 +2084,8 @@ def annotate_grasp_candidate_workflow_preflight(
     target_valid_plans = max(
         int(getattr(args, "grasp_target_valid_plans", 3)), 1
     )
+    if getattr(args, "graspgenx_table_only", False):
+        target_valid_plans = 1
     print(
         "[grasp][workflow] complete route preflight before selection: "
         f"eligible={planning_stats['cheap_eligible_count']} "
@@ -2034,6 +2093,11 @@ def annotate_grasp_candidate_workflow_preflight(
     )
 
     def finish_candidate(row):
+        from .genx_training_log import capture_enabled
+        if capture_enabled(args):
+            row["_training_path_status"] = "pass" if row.get("workflow_preflight_ok") else "fail"
+            from .genx_training_log import emit
+            emit(args, "path_finished", row)
         row_id = id(row)
         started = candidate_started.pop(row_id, None)
         if started is None:
@@ -2077,6 +2141,11 @@ def annotate_grasp_candidate_workflow_preflight(
                 # A neutral waypoint changes only observation->pregrasp.  It
                 # cannot rescue grasp, lift, payload, or transport failures.
                 continue
+            from .genx_training_log import capture_enabled
+            if capture_enabled(args):
+                row["_training_path_status"] = "error"  # completed in finish_candidate
+                from .genx_training_log import emit
+                emit(args, "path_started", row)
             grasp = row.get("grasp", None)
             candidate_idx = int(row.get("idx", 0))
             reason_key = f"workflow_preflight_{route_mode}_reason"
@@ -2293,7 +2362,7 @@ def annotate_grasp_candidate_workflow_preflight(
                         "early_stop=true cached=true"
                     )
 
-                def plan_pose_attempt(
+                def plan_pose_attempt_impl(
                     pose_variant, transport_route_mode, attempt_index
                 ):
                     pre_tcp = np.asarray(
@@ -2315,6 +2384,9 @@ def annotate_grasp_candidate_workflow_preflight(
                         try:
                             clearance = selected_mesh_table_clearance(pre_tcp, grasp_tcp, mesh_args)
                         except (RuntimeError, ValueError, OSError) as exc:
+                            evidence = getattr(exc, "training_table_check", None)
+                            if evidence is not None:
+                                pose_variant["mesh_table_check"] = dict(evidence)
                             raise UnsafeMotionTarget(
                                 f"candidate{candidate_idx}_grasp full open mesh rejected: {exc}"
                             ) from exc
@@ -2337,18 +2409,23 @@ def annotate_grasp_candidate_workflow_preflight(
                     for stage_label, tcp_pose in (
                         ("pregrasp", pre_tcp),
                         ("grasp", grasp_tcp),
-                        ("lift", lift_tcp),
+                        ("lift", None if open_only else lift_tcp),
                         ("place", candidate_place_tcp),
                     ):
                         if tcp_pose is not None:
-                            assert_table_guard_target_tcp_fn(
-                                tcp_pose,
-                                args,
-                                (
-                                    f"{plan_label}_candidate{candidate_idx}_"
-                                    f"{stage_label}"
-                                ),
-                            )
+                            try:
+                                assert_table_guard_target_tcp_fn(
+                                    tcp_pose,
+                                    args,
+                                    (
+                                        f"{plan_label}_candidate{candidate_idx}_"
+                                        f"{stage_label}"
+                                    ),
+                                )
+                            except UnsafeMotionTarget as exc:
+                                pose_variant["tcp_table_check"] = dict(
+                                    status="fail", stage=stage_label, reason=str(exc))
+                                raise
                     variant_plan_label = (
                         f"{plan_label}_candidate{candidate_idx}"
                         if attempt_index == 0
@@ -2489,11 +2566,6 @@ def annotate_grasp_candidate_workflow_preflight(
                                 "lift",
                                 "transport",
                             }:
-                                # The fast attempt has already produced and
-                                # collision-checked all upstream stage options.
-                                # Promote those frozen options into the full
-                                # cache so Top-K expansion starts at the failed
-                                # stage instead of recomputing pregrasp/grasp.
                                 planning_stage_cache.update(
                                     fast_planning_stage_cache
                                 )
@@ -2519,6 +2591,19 @@ def annotate_grasp_candidate_workflow_preflight(
                         planning_stage_cache,
                         variant_plan_label,
                     )
+
+                def plan_pose_attempt(pose_variant, transport_route_mode, attempt_index):
+                    from .genx_training_log import emit
+                    emit(args, "planner_attempt_started", row, pose_variant, route_mode, attempt_index)
+                    try:
+                        plan = plan_pose_attempt_impl(pose_variant, transport_route_mode, attempt_index)
+                    except BaseException as exc:
+                        emit(args, "planner_attempt", row, pose_variant, route_mode,
+                             attempt_index, exc=exc)
+                        raise
+                    emit(args, "planner_attempt", row, pose_variant, route_mode,
+                         attempt_index, plan=plan)
+                    return plan
 
                 roll_choices = []
                 width_failure_records = []
@@ -2700,6 +2785,9 @@ def annotate_grasp_candidate_workflow_preflight(
                         f"{len(width_failure_records)} relevant failure(s)"
                     )
 
+                if fixed_candidates:
+                    from .graspgenx_evaluation import assert_original_pose
+                    assert_original_pose(row, grasp_tcp, T_base_camera, args)
                 row["workflow_preflight_ok"] = True
                 valid_plan_ids.add(id(row))
                 row["workflow_preflight_reason"] = "ok"
@@ -2765,7 +2853,8 @@ def annotate_grasp_candidate_workflow_preflight(
                     else np.asarray(candidate_place_tcp, dtype=float)
                 )
                 row.update(candidate_planning_metrics)
-                row.setdefault("micro_lift_ik_ok", True)
+                if not open_only:
+                    row.setdefault("micro_lift_ik_ok", True)
                 route_passed += 1
                 print(
                     f"[grasp][workflow][keep] route={route_mode} "
@@ -2802,6 +2891,7 @@ def annotate_grasp_candidate_workflow_preflight(
     used_neutral_pass = False
     if (
         passed == 0
+        and not fixed_candidates
         and len(eligible) > 0
         and bool(getattr(args, "motion_neutral_pregrasp_fallback", False))
         and not bool(getattr(args, "motion_up_and_over", False))

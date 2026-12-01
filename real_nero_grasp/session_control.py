@@ -7,10 +7,12 @@ import time
 import numpy as np
 
 from .types import (
+    ControlledMotionStopTriggered,
     GraspNotDetected,
     GripperCloseResult,
     SafetyStopTriggered,
 )
+from .initial_motion_diagnostics import begin_initial_motion, finish_initial_motion
 
 
 @dataclass(frozen=True)
@@ -26,6 +28,7 @@ class SessionControlHooks:
     confirm_motion: Optional[Callable[[str], bool]] = None
     wait_until_gripper_open: Optional[Callable[[Any, Any], bool]] = None
     move_initial: Optional[Callable[..., Any]] = None
+    execute_cartesian_initial_route: Optional[Callable[..., Any]] = None
 
 
 __all__ = [
@@ -72,17 +75,45 @@ def move_initial(arm, args, require_confirm=True, *, hooks):
     confirm_motion_fn = hooks.confirm_motion or confirm_motion
     joints = np.deg2rad(np.asarray(args.initial_joints_deg, dtype=float).reshape(7))
     print("[init] target joints deg =", np.round(np.rad2deg(joints), 3).tolist())
-    hooks.preflight_initial_table_path(arm, joints, args)
-    if require_confirm and not args.yes_initial:
-        if not confirm_motion_fn("move to the initial joint pose"):
-            print("[init] skipped")
-            return None
-    arm.move_j(joints)
-    reached, _, _ = hooks.wait_until_joints_reached(arm, joints, args, "init")
+    cartesian = getattr(args, "unified_cartesian_control", False)
+    confirm_required = require_confirm and not args.yes_initial
+    verify_hold = getattr(arm, "verify_startup_hold", None)
+    if confirm_required and callable(verify_hold):
+        verify_hold()
+    if not cartesian:
+        hooks.preflight_initial_table_path(arm, joints, args)
+    confirmed = not confirm_required or confirm_motion_fn("move to the initial joint pose")
+    hold_checked = callable(verify_hold) and verify_hold(consume=True) is True
+    if not confirmed:
+        print("[init] skipped")
+        return None
+    if hold_checked and not cartesian:
+        hooks.preflight_initial_table_path(arm, joints, args)
+    if cartesian:
+        hooks.execute_cartesian_initial_route(arm, args, joints)
+        return True
+    diagnostic = begin_initial_motion(arm, args, joints)
+    setattr(arm, "_last_wait_failure_reason", None)
+    try:
+        response = arm.move_j(joints)
+        # This means a command was submitted, not that the device accepted it.
+        args._workflow_motion_sent = True
+        if diagnostic is not None:
+            diagnostic["sdk_call_completed"] = True
+            diagnostic["sdk_return"] = repr(response)[:500]
+        print(f"[init][move_j] SDK call returned {response!r}; awaiting measured arrival")
+        reached, current, _ = hooks.wait_until_joints_reached(arm, joints, args, "init")
+    except BaseException as exc:
+        finish_initial_motion(arm, args, error=exc)
+        raise
+    finish_initial_motion(arm, args, reached=bool(reached), joints=current)
     return bool(reached)
 
 def return_initial_with_open_gripper(arm, args, *, hooks):
     hooks = _require_hooks(hooks)
+    if getattr(args, "unified_cartesian_control", False):
+        print("[return][abort] Cartesian return requires a prevalidated recovery route")
+        return False
     wait_open_fn = hooks.wait_until_gripper_open or wait_until_gripper_open
     move_initial_fn = hooks.move_initial
     if move_initial_fn is None:
@@ -116,6 +147,9 @@ def recover_after_empty_grasp(arm, args, *, hooks):
     if args.skip_empty_grasp_return:
         print("[return] empty grasp auto-return disabled; gripper opened, hold current pose")
         return True
+    if getattr(args, "unified_cartesian_control", False):
+        print("[return][abort] Cartesian return requires a prevalidated recovery route")
+        return False
     recovery_joints = getattr(args, "_empty_grasp_recovery_joints", None)
     if recovery_joints is not None:
         recovery_joints = np.asarray(recovery_joints, dtype=float).reshape(7)
@@ -206,6 +240,7 @@ def wait_until_gripper_open(arm, args):
     )
     confirmed_samples = 0
     last_value = None
+    last_mit_open_stamp = -float("inf")
     while time.time() < deadline:
         msg = arm.print_gripper_status()
         valid_sample = False
@@ -215,6 +250,15 @@ def wait_until_gripper_open(arm, args):
             except Exception:
                 last_value = None
             feedback_mode = str(getattr(msg, "mode", "")).strip().lower()
+            mit_candidate = getattr(msg, "v111_mit_open_candidate", None)
+            if feedback_mode == "angle" and target == 0.100 and mit_candidate is not None:
+                width_m, stamp = mit_candidate
+                if stamp <= last_mit_open_stamp:
+                    time.sleep(float(args.move_poll_interval))
+                    continue
+                last_mit_open_stamp = stamp
+                last_value = width_m
+                feedback_mode = "width"
             valid_sample = bool(
                 feedback_mode == "width"
                 and last_value is not None
@@ -247,6 +291,9 @@ def prepare_initial_pose_for_capture(arm, args, *, hooks):
             arm_, args_, hooks=hooks
         )
     if args.skip_initial_move:
+        verify_hold = getattr(arm, "verify_startup_hold", None)
+        if callable(verify_hold):
+            verify_hold(consume=True)
         print("[init] skipped initial move; opening gripper before capture")
         arm.open_gripper(args.gripper_open_width, args.gripper_force, args.gripper_settle)
         if not wait_open_fn(arm, args) and bool(
@@ -258,8 +305,12 @@ def prepare_initial_pose_for_capture(arm, args, *, hooks):
     if reached is None:
         print("[init][warn] initial move was skipped by user; continue without requiring initial pose.")
     elif not reached:
-        reason = "initial joint pose did not reach before timeout"
-        # This timeout is handled as a controlled workflow cancellation.  Do
+        failure = getattr(arm, "_last_wait_failure_reason", None)
+        reason = {
+            "stalled": "initial joint pose was not reached: early stationary-feedback stall",
+            "timeout": "initial joint pose did not reach before timeout",
+        }.get(failure, "initial joint pose was not reached")
+        # This failed initial move is a controlled workflow cancellation. Do
         # not let context-manager shutdown convert it into an electronic
         # emergency stop; motion remains latched and no capture/grasp command
         # is permitted after this point.
@@ -286,8 +337,15 @@ def prepare_initial_pose_for_capture(arm, args, *, hooks):
                         "stop was not requested"
                     )
                     setattr(arm, "_safety_stop_reason", msg)
+                    state = getattr(args, "_experiment_log_state", None)
+                    if isinstance(state, dict):
+                        state["initial_pose_stop"] = {
+                            "reason": reason, "confirmed": True,
+                            "electronic_emergency_stop_requested": False,
+                            "response": response,
+                        }
                     print(f"[motion_stop] {msg}; details={response}")
-                    raise SafetyStopTriggered(msg)
+                    raise ControlledMotionStopTriggered(msg)
                 termination_error = RuntimeError(
                     f"ordinary termination returned unconfirmed response={response}"
                 )

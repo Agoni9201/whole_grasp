@@ -2,6 +2,7 @@
 
 import os
 import xml.etree.ElementTree as ET
+from typing import NamedTuple
 
 import cv2
 import numpy as np
@@ -10,6 +11,7 @@ from scipy.spatial.transform import Rotation as R
 
 from tools.real_nero_point_test import handeye_transform
 from real_nero_grasp.grasp_geometry import _axis_vector
+from real_nero_grasp.gripper_geometry import OPEN_FINGER_CAD_PADDING_M, open_finger_cad
 from real_nero_grasp.pointcloud_fusion import _points_from_cloud, transform_cloud
 from real_nero_grasp.transforms import (
     _as_pose_list,
@@ -23,6 +25,7 @@ from real_nero_grasp.types import (
     PlanNotExecutable,
     UnsafeMotionTarget,
 )
+from .table_workspace import crop_points as crop_table_points
 
 _URDF_CHAIN_CACHE = {}
 
@@ -294,14 +297,28 @@ def initialize_arm_collision_geometry(args):
         "all_collision_triangles_covered=true"
     )
 
+def nero_async_joint_sample(q_start, q_target, alpha):
+    """Model Nero move_j where all 7 axes run at equal angular speed and stop on arrival."""
+    q0 = np.asarray(q_start, dtype=float).reshape(7)
+    q1 = np.asarray(q_target, dtype=float).reshape(7)
+    delta = q1 - q0
+    max_abs = float(np.max(np.abs(delta)))
+    if max_abs <= 1e-12:
+        return q0.copy()
+    travel = float(np.clip(alpha, 0.0, 1.0)) * max_abs
+    return q0 + np.sign(delta) * np.minimum(np.abs(delta), travel)
+
+
 def _joint_path_tcp_z_profile(
     q_start,
     q_target,
     args,
     *,
+    path_model="linear",
     urdf_chain_geometry_hook=None,
+    gripper_vertices_tcp=None,
 ):
-    """Sample absolute joint interpolation and return its modeled TCP heights."""
+    """Sample modeled TCP heights and, when supplied, the gripper's lowest points."""
     urdf_chain_geometry = (
         _urdf_chain_geometry
         if urdf_chain_geometry_hook is None
@@ -319,13 +336,24 @@ def _joint_path_tcp_z_profile(
     )
     tcp_offset = np.asarray(args.tcp_offset, dtype=float).reshape(6)
     z_values = []
+    gripper_z_values = []
+    if gripper_vertices_tcp is not None:
+        flange_tcp = _make_T_from_pose(tcp_offset)
+        gripper_vertices_flange = gripper_vertices_tcp @ flange_tcp[:3, :3].T + flange_tcp[:3, 3]
     for alpha in np.linspace(0.0, 1.0, sample_count):
-        q_sample = q_start + float(alpha) * delta
+        q_sample = (
+            nero_async_joint_sample(q_start, q_target, alpha)
+            if path_model == "nero_async"
+            else q_start + float(alpha) * delta
+        )
         _, T_base_flange = urdf_chain_geometry(q_sample, args)
         tcp_xyz = (T_base_flange @ np.r_[tcp_offset[:3], 1.0])[:3]
         z_values.append(float(tcp_xyz[2]))
+        if gripper_vertices_tcp is not None:
+            heights = gripper_vertices_flange @ T_base_flange[2, :3] + T_base_flange[2, 3]
+            gripper_z_values.append(float(np.min(heights)))
     z_values = np.asarray(z_values, dtype=float)
-    return {
+    result = {
         "samples": int(sample_count),
         "start_z": float(z_values[0]),
         "target_z": float(z_values[-1]),
@@ -334,6 +362,9 @@ def _joint_path_tcp_z_profile(
         "z_values": z_values,
         "max_joint_delta_deg": float(np.rad2deg(np.max(np.abs(delta)))),
     }
+    if gripper_z_values:
+        result["gripper_z_values"] = np.asarray(gripper_z_values, dtype=float)
+    return result
 
 def _camera_collision_capsules(
     T_base_flange,
@@ -431,6 +462,65 @@ def _camera_collision_capsules(
         ),
     ]
 
+class _CollisionBox(NamedTuple):
+    center: np.ndarray
+    axes: np.ndarray
+    half_extents: np.ndarray
+    name: str
+
+
+def _camera_collision_geometry(T_base_flange, args, body_radius, *, handeye_transform_hook=None):
+    """Use the approved Gemini 335 and plate geometry for its wrist profile."""
+    geometry = getattr(args, "camera_collision_geometry", "capsules")
+    if geometry == "capsules":
+        return _camera_collision_capsules(
+            T_base_flange, args, body_radius, handeye_transform_hook=handeye_transform_hook
+        )
+    if geometry != "gemini_335_boxes":
+        raise ValueError(f"Unknown camera collision geometry: {geometry}")
+
+    handeye = handeye_transform if handeye_transform_hook is None else handeye_transform_hook
+    camera = np.asarray(handeye(args.calib_json, args.handeye_convention), dtype=float).reshape(4, 4)
+    tcp = _make_T_from_pose(args.tcp_offset)
+    jaw = tcp[:3, :3] @ _axis_vector(args.tcp_gripper_width_axis)
+    approach = tcp[:3, :3] @ _axis_vector(args.tool_approach_axis)
+    origin, axes = camera[:3, 3], camera[:3, :3]
+    # Body dimensions and RGB origin-to-front-cover offset from the Orbbec drawing.
+    body_half = np.array([0.045, 0.0125, 0.015])
+    center_z = 0.00221 - body_half[2]
+    width_projection = float(jaw @ axes[:, 0])
+    if not np.isfinite(camera).all() or abs(width_projection) < 0.5:
+        raise ValueError("Gemini 335 camera width axis does not match the wrist assembly")
+    center_x = float(jaw @ (tcp[:3, 3] - origin - center_z * axes[:, 2])) / width_projection
+    body_center = origin + axes @ np.array([center_x, 0.0, center_z])
+
+    # The plate meets the rear of the camera on the jaw midplane. Its broad
+    # face is normal to the approach axis and its upright lies in the midplane.
+    rear_center = body_center - body_half[2] * axes[:, 2]
+    plate_top = rear_center - jaw * (jaw @ (rear_center - tcp[:3, 3]))
+    upright = np.cross(jaw, approach)
+    if upright @ plate_top < 0.0:
+        upright = -upright
+    plate_half = np.array([0.0025, 0.015, 0.055])
+    plate_axes = np.column_stack((approach, jaw, upright))
+    plate_center = plate_top - upright * plate_half[2]
+
+    rotation, translation = T_base_flange[:3, :3], T_base_flange[:3, 3]
+    return [
+        _CollisionBox(translation + rotation @ body_center, rotation @ axes, body_half, "camera_body"),
+        _CollisionBox(translation + rotation @ plate_center, rotation @ plate_axes, plate_half, "camera_mount"),
+    ]
+
+
+def _primitive_distances(points, shape, point_segment_distances):
+    if isinstance(shape, _CollisionBox):
+        local = (points - shape.center) @ shape.axes
+        delta = np.abs(local) - shape.half_extents
+        return np.linalg.norm(np.maximum(delta, 0.0), axis=1) + np.minimum(delta.max(axis=1), 0.0)
+    a, b, radius, _name = shape
+    return point_segment_distances(points, a, b) - float(radius)
+
+
 def _active_robot_capsules(
     joint_angles,
     args,
@@ -445,7 +535,7 @@ def _active_robot_capsules(
         else urdf_chain_geometry_hook
     )
     camera_collision_capsules = (
-        _camera_collision_capsules
+        _camera_collision_geometry
         if camera_collision_capsules_hook is None
         else camera_collision_capsules_hook
     )
@@ -467,7 +557,7 @@ def _active_robot_capsules(
     except Exception as exc:
         if bool(getattr(args, "active_path_require_camera_model", True)):
             raise UnsafeMotionTarget(
-                f"active path guard cannot build the camera-mount capsule: "
+                "active path guard cannot build the camera collision geometry: "
                 f"{type(exc).__name__}: {exc}"
             ) from exc
     return capsules
@@ -588,7 +678,7 @@ def _motion_robot_capsules(
         else open_gripper_finger_capsules_hook
     )
     camera_collision_capsules = (
-        _camera_collision_capsules
+        _camera_collision_geometry
         if camera_collision_capsules_hook is None
         else camera_collision_capsules_hook
     )
@@ -632,7 +722,12 @@ def _motion_robot_capsules(
         # is empty.  A filled 55 mm terminal capsule incorrectly turns basket
         # edges in that gap into robot collisions.  Keep the conservative palm
         # above and model only the two actual distal fingers here.
-        capsules.extend(open_gripper_finger_capsules(T_base_tcp, args))
+        capsules.extend(
+            open_gripper_finger_capsules(
+                T_base_tcp,
+                args,
+            )
+        )
     else:
         # A closed gripper is not a solid 55 mm cylinder.  Keep the palm/body
         # conservative, but represent the distal geometry as the two physical
@@ -663,7 +758,7 @@ def _motion_robot_capsules(
     except Exception as exc:
         if bool(getattr(args, "motion_path_require_camera_model", True)):
             raise UnsafeMotionTarget(
-                "motion path guard cannot build the camera-mount capsule: "
+                "motion path guard cannot build the camera collision geometry: "
                 f"{type(exc).__name__}: {exc}"
             ) from exc
     return capsules
@@ -792,6 +887,7 @@ def filter_motion_robot_self_points(
     *,
     motion_self_filter_capsules_hook=None,
     point_segment_distances_hook=None,
+    return_keep_mask=False,
 ):
     motion_self_filter_capsules = (
         _motion_self_filter_capsules
@@ -807,7 +903,7 @@ def filter_motion_robot_self_points(
     if points.shape[0] == 0 or not bool(
         getattr(args, "motion_self_filter", True)
     ):
-        return points.copy()
+        return np.ones(len(points), dtype=bool) if return_keep_mask else points.copy()
     keep = np.ones(points.shape[0], dtype=bool)
     margin = max(
         float(getattr(args, "motion_self_filter_margin", 0.005)), 0.0
@@ -822,11 +918,12 @@ def filter_motion_robot_self_points(
         f"[{label}][self_filter] removed={int(points.shape[0] - filtered.shape[0])}/"
         f"{int(points.shape[0])} robot-visible points"
     )
-    return filtered.astype(np.float32, copy=False)
+    return keep if return_keep_mask else filtered.astype(np.float32, copy=False)
 
 def _bounded_motion_points(points, args):
     points = np.asarray(points, dtype=np.float32).reshape(-1, 3)
     points = points[np.isfinite(points).all(axis=1)]
+    points = crop_table_points(points, args)
     voxel = float(getattr(args, "motion_path_scene_voxel", 0.005))
     if voxel > 0.0 and points.shape[0] > 0:
         keys = np.floor(points / voxel).astype(np.int64)
@@ -1022,14 +1119,28 @@ def prepare_motion_safety_scene(
             f"source_map={source_map_id} generation={generation} "
             f"target_source={target_source} frame=base_link"
         )
-        return MotionSafetyScene(
+        finger_environment = None
+        movable_points = getattr(environment_map, "movable_contact_base", None)
+        if movable_points is not None and len(movable_points):
+            from scipy.spatial import cKDTree
+
+            # These are exact representatives of the full map, so don't
+            # suppress a different surface just because it is nearby.
+            matches = cKDTree(movable_points).query(environment_base, k=1)[0] == 0.0
+            finger_environment = environment_base[~matches]
+            print(f"[motion][scene] map={map_id} movable_open_finger_contact={int(matches.sum())}")
+        training_scene = MotionSafetyScene(
             full_scene_base=full_scene_base,
             environment_base=environment_base,
             target_base=target_base,
             map_id=str(map_id),
             environment_map=environment_map,
             generation=generation,
+            finger_approach_environment_base=finger_environment,
         )
+        from .genx_training_log import emit
+        emit(args, "environment", training_scene)
+        return training_scene
     T_base_camera = np.asarray(T_base_camera, dtype=float).reshape(4, 4)
     target_base = bounded_motion_points(
         points_from_cloud(transform_cloud_impl(target_cloud, T_base_camera)), args
@@ -1173,7 +1284,7 @@ def prepare_motion_safety_scene(
         f"environment_source={environment_source} "
         f"target_exclusion={exclusion * 1000.0:.1f}mm frame=base_link"
     )
-    return MotionSafetyScene(
+    training_scene = MotionSafetyScene(
         full_scene_base=full_scene_base,
         environment_base=environment_base,
         target_base=target_base,
@@ -1185,6 +1296,9 @@ def prepare_motion_safety_scene(
             else int(generated_environment_map.generation)
         ),
     )
+    from .genx_training_log import emit
+    emit(args, "environment", training_scene)
+    return training_scene
 
 def _target_points_in_tcp(
     target_base,
@@ -1722,14 +1836,26 @@ def _motion_configuration_metrics(
                 "source": str(source),
             }
 
-    def consider(points, a, b, radius, primitive, source, required):
+    def consider(points, shape, source, required):
         nonlocal best
+        primitive = shape[3]
         pts = np.asarray(points, dtype=np.float32).reshape(-1, 3)
         if pts.shape[0] == 0:
             return
-        surface_distances = point_segment_distances(pts, a, b) - float(radius)
-        nearest_index = int(np.argmin(surface_distances))
-        clearance = float(surface_distances[nearest_index])
+        finger = finger_cad.get(primitive)
+        finger_samples = None
+        if finger is None:
+            surface_distances = _primitive_distances(pts, shape, point_segment_distances)
+            nearest_index = int(np.argmin(surface_distances))
+            clearance = float(surface_distances[nearest_index])
+        else:
+            sample_count = getattr(args, "graspgenx_finger_clearance_samples", 1)
+            if source == "environment" and sample_count > 1:
+                nearest_index, clearance, finger_samples = finger.neighborhood_clearance(
+                    pts, T_base_tcp, sample_count
+                )
+            else:
+                nearest_index, clearance = finger.nearest(pts, T_base_tcp)
         consider_geometric(clearance, required, primitive, source)
         margin = clearance - float(required)
         if margin < float(best["margin"]):
@@ -1742,10 +1868,22 @@ def _motion_configuration_metrics(
                 "nearest_point_base": np.asarray(
                     pts[nearest_index], dtype=float
                 ).tolist(),
-                "capsule_a_base": np.asarray(a, dtype=float).reshape(3).tolist(),
-                "capsule_b_base": np.asarray(b, dtype=float).reshape(3).tolist(),
-                "capsule_radius": float(radius),
             }
+            if isinstance(shape, _CollisionBox):
+                best.update(box_center_base=shape.center.tolist(), box_axes_base=shape.axes.tolist(),
+                            box_half_extents_m=shape.half_extents.tolist())
+            elif finger is None:
+                a, b, radius, _ = shape
+                best.update(
+                    capsule_a_base=np.asarray(a, dtype=float).reshape(3).tolist(),
+                    capsule_b_base=np.asarray(b, dtype=float).reshape(3).tolist(),
+                    capsule_radius=float(radius),
+                )
+            else:
+                best.update(gripper_geometry="finger_cad", cad_padding_m=OPEN_FINGER_CAD_PADDING_M)
+                if finger_samples is not None:
+                    best.update(closest_point_clearance=finger_samples[0],
+                                finger_neighborhood_clearances=finger_samples)
 
     def consider_constraint(
         margin, primitive, source="initial_support_constraint"
@@ -1760,25 +1898,31 @@ def _motion_configuration_metrics(
                 "source": str(source),
             }
 
-    # The jaws remain physically open while moving from pregrasp to grasp;
-    # closing is commanded only after the target_approach stage has reached its
-    # endpoint.  Model that stage with the two real fingers instead of a filled
-    # terminal capsule, otherwise valid target/neighbor points in the empty jaw
-    # gap are incorrectly reported as gripper collisions.
+    # GenX uses the open-jaw CAD for the final approach. The existing table
+    # plane check and non-finger guards retain their independent geometries.
     trial_clearance = getattr(args, "grasp_contact_check_clearance", None)
     cad_table_check = (
         phase == "target_approach"
         and getattr(args, "grasp_table_reference_z", None) is not None
     )
+    finger_cad = (
+        open_finger_cad(args)
+        if phase == "target_approach" and getattr(args, "grasp_generator", None) == "graspgenx"
+        else {}
+    )
+    finger_path_margin = getattr(args, "graspgenx_finger_path_margin", None)
+    if cad_table_check or finger_cad:
+        T_base_tcp = tcp_transform_from_joints(q, args)
     if cad_table_check:
         from .graspgenx_integration import open_gripper_vertices_tcp, grasp_mesh_table_margin
         vertices = open_gripper_vertices_tcp(args)
-        T_base_tcp = tcp_transform_from_joints(q, args)
         heights = vertices @ T_base_tcp[2, :3] + T_base_tcp[2, 3]
         lowest = int(np.argmin(heights))
         clearance = float(heights[lowest] - float(args.table_z))
         required = grasp_mesh_table_margin(args)
-        if trial_clearance is None and (runtime or runtime_open_finger_start):
+        # Manual collection uses the same CAD/table margin at every stage.
+        if (trial_clearance is None and (runtime or runtime_open_finger_start)
+                and not getattr(args, "graspgenx_manual_collect", False)):
             slack = max(float(getattr(args, "motion_runtime_target_approach_finger_clearance_slack", .002)), 0.)
             required = max(min(required, runtime_clearance) - slack, 0.)
         consider_geometric(clearance, required, "gripper_cad_mesh", "table_plane")
@@ -1802,12 +1946,13 @@ def _motion_configuration_metrics(
             context.closed_gripper_width
         )
     robot_capsules = motion_robot_capsules(q, args, **robot_capsule_kwargs)
-    for a, b, radius, primitive in robot_capsules:
+    for shape in robot_capsules:
+        primitive = shape[3]
         primitive_name = str(primitive)
         closed_finger = primitive_name.startswith("gripper_closed_finger_")
+        approach_finger = phase == "target_approach" and primitive_name.startswith("gripper_finger_")
         ignore_target_approach_finger_environment = (
-            phase == "target_approach"
-            and str(primitive).startswith("gripper_finger_")
+            approach_finger
             and (
                 bool(getattr(args, "direct_pickup_contact_override", False))
                 or not bool(
@@ -1825,6 +1970,8 @@ def _motion_configuration_metrics(
             and bool(getattr(args, "direct_pickup_contact_override", False))
         )
         primitive_environment = robot_environment
+        if approach_finger and scene.finger_approach_environment_base is not None:
+            primitive_environment = scene.finger_approach_environment_base
         if (
             phase == "support_release"
             and context.initial_support_release is not None
@@ -1842,6 +1989,8 @@ def _motion_configuration_metrics(
             or ignore_closed_tool_environment
         ):
             primitive_required_environment = required_environment
+            if primitive in finger_cad and finger_path_margin is not None:
+                primitive_required_environment = float(finger_path_margin)
             if (
                 (runtime or runtime_open_finger_start)
                 and primitive_name.startswith("gripper_finger_")
@@ -1857,7 +2006,7 @@ def _motion_configuration_metrics(
                 else:
                     finger_slack = 0.0
                 primitive_required_environment = max(
-                    min(required_environment, runtime_clearance)
+                    min(primitive_required_environment, runtime_clearance)
                     - max(finger_slack, 0.0),
                     0.0,
                 )
@@ -1889,15 +2038,12 @@ def _motion_configuration_metrics(
                 # every sampled configuration. Do not also reject the same
                 # surface using a padded capsule and noisy depth points.
                 table_surface = np.abs(primitive_environment[:, 2] - float(args.table_z)) <= .005
-                consider(primitive_environment[~table_surface], a, b, radius,
-                         primitive, "environment", primitive_required_environment)
+                consider(primitive_environment[~table_surface], shape, "environment",
+                         primitive_required_environment)
             else:
                 consider(
                     primitive_environment,
-                    a,
-                    b,
-                    radius,
-                    primitive,
+                    shape,
                     "environment",
                     primitive_required_environment,
                 )
@@ -1931,10 +2077,7 @@ def _motion_configuration_metrics(
                 )
             consider(
                 target_extra,
-                a,
-                b,
-                radius,
-                primitive,
+                shape,
                 "selected_target",
                 target_required,
             )
@@ -1953,10 +2096,7 @@ def _motion_configuration_metrics(
         ):
             consider(
                 placed,
-                a,
-                b,
-                radius,
-                primitive,
+                shape,
                 "placed_target",
                 required_target,
             )
@@ -2044,17 +2184,15 @@ def _motion_configuration_metrics(
             payload_robot_clearance = min(
                 payload_robot_clearance, runtime_clearance
             )
-        for a, b, radius, primitive in robot_capsules:
+        for shape in robot_capsules:
+            primitive = shape[3]
             if primitive == "gripper_tool" or str(primitive).startswith(
                 "gripper_closed_finger_"
             ):
                 continue
             consider(
                 payload_base,
-                a,
-                b,
-                radius,
-                primitive,
+                shape,
                 "attached_target_vs_robot",
                 payload_robot_clearance,
             )
@@ -2187,6 +2325,7 @@ def _motion_joint_path_metrics(
     args,
     *,
     allow_runtime_start=False,
+    path_model="linear",
     motion_configuration_metrics_hook=None,
 ):
     motion_configuration_metrics = (
@@ -2229,8 +2368,13 @@ def _motion_joint_path_metrics(
             and str(context.phase) == "target_approach"
             else {}
         )
+        q_sample = (
+            nero_async_joint_sample(q0, q1, alpha)
+            if path_model == "nero_async"
+            else q0 + float(alpha) * delta
+        )
         metrics = motion_configuration_metrics(
-            q0 + float(alpha) * delta,
+            q_sample,
             context,
             args,
             runtime=False,
@@ -2307,6 +2451,7 @@ def validate_motion_joint_path(
     label,
     *,
     allow_runtime_start=False,
+    path_model="linear",
     table_guard_enabled_hook=None,
     table_guard_min_tcp_z_hook=None,
     joint_path_tcp_z_profile_hook=None,
@@ -2345,7 +2490,12 @@ def validate_motion_joint_path(
         )
 
     if table_guard_is_enabled(args) or context.min_tcp_z is not None:
-        z_profile = joint_path_tcp_z_profile(q_start, q_target, args)
+        if path_model == "nero_async" and joint_path_tcp_z_profile_hook is None:
+            z_profile = joint_path_tcp_z_profile(
+                q_start, q_target, args, path_model=path_model
+            )
+        else:
+            z_profile = joint_path_tcp_z_profile(q_start, q_target, args)
         min_z = (
             table_guard_min_z(args)
             if table_guard_is_enabled(args)
@@ -2360,6 +2510,8 @@ def validate_motion_joint_path(
             )
 
     path_options = {"allow_runtime_start": True} if allow_runtime_start else {}
+    if path_model == "nero_async" and motion_joint_path_metrics_hook is None:
+        path_options["path_model"] = path_model
     metrics = motion_joint_path_metrics(q_start, q_target, context, args, **path_options)
     if (
         context.initial_support_release is not None
@@ -2432,6 +2584,7 @@ def _active_robot_path_metrics(
     )
     points = np.asarray(scene_points_base, dtype=np.float32).reshape(-1, 3)
     points = points[np.isfinite(points).all(axis=1)]
+    points = crop_table_points(points, args)
     voxel = float(getattr(args, "active_path_scene_voxel", 0.005))
     if voxel > 0.0 and points.shape[0] > 0:
         keys = np.floor(points / voxel).astype(np.int64)
@@ -2474,13 +2627,13 @@ def _active_robot_path_metrics(
 
     for sample_index, alpha in enumerate(np.linspace(0.0, 1.0, sample_count)):
         q = q0 + float(alpha) * delta
-        for a, b, radius, primitive_name in active_robot_capsules(q, args):
-            clearance = point_segment_distances(points, a, b) - float(radius)
+        for shape in active_robot_capsules(q, args):
+            clearance = _primitive_distances(points, shape, point_segment_distances)
             local_min = float(np.min(clearance))
             if local_min < best_clearance:
                 best_clearance = local_min
                 best_count = int(np.count_nonzero(clearance < safety_clearance))
-                best_primitive = str(primitive_name)
+                best_primitive = str(shape[3])
                 best_sample = int(sample_index)
     return {
         "nearest_clearance": float(best_clearance),

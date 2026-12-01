@@ -122,8 +122,11 @@ def initialize_experiment_log(args, argv=None):
             "execute": bool(getattr(args, "execute", False)),
             "active_view": bool(getattr(args, "active_view", False)),
             "active_side_view_count": getattr(args, "active_side_view_count", None),
+            "trajectory_executor": ("cartesian" if getattr(args, "unified_cartesian_control", False)
+                                    else getattr(args, "trajectory_executor", "move_j")),
             "yolo_weights": getattr(args, "yolo_weights", None),
             "calib_json": getattr(args, "calib_json", None),
+            "camera_collision_geometry": getattr(args, "camera_collision_geometry", "capsules"),
         },
         "_started_monotonic": time.monotonic(),
         "_base_dir": str(base_dir),
@@ -131,6 +134,41 @@ def initialize_experiment_log(args, argv=None):
         "_finalized": False,
     }
     args._experiment_log_state = state
+    if getattr(args, "record_pointcloud_stages", False):
+        diagnostic_dir = run_dir.resolve() / "pointcloud_diagnostics"
+        args._pointcloud_diagnostic_dir = diagnostic_dir
+        state["artifacts"]["pointcloud_diagnostics"] = str(diagnostic_dir)
+        print(f"[cloud][diagnostics] run directory: {diagnostic_dir}")
+    if getattr(args, "graspgenx_table_only", False):
+        args.genx_training_capture = False
+        state["method"].update(
+            graspgenx_table_only=True, genx_training_capture=False,
+            adapter_training_eligible=False,
+            adapter_training_exclusion_reason="raw GenX table-only evaluation",
+            candidate_ranking="original_genx_score",
+            contact_quality_validation="skipped",
+            pose_refinement=False,
+        )
+        print("[genx-eval] table-only: original GenX poses and scores; contact/pose repairs disabled; motion guards active; excluded from Adapter training")
+    if (getattr(args, "grasp_generator", "graspnet") == "graspgenx"
+            and getattr(args, "phase", "grasp") != "servo"
+            and not getattr(args, "graspgenx_table_only", False)):
+        from .genx_training_log import TrainingRun
+        TrainingRun(args, run_dir)
+        state["artifacts"]["training_root"] = str(run_dir)
+        mode = getattr(args, "genx_training_log_mode", "full")
+        state["artifacts"]["legacy_capture_retention"] = (
+            "temporary_until_run_finalization" if mode == "compact" else "preserved")
+        state["method"].update(genx_training_log_mode=mode, genx_training_capture=True)
+        if getattr(args, "graspgenx_manual_collect", False):
+            state["method"].update(graspgenx_manual_collect=True,
+                adapter_training_eligible=True, candidate_ranking="original_genx_score",
+                validation_scope="guarded open-jaw motion and optional stationary closure")
+        if getattr(args, "graspgenx_teach_before_close", False):
+            state["method"]["graspgenx_teach_before_close"] = True
+        if getattr(args, "genx_residual_collect", False):
+            state["method"].update(genx_residual_collect=True, adapter_training_eligible=True,
+                candidate_ranking="original_genx_score", validation_scope="guarded open-jaw approach and return")
     return run_id
 
 
@@ -172,6 +210,8 @@ def record_experiment_views(args, active_result):
 
 
 def record_selected_grasp(args, row, width_shift, plan=None):
+    from .genx_training_log import emit
+    emit(args, "select", row, plan)
     state = _state(args)
     if state is None:
         return
@@ -193,8 +233,14 @@ def record_selected_grasp(args, row, width_shift, plan=None):
     selected["nero_refinement_applied"] = bool(row.get("nero_refinement_applied", False))
     selected["nero_refinement_family"] = row.get("nero_refinement_family")
     selected["nero_refinement_advance_m"] = _finite(row.get("nero_refinement_advance_m"))
+    if "manual_teaching_variant_id" in row:
+        selected["manual_teaching_variant_id"] = row["manual_teaching_variant_id"]
     if row.get("generator") == "graspgenx":
         selected["genx_native_table_safe"] = row.get("genx_native_table_safe")
+        if getattr(args, "graspgenx_table_only", False) or getattr(args, "genx_residual_collect", False):
+            selected["genx_original_pose_preserved"] = row.get("genx_original_pose_preserved")
+            selected["genx_original_pose_translation_error_m"] = _finite(row.get("genx_original_pose_translation_error_m"))
+            selected["contact_quality_status"] = "not_evaluated_table_only"
         selected["genx_repaired_from_table_rejection"] = bool(
             row.get("genx_native_table_safe") is False
             and row.get("nero_refinement_applied", False))
@@ -411,7 +457,7 @@ def finalize_experiment_log(args, result=None, *, terminal_status=None, exceptio
         detail = getattr(result, "detail", None)
         motion_sent = bool(getattr(result, "motion_sent", False) or motion_sent)
     status = "internal_error" if status is None else str(status)
-    non_failure = {"success", "planned_only", "contact_checked"}
+    non_failure = {"success", "planned_only", "contact_checked", "manual_collected"}
     finished = _now_iso()
     record = {
         key: value for key, value in state.items() if not key.startswith("_")
@@ -464,3 +510,10 @@ def finalize_experiment_log(args, result=None, *, terminal_status=None, exceptio
             f"{type(write_exc).__name__}: {write_exc}"
         )
         return None
+    finally:
+        collection = getattr(args, "_genx_training_run", None)
+        if collection is not None and not getattr(args, "graspgenx_table_only", False):
+            try:
+                collection.finish(record["outcome"])
+            except Exception as write_exc:
+                print(f"[genx-training][record-error] finalization: {type(write_exc).__name__}: {write_exc}")

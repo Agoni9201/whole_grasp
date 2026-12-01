@@ -1,0 +1,13 @@
+{
+  "joint_limits_and_endpoint_IK": {
+    "source": "whole-grasp/manipulator_grasp/nero_urdf/agx_arm_urdf/nero/urdf/nero_description.urdf",
+    "reference_file": "reference_assets/nero_description.urdf",
+    "sha256": "c297c4bd2caeff44c673ae69070fc80f950510c0cb33cfa8b81b5bc774e91278"
+  },
+  "canonical_asset_to_hardware_TCP": {
+    "source": "whole-grasp/models/nero_with_gripper.urdf",
+    "reference_file": "reference_assets/nero_with_gripper.urdf",
+    "sha256": "d34ca846224100b4f3ea09157f27b5d2f262356a6c121d62d4efb6fea39da541"
+  },
+  "note": "Both files are needed for their distinct roles. Full referenced meshes and live calibration must come from the actual robot project."
+}

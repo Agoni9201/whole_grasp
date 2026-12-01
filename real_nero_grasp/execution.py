@@ -268,6 +268,27 @@ def execute_prevalidated_stage(
         }
     elif hasattr(args, "_runtime_support_release_state"):
         delattr(args, "_runtime_support_release_state")
+    fine_speed_applied = False
+    base_speed_percent = int(getattr(args, "nero_speed_percent", 10))
+    fine_speed_raw = getattr(args, "nero_fine_speed_percent", None)
+    driver_obj = getattr(arm, "arm", None)
+    speed_setter = getattr(driver_obj, "set_speed_percent", None)
+    if (
+        execute_joint_stage_hook is None
+        and fine_speed_raw is not None
+        and callable(speed_setter)
+        and str(getattr(args, "trajectory_executor", "move_j")).lower() == "move_j"
+        and str(getattr(stage, "phase", ""))
+        in {"target_approach", "support_release", "pickup_lift"}
+    ):
+        fine_speed_int = int(fine_speed_raw)
+        if 1 <= fine_speed_int < base_speed_percent:
+            speed_setter(fine_speed_int)
+            fine_speed_applied = True
+            print(
+                f"[motion][speed] {stage.label} phase={stage.phase} "
+                f"fine_speed={fine_speed_int}% (base={base_speed_percent}%)"
+            )
     try:
         try:
             if execute_joint_stage_hook is not None:
@@ -302,6 +323,11 @@ def execute_prevalidated_stage(
             )
             raise ControlledMotionStopTriggered(msg) from exc
     finally:
+        if fine_speed_applied:
+            try:
+                speed_setter(base_speed_percent)
+            except Exception:
+                pass
         if previous_context is marker:
             if hasattr(args, "_runtime_motion_collision_context"):
                 delattr(args, "_runtime_motion_collision_context")
@@ -402,8 +428,15 @@ def execute_prevalidated_stages(
         previous_grasp_boundary = getattr(
             args, "_grasp_close_action_boundary_active", boundary_marker
         )
+        previous_approach_microstep = getattr(
+            args, "_target_approach_microstep_active", boundary_marker
+        )
         args._grasp_close_action_boundary_active = bool(
             stage_index == len(stages) - 1
+            and str(getattr(stage, "phase", "")) == "target_approach"
+        )
+        args._target_approach_microstep_active = bool(
+            stage_index < len(stages) - 1
             and str(getattr(stage, "phase", "")) == "target_approach"
         )
         try:
@@ -434,6 +467,13 @@ def execute_prevalidated_stages(
                 else:
                     args._grasp_close_action_boundary_active = (
                         previous_grasp_boundary
+                    )
+                if previous_approach_microstep is boundary_marker:
+                    if hasattr(args, "_target_approach_microstep_active"):
+                        delattr(args, "_target_approach_microstep_active")
+                else:
+                    args._target_approach_microstep_active = (
+                        previous_approach_microstep
                     )
         except UnsafeMotionTarget as primary_error:
             if isinstance(primary_error, MotionPreflightRejected):

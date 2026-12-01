@@ -129,15 +129,15 @@ class ExecutionCollisionMonitorTest(unittest.TestCase):
         arm.stop.assert_not_called()
 
     def test_cad_table_margin_shortfall_uses_confirmed_controlled_stop(self):
-        for clearance in [.002, -.001]:
-            with self.subTest(clearance=clearance):
+        for required, clearance in [(.003, .002), (.003, -.001), (0., -.001)]:
+            with self.subTest(required=required, clearance=clearance):
                 arm = mock.Mock()
                 arm.get_joint_angles.return_value = np.zeros(7)
                 context = runner._motion_context(self.context().scene, 'target_approach')
                 args = SimpleNamespace(motion_runtime_collision_guard=True,
                     _runtime_motion_collision_context=context)
-                metrics = dict(margin=clearance-.003, nearest_clearance=clearance,
-                    required_clearance=.003, primitive='gripper_cad_mesh', source='table_plane')
+                metrics = dict(margin=clearance-required, nearest_clearance=clearance,
+                    required_clearance=required, primitive='gripper_cad_mesh', source='table_plane')
                 with mock.patch.object(runner, '_motion_configuration_metrics', return_value=metrics), \
                      mock.patch.object(runner, '_persist_runtime_collision_diagnostic'), \
                      self.assertRaises(runner.ControlledMotionStopTriggered):
@@ -401,6 +401,23 @@ class ExecutionCollisionMonitorTest(unittest.TestCase):
                 arm, args, "pregrasp", joints=np.zeros(7)
             )
 
+        arm.terminate_motion.assert_called_once()
+        arm.stop.assert_not_called()
+
+    def test_genx_finger_negative_clearance_at_zero_threshold_uses_controlled_stop(self):
+        arm = mock.Mock()
+        args = SimpleNamespace(
+            motion_runtime_collision_guard=True,
+            _runtime_motion_collision_context=runner._motion_context(
+                self.context().scene, "target_approach"
+            ),
+        )
+        metrics = dict(margin=-.001, nearest_clearance=-.001, required_clearance=0.,
+                       primitive="gripper_finger_+1", source="environment", gripper_geometry="finger_cad")
+        with mock.patch.object(runner, "_motion_configuration_metrics", return_value=metrics), \
+             mock.patch.object(runner, "_persist_runtime_collision_diagnostic"), \
+             self.assertRaises(runner.ControlledMotionStopTriggered):
+            runner.check_runtime_collision_current(arm, args, "approach", joints=np.zeros(7))
         arm.terminate_motion.assert_called_once()
         arm.stop.assert_not_called()
 

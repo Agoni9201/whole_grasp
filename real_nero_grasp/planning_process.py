@@ -149,11 +149,12 @@ def _dispatch(operation, data, solvers):
                 "colors": np.asarray(cloud.colors).copy()}
     if operation == "physical_table_reference":
         from .table_reference import build_table_reference
+        from .types import UnsafeMotionTarget
         try:
             report = build_table_reference(
                 SimpleNamespace(**data["config"], _planning_worker=True),
                 data["capture_dir"], data["T_base_camera"], data["output_dir"])
-        except (ValueError, OSError, KeyError) as exc:
+        except (ValueError, OSError, KeyError, UnsafeMotionTarget) as exc:
             # An unobserved/ambiguous table is a normal perception rejection,
             # not an IPC/control fault. Never continue with a guessed plane.
             return {"ok": False, "reason": f"physical table reference rejected: {exc}"}
@@ -193,6 +194,10 @@ def _dispatch(operation, data, solvers):
         # IPC carries only the canonical map's arrays/metadata, not an Open3D
         # object, SDK driver, callback, or control session.
         return _plain({field.name: getattr(result, field.name) for field in fields(result)})
+    if operation == "active_noise":
+        from .pointcloud_fusion import filter_active_motion_noise
+        args = SimpleNamespace(**data["config"], _planning_worker=True)
+        return filter_active_motion_noise(data["points"], data["target"], args, data["label"])
     if operation == "nbv":
         import open3d as o3d
         from . import active_view
@@ -393,6 +398,8 @@ def planning_health_check(args, label="numerical planning"):
     session = getattr(args, "_mit_session", None)
     if session is not None and session.owns_control:
         session._raise_if_terminal_fault(label)
+        if getattr(args, "unified_cartesian_control", False):
+            session._raise_if_route_stopped(label)
         if getattr(session._arm, "_safety_stop_latched", False):
             from .types import ControlledMotionStopTriggered
             raise ControlledMotionStopTriggered("planning aborted after a latched MIT stop")
@@ -511,6 +518,16 @@ def isolated_environment_map(view_names, clouds, args, *, target_base=None,
         "map_id": map_id, "generation": generation, "target_center": target_center_base,
     }, args)
     result = DynamicEnvironmentMap(**result)  # restore validated read-only arrays
+    planning_health_check(args)
+    return result
+
+
+def isolated_active_noise(points, target, args, label):
+    planning_health_check(args)
+    result = checked_request("active_noise", {
+        "points": points, "target": target, "label": str(label),
+        "config": config_snapshot(args),
+    }, args)
     planning_health_check(args)
     return result
 

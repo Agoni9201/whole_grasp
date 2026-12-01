@@ -40,7 +40,7 @@ def require_wrist_superspeed(devices, serial):
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--wrist-serial', default='CP0T963000S4')
+    p.add_argument('--wrist-serial', default='CP0F4630000K')
     args = p.parse_args(argv)
     print('[preflight][usb] sysfs only; no camera streams, CAN or arm/gripper commands')
     try:

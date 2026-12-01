@@ -1,0 +1,28 @@
+{
+  "deployment_allowed": false,
+  "validated_optimum_available": false,
+  "first_single_factor_probe": {
+    "kp": [
+      20,
+      30,
+      30,
+      15,
+      10,
+      5,
+      5
+    ],
+    "kd": [
+      2,
+      2,
+      2,
+      1,
+      0.5,
+      0.3,
+      0.3
+    ],
+    "basis": "Design choice: one-third lower J1 stiffness, unchanged damping; not an empirically optimized or certified safe gain.",
+    "prerequisites": "Protected fixed-target validation, verified drive units/sign/output limits, continuous hold supervision and verified stop handling."
+  },
+  "trajectory_proposal": "Seventh-order C3 scalar retiming on the same polyline, keep 8deg/s and 8deg/s2 bounds.",
+  "dynamic_feedforward_proposal": "Compute inverse-dynamics addition M*desired_acceleration + velocity terms, add to existing gravity once; offline only until model/drive validation."
+}

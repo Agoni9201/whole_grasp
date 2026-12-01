@@ -8,6 +8,7 @@ from .gravity_comp import NeroGravityCompensator
 from .mit_loop import NeroMITLoop, NERO_JOINT_LIMITS, JOINT_LIMIT_BUFFER
 from .data_types import JointCommands, JointState
 from .feedback_health import FeedbackHealthMonitor
+from .device_feedback import verify_nero_firmware
 from .normal_shutdown import MITControlledStop, defer_sigint, handoff_to_position_hold, report_shutdown
 
 logger = logging.getLogger(__name__)
@@ -61,7 +62,7 @@ class NeroForceController:
     interface : str, optional
         CAN interface type. Default "socketcan".
     firmware : str, optional
-        Nero firmware driver variant. Use "v111" for firmware >= 1.11.
+        Nero SDK profile matching the queried device firmware (1.11: "v111").
     mit_joint_count : int, optional
         Number of joints to send MIT commands to. Defaults to SDK introspection.
 
@@ -199,6 +200,7 @@ class NeroForceController:
             self._robot.connect()
             self._robot_connected = True
             logger.info(f"Connected to Nero on {self._channel}")
+            verify_nero_firmware(self._robot, self._firmware)
             sample = self._wait_startup_feedback()
             self._validate_startup_posture(sample["q"])
 

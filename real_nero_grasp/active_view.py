@@ -17,6 +17,10 @@ import numpy as np
 from scipy.spatial import cKDTree
 from scipy.spatial.transform import Rotation as R
 
+from .active_motion import (
+    _independent_joint_progress_residual_deg,
+    _subdivide_active_direct_stage,
+)
 from .pointcloud_fusion import (
     _make_cloud_from_points_colors,
     _points_from_cloud,
@@ -27,7 +31,9 @@ from .pointcloud_fusion import (
 )
 from .motion_planning import _required_joint_limit_margin_deg
 from .planning_process import PlanningProcessError, planning_health_check
-from .multiview_archive import save_unfused_view, update_unfused_view
+from .multiview_archive import record_fusion_stages, save_unfused_view, update_unfused_view
+from .table_workspace import crop_capture as crop_table_capture, crop_cloud as crop_table_cloud, enabled as table_workspace_enabled
+from .target_appearance import remember_target
 from .transforms import _as_pose_list, _make_T_from_pose
 from .types import (
     ActiveViewResult,
@@ -379,16 +385,74 @@ def _fuse_active_target_clouds(
     )
 
 
-def _execute_active_route(arm, plan, args, label, execute_prevalidated_stages):
-    """Execute a frozen NBV route.
+def _execute_active_route(
+    arm, plan, args, label, execute_prevalidated_stages, *, returning=False
+):
+    """Apply the same move_j edge policy to all active observation moves."""
+    stages = plan.before_close
+    if getattr(args, "trajectory_executor", "move_j") == "move_j":
+        fixed_return_step = (
+            getattr(args, "active_return_execution_waypoint_deg", None)
+            if returning else None
+        )
+        residual_limit = float(getattr(args, "motion_runtime_joint_path_residual_deg", 8.0))
+        previous_joints = plan.start_joints
+        expanded = []
+        single_edge_async = bool(getattr(args, "move_j_single_edge_async", False))
+        for stage in stages:
+            if (
+                single_edge_async
+                and getattr(plan, "safety_scene", None) is not None
+                and str(getattr(stage, "phase", "")) in {"free_open", "carrying", "released_free"}
+            ):
+                from .collision import validate_motion_joint_path
+                from .execution import _collision_context_for_planned_stage
 
-    The ``move_j``/``mit`` branch now lives inside ``execute_prevalidated_stages``
-    (the single joint-route choke point), so NBV and grasp routes share the same
-    executor selection and the same persistent MIT session.
-    """
-    return execute_prevalidated_stages(
-        arm, plan.before_close, plan.start_joints, plan, args
-    )
+                try:
+                    async_ctx = _collision_context_for_planned_stage(plan, stage)
+                    validate_motion_joint_path(
+                        previous_joints,
+                        stage.joints,
+                        async_ctx,
+                        args,
+                        f"{stage.label}_async_check",
+                        path_model="nero_async",
+                    )
+                    expanded.append(stage)
+                    previous_joints = stage.joints
+                    continue
+                except UnsafeMotionTarget as exc:
+                    print(
+                        f"[active][execution] {stage.label} single-edge async path "
+                        f"rejected ({exc}); fallback to subdivided waypoints"
+                    )
+            if fixed_return_step is not None:
+                count = None
+            elif residual_limit > 0.0:
+                bound = _independent_joint_progress_residual_deg(
+                    previous_joints, stage.joints
+                )
+                count = int(np.ceil(bound / residual_limit))
+            else:
+                count = 1
+            pieces = _subdivide_active_direct_stage(
+                previous_joints, stage, args, waypoint_count=count
+            )
+            # Subedges inherit the checked parent margin for continuous
+            # handoff eligibility. Each command still gets live preflight.
+            expanded.extend(
+                replace(piece, path_clearance_margin=stage.path_clearance_margin)
+                for piece in pieces[:-1]
+            )
+            expanded.append(pieces[-1])
+            previous_joints = stage.joints
+        if len(expanded) > len(stages):
+            print(
+                f"[active][execution] {label} subdivided {len(stages)} "
+                f"checked edge(s) into {len(expanded)} move_j stages"
+            )
+            stages = tuple(expanded)
+    return execute_prevalidated_stages(arm, stages, plan.start_joints, plan, args)
 
 
 __all__ = [
@@ -1164,6 +1228,7 @@ def _build_active_view_candidates(
     obstacle_cloud=None,
     *,
     hooks,
+    nbv_rgbd=None,
 ):
     transform_cloud = _require_hook(hooks, "transform_cloud")
     _points_from_cloud = _require_hook(hooks, "points_from_cloud")
@@ -1288,6 +1353,16 @@ def _build_active_view_candidates(
         cam0,
         args,
     )
+    local_windows = str(orbit_geometry or "").lower() == "spherical_from_top" and bool(
+        getattr(args, "active_nbv_local_windows", False)
+    )
+    local_gain = None
+    if local_windows and nbv_rgbd is not None:
+        from .active_view_windows import LocalWindowGain
+        local_gain = LocalWindowGain(
+            target_pts, target_normals, scene_pts, obstacle_source_pts,
+            [(T_base_camera0, nbv_rgbd)], args,
+        )
     if bool(args.active_obstacle_aware):
         current_los = _line_segment_obstacle_metrics(
             cam0,
@@ -1513,6 +1588,10 @@ def _build_active_view_candidates(
         )
         if reject:
             score -= 10.0
+        window_score = (
+            local_gain.score(T_base_camera, target_center)
+            if local_gain is not None and not reject else (0.0, 0.0, 0.0)
+        )
         target_lateral_axis = target_shape_profile.get("lateral_axis_base", None)
         if target_lateral_axis is None:
             lateral_side_coordinate = 0.0
@@ -1533,6 +1612,8 @@ def _build_active_view_candidates(
             "angle_deg": float(angle_deg),
             "score": float(score),
             "nbv_score": float(information["score"]),
+            "local_window_gain": window_score[0],
+            "local_window_overlap": window_score[2],
             "nbv_detail": {
                 key: value
                 for key, value in information.items()
@@ -1635,6 +1716,7 @@ def _build_active_view_candidates(
             "side-view motion will be limited. Use 35-45deg for more obvious side observations."
         )
     candidate_specs = []
+    reachability_deferred = []
     if use_spherical_from_top:
         lateral_axis = np.asarray(orbit_lateral_axis if orbit_lateral_axis is not None else [1.0, 0.0, 0.0], dtype=float).reshape(3)
         lateral_axis[2] = 0.0
@@ -1699,6 +1781,10 @@ def _build_active_view_candidates(
             })
 
     if use_spherical_from_top and candidate_specs:
+        observation_first = local_windows or (
+            bool(getattr(args, "active_nbv_observation_first", False))
+            and args.active_nbv_mode == "scene_aware"
+        )
         for spec in candidate_specs:
             spec["cam_pos"] = _active_spherical_camera_position(
                 target_center,
@@ -1804,39 +1890,86 @@ def _build_active_view_candidates(
                 )
             spec["preliminary_score"] = float(preliminary["score"])
             spec["preliminary_reject"] = preliminary_reject
+            spec["preliminary_open_sightline"] = not preliminary_reject and line_of_sight.get("count", 0) == 0
             spec["anchor_disparity_deg"] = float(anchor_disparity_deg)
+            if local_gain is not None and local_gain.windows and not preliminary_reject:
+                camera = np.eye(4)
+                camera[:3, 3] = cam_pos
+                z_axis = (target_center - cam_pos) / np.linalg.norm(target_center - cam_pos)
+                x_axis = T_base_camera0[:3, 0] - z_axis * (T_base_camera0[:3, 0] @ z_axis)
+                if np.linalg.norm(x_axis) < 1e-8:
+                    x_axis = np.cross(T_base_camera0[:3, 1], z_axis)
+                x_axis /= np.linalg.norm(x_axis)
+                camera[:3, :3] = np.column_stack((x_axis, np.cross(z_axis, x_axis), z_axis))
+                gain, _, overlap = local_gain.score(camera, target_center)
+                spec["preliminary_window_gain"] = gain
+                spec["preliminary_window_overlap"] = overlap
 
-        # Rank all 16 x tilt positions cheaply, while front-loading several
-        # candidates from every tilt layer so 45 degrees cannot crowd out all
-        # safer, shallower alternatives before IK.
-        score_order = sorted(
-            candidate_specs,
-            key=lambda item: float(item.get("preliminary_score", -float("inf"))),
-            reverse=True,
-        )
-        per_tilt = max(
-            int(getattr(args, "active_nbv_shortlist_per_tilt", 3)),
-            1,
-        )
-        ordered_specs = []
-        for tilt in _parse_active_orbit_tilts(args):
-            layer = [
-                item
-                for item in score_order
-                if abs(float(item["deg"]) - float(tilt)) <= 1e-6
-            ]
-            ordered_specs.extend(layer[:per_tilt])
-        seen = {id(item) for item in ordered_specs}
-        ordered_specs.extend(item for item in score_order if id(item) not in seen)
-        candidate_specs = ordered_specs
+        grid_size = len(candidate_specs)
+        has_window_gain = any(spec.get("preliminary_window_gain", 0.0) > 0 for spec in candidate_specs)
+        if has_window_gain:
+            candidate_specs = sorted(
+                (spec for spec in candidate_specs if not spec["preliminary_reject"]),
+                key=lambda spec: (spec["preliminary_window_gain"], spec["preliminary_window_overlap"]),
+                reverse=True,
+            )
+        elif observation_first:
+            # Positions ruled out before IK do not spend the roll/seed budget.
+            candidate_specs = sorted(
+                (item for item in candidate_specs if not item["preliminary_reject"]),
+                key=lambda item: item["preliminary_score"], reverse=True,
+            )
+        else:
+            # Spread the legacy shortlist across tilt layers.
+            score_order = sorted(
+                candidate_specs,
+                key=lambda item: (
+                    bool(getattr(args, "occlusion_guided_grasp", False) and item["preliminary_open_sightline"]),
+                    float(item["preliminary_score"]),
+                ),
+                reverse=True,
+            )
+            per_tilt = max(int(getattr(args, "active_nbv_shortlist_per_tilt", 3)), 1)
+            ordered_specs = []
+            for tilt in _parse_active_orbit_tilts(args):
+                layer = [item for item in score_order if abs(float(item["deg"]) - float(tilt)) <= 1e-6]
+                ordered_specs.extend(layer[:per_tilt])
+            seen = {id(item) for item in ordered_specs}
+            ordered_specs.extend(item for item in score_order if id(item) not in seen)
+            candidate_specs = ordered_specs
+        reachability_map = getattr(args, "active_nbv_reachability_map", None)
+        if reachability_map and current_joints is not None and args.active_nbv_mode == "scene_aware":
+            from .nbv_reachability import angle_key, deferred_angles
+
+            try:
+                avoided, support = deferred_angles(
+                    reachability_map, args, target_center, current_joints, radius, T_flange_camera,
+                )
+            except (OSError, ValueError, KeyError, TypeError) as exc:
+                print(f"[ActiveNBV][reachability] profile unavailable; regular search: {exc}")
+            else:
+                regular = []
+                for spec in candidate_specs:
+                    if not spec["preliminary_reject"] and angle_key(spec["view_angle_rad"], spec["deg"]) in avoided:
+                        reachability_deferred.append(spec)
+                    else:
+                        regular.append(spec)
+                if reachability_deferred:
+                    candidate_specs = [spec for spec in regular if not spec["preliminary_reject"]]
+                print(
+                    f"[ActiveNBV][reachability] nearby_samples={support} "
+                    f"deferred={len(reachability_deferred)} target_base={target_center.round(4).tolist()} "
+                    f"angles={[angle_key(spec['view_angle_rad'], spec['deg']) for spec in reachability_deferred]}"
+                )
         print(
             "[ActiveNBV][grid] "
             f"fixed_radius={radius:.3f}m azimuth_step="
             f"{float(getattr(args, 'active_nbv_azimuth_step_deg', 22.5)):.1f}deg "
             f"tilts={_parse_active_orbit_tilts(args)} "
-            f"positions={len(candidate_specs)} "
+            f"positions={grid_size} "
             f"path_guard={'on' if path_guard else 'off'}; "
-            "ranking=observation_gain_only "
+            f"ranking={'local_windows' if has_window_gain else 'observation_gain_only' if observation_first else 'tilt_stratified'} "
+            f"positions_in_search={len(candidate_specs)} "
             f"motion_weight="
             f"{float(getattr(args, 'active_nbv_motion_weight', 0.0)):.3f}; "
             "information score never overrides hard candidate checks"
@@ -1890,12 +2023,26 @@ def _build_active_view_candidates(
                 candidate_specs[:initial_plan_budget]
             )
         )
+        planning_specs.extend(
+            (index, spec, False)
+            for index, spec in enumerate(reachability_deferred, start=len(candidate_specs))
+        )
     else:
         planning_specs = [
             (spec_index, spec, False)
             for spec_index, spec in enumerate(candidate_specs)
         ]
     for spec_index, spec, fast_phase in planning_specs:
+        if spec_index >= len(candidate_specs):
+            if int(args.active_side_view_count) < 2 and valid_viewpoint_indices:
+                break
+            all_specs = candidate_specs + reachability_deferred
+            angles = [float(all_specs[index]["view_angle_rad"]) for index in valid_viewpoint_indices]
+            min_separation = float(args.active_min_side_disparity_deg)
+            if any(abs(np.rad2deg((a - b + np.pi) % (2 * np.pi) - np.pi)) >= min_separation
+                   for i, a in enumerate(angles) for b in angles[i + 1:]):
+                break
+            print(f"[ActiveNBV][reachability] retry {spec['name']} to complete the side-view pool")
         if use_spherical_from_top and not fast_phase:
             if spec_index in valid_viewpoint_indices:
                 continue
@@ -2145,7 +2292,13 @@ def _build_active_view_candidates(
             f"{desired_valid_viewpoints} checked_position_budget="
             f"{initial_plan_budget} fast_budget={fast_plan_budget}"
         )
-    candidates.sort(key=lambda item: float(item.get("score", -float("inf"))), reverse=True)
+    if any(cand.get("local_window_gain", 0.0) > 0 for cand in candidates):
+        candidates.sort(key=lambda cand: (
+            cand["reason"] == "ok", cand.get("local_window_gain", 0.0),
+            cand.get("local_window_overlap", 0.0), cand.get("score", -float("inf")),
+        ), reverse=True)
+    else:
+        candidates.sort(key=lambda item: float(item.get("score", -float("inf"))), reverse=True)
     return candidates
 
 
@@ -2174,6 +2327,7 @@ def _format_active_view_candidate(cand, prefix=""):
         f"Qimg={float(nbv.get('image_quality', 0.0)):.3f} "
         f"R={float(nbv.get('redundancy', 0.0)):.3f} "
         f"Mdiag={float(nbv.get('motion_cost', 0.0)):.3f} "
+        f"local={float(cand.get('local_window_gain', 0.0)):.3f} "
         f"dircol={float(cand.get('direction_collision', 0.0)):.3f} "
         f"los={float(cand.get('los_occ', 0.0)):.3f}/{int(cand.get('los_count', 0))} "
         f"traj={float(cand.get('traj_occ', 0.0)):.3f}/{int(cand.get('traj_count', 0))} "
@@ -2287,7 +2441,7 @@ def _active_target_shape_profile(
     return result
 
 
-def _active_side_selection_order(valid, args, *, hooks):
+def _active_side_selection_order(valid, args, *, hooks, measured_proxy=None):
     _score_active_candidate_information = _require_hook(
         hooks, "score_active_candidate_information"
     )
@@ -2297,12 +2451,19 @@ def _active_side_selection_order(valid, args, *, hooks):
     valid = list(valid)
     if len(valid) <= 1 or int(args.active_side_view_count) <= 1:
         return valid
+    observation_first = (
+        bool(getattr(args, "active_nbv_observation_first", False)
+             or getattr(args, "active_nbv_local_windows", False))
+        and getattr(args, "active_nbv_mode", None) == "scene_aware"
+    )
 
     round_confidence = float(
         np.clip(valid[0].get("target_round_confidence", 0.0), 0.0, 1.0)
     )
     if (
-        bool(getattr(args, "active_round_view_policy", True))
+        measured_proxy is None
+        and not observation_first
+        and bool(getattr(args, "active_round_view_policy", True))
         and round_confidence > 0.0
         and len(valid) >= 2
     ):
@@ -2402,12 +2563,12 @@ def _active_side_selection_order(valid, args, *, hooks):
         sep = _smallest_angle_diff_deg(ang, first_angle)
         opposite_bonus = min(sep / max(min_sep, 1e-6), 1.0)
         conditional_score = float(cand.get("score", -float("inf")))
-        proxy = cand.get("_information_proxy")
-        first_visibility = first.get("visibility_vector")
+        proxy = measured_proxy if measured_proxy is not None else cand.get("_information_proxy")
+        first_visibility = None if measured_proxy is not None else first.get("visibility_vector")
         T_base_camera = cand.get("T_base_camera")
         if (
             isinstance(proxy, dict)
-            and first_visibility is not None
+            and (measured_proxy is not None or first_visibility is not None)
             and T_base_camera is not None
         ):
             conditional = _score_active_candidate_information(
@@ -2431,6 +2592,8 @@ def _active_side_selection_order(valid, args, *, hooks):
                 for key, value in conditional.items()
                 if not key.endswith("_vector")
             }
+        if observation_first:
+            return conditional_score
         angular_weight = (
             float(
                 np.clip(
@@ -2487,16 +2650,20 @@ def _active_side_selection_order(valid, args, *, hooks):
     ordered = [first] + remaining
     if remaining:
         sep = _smallest_angle_diff_deg(_active_view_candidate_angle(remaining[0]), first_angle)
-        bilateral_text = (
-            f"elongation={float(first.get('target_shape_elongation', 1.0)):.2f} "
-            f"bilateral_confidence={shape_confidence:.2f} "
-            f"opposite={bool(remaining[0].get('bilateral_opposite', False))}"
-        )
-        print(
+        summary = (
             f"[active] second-view ranking recomputed conditional surface/contact/sweep "
-            f"gain after the first selected view; {bilateral_text}; "
-            f"first-second separation={sep:.1f}deg preferred={min_sep:.1f}deg"
+            f"gain; first-second separation={sep:.1f}deg"
         )
+        if measured_proxy is not None:
+            summary += " source=center_plus_registered_side1"
+        if not observation_first:
+            summary += (
+                f" preferred={min_sep:.1f}deg "
+                f"elongation={float(first.get('target_shape_elongation', 1.0)):.2f} "
+                f"bilateral_confidence={shape_confidence:.2f} "
+                f"opposite={bool(remaining[0].get('bilateral_opposite', False))}"
+            )
+        print(summary)
     return ordered
 
 
@@ -2555,22 +2722,21 @@ def _reverse_active_observation_plan(
             target_flange = np.asarray(
                 target_stage.flange_pose, dtype=float
             ).reshape(6)
-        reverse_stages.append(
-            PlannedJointStage(
-                label=f"{label}_reverse_edge{reverse_index}",
-                tcp_pose=target_tcp.copy(),
-                flange_pose=target_flange.copy(),
-                joints=target_joints.copy(),
-                phase=str(edge_constraints.phase),
-                min_tcp_z=edge_constraints.min_tcp_z,
-                runtime_min_tcp_z_slack=float(
-                    edge_constraints.runtime_min_tcp_z_slack
-                ),
-                require_support_release_latch_at_endpoint=bool(
-                    edge_constraints.require_support_release_latch_at_endpoint
-                ),
-            )
-        )
+        reverse_stages.append(PlannedJointStage(
+            label=f"{label}_reverse_edge{reverse_index}",
+            tcp_pose=target_tcp.copy(),
+            flange_pose=target_flange.copy(),
+            joints=target_joints.copy(),
+            phase=str(edge_constraints.phase),
+            min_tcp_z=edge_constraints.min_tcp_z,
+            runtime_min_tcp_z_slack=float(
+                edge_constraints.runtime_min_tcp_z_slack
+            ),
+            require_support_release_latch_at_endpoint=bool(
+                edge_constraints.require_support_release_latch_at_endpoint
+            ),
+            path_clearance_margin=edge_constraints.path_clearance_margin,
+        ))
     return GraspMotionPlan(
         start_joints=reverse_start.copy(),
         before_close=tuple(reverse_stages),
@@ -2705,7 +2871,111 @@ def _update_grasp_feedback(arm, args, center_target, center_scene, center_pose,
     session.write_summary(root)
 
 
+def _rank_from_registered_first_side(
+    args, first, remaining, center_target, center_scene, center_pose,
+    center_obstacles, center_rgbd, side, side_rgbd, reference_pose, directory, hooks,
+):
+    """Fuse the measured pair once after the camera returns to center."""
+    from .active_view_scoring import _build_active_information_proxy, _estimate_normals_toward_camera
+
+    name, side_target, _, side_obstacles, side_pose, side_scene = side
+    transform = _require_hook(hooks, "transform_cloud")
+    points = _require_hook(hooks, "points_from_cloud")
+    targets = [copy.deepcopy(center_target), transform(side_target, side_pose)]
+    scenes = [copy.deepcopy(center_scene), copy.deepcopy(side_scene)]
+    names = ["center", name]
+    local_windows = (
+        getattr(args, "active_nbv_local_windows", False)
+        and center_rgbd is not None and side_rgbd is not None
+    )
+    background_transforms = {}
+    os.makedirs(directory, exist_ok=True)
+    targets, scenes, registered = _require_hook(hooks, "register_active_fusion_views")(
+        names, targets, scenes, reference_pose, directory, args,
+        **({"background_transforms": background_transforms} if local_windows else {}),
+    )
+    diagnosed = _require_hook(hooks, "diagnose_active_fusion")(
+        names, targets, reference_pose, directory, args,
+    )
+    reference_ok = bool(registered[0] and diagnosed[0])
+    side_ok = bool(registered[1] and diagnosed[1])
+    if not reference_ok or (getattr(args, "active_fusion_reject_bad_views", True) and not side_ok):
+        return None, bool(registered[1]), bool(diagnosed[1])
+
+    _, target_fused = _fuse_active_target_clouds(
+        targets, args, np.eye(4),
+        camera_origins_base=[center_pose[:3, 3], side_pose[:3, 3]],
+        merge_clouds_impl=_require_hook(hooks, "merge_clouds"),
+        transform_cloud_impl=transform, hooks=hooks,
+    )
+    target = points(target_fused)
+    if len(target) == 0:
+        return None, True, False
+    center = first.get("target_center_base", np.median(target, axis=0))
+    normals = _estimate_normals_toward_camera(target, center_pose[:3, 3])
+
+    if local_windows:
+        from .active_view_windows import LocalWindowGain
+
+        # Only the static scene correction applies to obstacle points and depth rays.
+        # Target-only translation/ICP is already represented in the fused target.
+        corrected_pose = background_transforms.get(name, np.eye(4)) @ side_pose
+        gain_model = LocalWindowGain(
+            target, normals, np.vstack([points(scene) for scene in scenes]),
+            np.vstack([points(center_obstacles), points(transform(side_obstacles, corrected_pose))]),
+            [(center_pose, center_rgbd), (corrected_pose, side_rgbd)], args,
+        )
+        for candidate in remaining:
+            _, gain, overlap = gain_model.score(candidate["T_base_camera"], center)
+            candidate["local_window_gain"] = gain
+            candidate["local_window_overlap"] = overlap
+        if any(candidate["local_window_gain"] > 0 for candidate in remaining):
+            print(f"[active][NBV] rank second side from {len(gain_model.windows)} local windows "
+                  f"and {len(target)} fused measured points")
+            return sorted(remaining, key=lambda cand: (
+                cand["local_window_gain"], cand["local_window_overlap"],
+            ), reverse=True), True, True
+
+    proxy = _build_active_information_proxy(
+        target, normals, center, center_pose[:3, 3], args, measured_only=True,
+    )
+    original_proxy = first.get("_information_proxy", {})
+    for field in ("current_los_penalty", "current_direction_collision"):
+        proxy[field] = original_proxy.get(field, 0.0)
+    order = _require_hook(hooks, "active_side_selection_order")(
+        [first, *remaining], args, measured_proxy=proxy,
+    )[1:]
+    if getattr(args, "occlusion_guided_grasp", False) and not (
+        getattr(args, "active_nbv_observation_first", False) or getattr(args, "active_nbv_local_windows", False)
+    ):
+        order.sort(key=lambda cand: cand["los_count"] > 0)
+    return order, True, True
+
+
 def run_optional_active_view(
+    arm, args, target_cloud, scene_cloud, T_base_camera0, first_inst, out_dir,
+    *, hooks, center_grasp=None,
+):
+    observer = _observe_active_view(
+        arm, args, target_cloud, scene_cloud, T_base_camera0, first_inst,
+        out_dir, hooks=hooks, try_center_grasp=center_grasp is not None,
+    )
+    try:
+        try:
+            center_result = next(observer)
+        except StopIteration as done:
+            return done.value
+        continue_to_sides = center_grasp(center_result)
+        try:
+            observer.send(continue_to_sides)
+        except StopIteration as done:
+            return done.value
+        raise RuntimeError("active observation yielded more than one centered grasp attempt")
+    finally:
+        observer.close()
+
+
+def _observe_active_view(
     arm,
     args,
     target_cloud,
@@ -2715,6 +2985,7 @@ def run_optional_active_view(
     out_dir,
     *,
     hooks,
+    try_center_grasp,
 ):
     _single_view_active_result_impl = _require_hook(
         hooks, "single_view_active_result"
@@ -2794,6 +3065,8 @@ def run_optional_active_view(
     _points_from_cloud = _require_hook(hooks, "points_from_cloud")
     transform_cloud = _require_hook(hooks, "transform_cloud")
     initial_obstacle_cloud = getattr(args, "_last_obstacle_cloud", None)
+    # A previous grasp/clear round is not evidence about the current scene.
+    args.active_motion_noise_views = {}
     try:
         initial_capture_joints = np.asarray(
             arm.get_joint_angles(), dtype=float
@@ -2925,6 +3198,16 @@ def run_optional_active_view(
         instance=first_inst, args=args,
         pose_timing="initial_transform_supplied_by_workflow; joints_sampled_before_active_motion")
     archive_records = {}
+    # Archive the complete capture first. All consumers of the working copies
+    # then share one measured footprint, including observation motion safety.
+    if table_workspace_enabled(args):
+        args.table_workspace_state = None
+        args.table_workspace_registered = False
+    target_cloud, scene_cloud, initial_obstacle_cloud = crop_table_capture(
+        target_cloud, scene_cloud, initial_obstacle_cloud,
+        T_base_camera0, args, "initial")
+    if table_workspace_enabled(args):
+        args._last_obstacle_cloud = initial_obstacle_cloud
     if (
         bool(getattr(args, "execute", False))
         and (
@@ -2967,6 +3250,330 @@ def run_optional_active_view(
     ):
         return _single_view_active_result(target_cloud, scene_cloud, T_base_camera0, "multiview_gate_not_triggered")
     if args.active_center_first:
+        appearance_capture_options = {}
+        first_bgr = getattr(args, "_last_capture_bgr", None)
+        if (getattr(args, "active_target_reselect", "yolo") == "yolo"
+                and first_bgr is not None and isinstance(first_inst, dict)):
+            appearance_reference = remember_target(
+                first_bgr, args._last_capture_xyz_img, args._last_target_mask,
+                first_inst, args, T_base_camera=T_base_camera0,
+            )
+            if appearance_reference is not None:
+                appearance_capture_options["appearance_reference"] = appearance_reference
+
+        def finish_center_observation(out_dir):
+            print(
+                "[active] first observation is used only for target selection/center estimation; "
+                "it is not included in active-view fusion."
+            )
+            target_base_clouds = [
+                transform_cloud(target_cloud_center, T_base_camera_center),
+            ]
+            target_camera_origins_base = [
+                np.asarray(T_base_camera_center, dtype=float).reshape(4, 4)[:3, 3].copy()
+            ]
+            target_view_names = ["center"]
+            scene_base_clouds = [
+                center_scene_base,
+            ]
+            for (
+                side_name,
+                target_cloud_side,
+                scene_cloud_side,
+                obstacle_cloud_side,
+                T_base_camera_side,
+                scene_base_side,
+            ) in side_captures:
+                target_base_clouds.append(transform_cloud(target_cloud_side, T_base_camera_side))
+                target_camera_origins_base.append(
+                    np.asarray(T_base_camera_side, dtype=float).reshape(4, 4)[:3, 3].copy()
+                )
+                target_view_names.append(side_name)
+                scene_base_clouds.append(scene_base_side)
+            # Keep an unregistered conservative union for robot motion.  Target-
+            # cloud calibration is useful for GraspNet fusion, but applying that
+            # correction to a mat/basket/background can move real obstacles.
+            # Geometric robot self-points are the one exception: remove those
+            # per capture with the arm configuration that produced the image,
+            # before any scene/environment union is formed.
+            initial_motion_scene_base = scene_base0
+            raw_motion_scene_base_clouds = [
+                center_scene_base
+            ] + [
+                filtered_scene_base
+                for side_index, (
+                    scene_side,
+                    _environment_side,
+                    T_side,
+                    capture_joints,
+                    filtered_scene_base,
+                )
+                in enumerate(side_motion_safety_captures, start=1)
+            ]
+            raw_motion_environment_base_clouds = [
+                _active_motion_capture_base(
+                    obstacle_cloud_center,
+                    T_base_camera_center,
+                    center_joints,
+                    args,
+                    "active_motion_environment_center",
+                )
+            ] + [
+                _active_motion_capture_base(
+                    environment_side,
+                    T_side,
+                    capture_joints,
+                    args,
+                    f"active_motion_environment_{side_index}",
+                )
+                for side_index, (
+                    _scene_side,
+                    environment_side,
+                    T_side,
+                    capture_joints,
+                    _filtered_scene_base,
+                )
+                in enumerate(side_motion_safety_captures, start=1)
+            ]
+            raw_motion_environment_view_names = ["center"] + [
+                f"side_capture_{side_index}"
+                for side_index in range(1, len(side_motion_safety_captures) + 1)
+            ]
+            dynamic_target_base = np.vstack(
+                [_points_from_cloud(target_base0)]
+                + [_points_from_cloud(cloud) for cloud in target_base_clouds]
+            )
+            target_base_clouds, scene_base_clouds, reg_keep = register_active_fusion_views(
+                target_view_names,
+                target_base_clouds,
+                scene_base_clouds,
+                T_base_camera0,
+                out_dir,
+                args,
+            )
+            diag_keep = diagnose_active_fusion(target_view_names, target_base_clouds, T_base_camera0, out_dir, args)
+            keep_views = [bool(a and b) for a, b in zip(reg_keep, diag_keep)]
+            for name, reg_ok, diag_ok in zip(target_view_names, reg_keep, diag_keep):
+                update_unfused_view(
+                    archive_records.get(name), registration_keep=bool(reg_ok),
+                    diagnostic_keep=bool(diag_ok),
+                    fusion_used=(bool(reg_ok and diag_ok) if args.active_fusion_reject_bad_views else True))
+            kept_names = target_view_names
+            if bool(args.active_fusion_reject_bad_views) and len(keep_views) == len(target_base_clouds):
+                target_base_clouds = [cloud for cloud, keep in zip(target_base_clouds, keep_views) if keep]
+                scene_base_clouds = [cloud for cloud, keep in zip(scene_base_clouds, keep_views) if keep]
+                target_camera_origins_base = [
+                    origin
+                    for origin, keep in zip(target_camera_origins_base, keep_views)
+                    if keep
+                ]
+                kept_names = [name for name, keep in zip(target_view_names, keep_views) if keep]
+                print(f"[active] fusion kept views={kept_names}")
+                print(
+                    "[active][motion] obstacle occupancy uses every captured "
+                    "view before conservative noise filtering, including views rejected by target fusion"
+                )
+                if len(kept_names) <= 1:
+                    print("[active][warn] active fusion kept only one active view; side observations did not contribute to GraspNet input.")
+            T_camera0_base = np.linalg.inv(np.asarray(T_base_camera0, dtype=float).reshape(4, 4))
+            raw_fused_target, fused_target = _fuse_active_target_clouds(
+                target_base_clouds,
+                args,
+                T_camera0_base,
+                camera_origins_base=target_camera_origins_base,
+                merge_clouds_impl=merge_clouds,
+                transform_cloud_impl=transform_cloud,
+                hooks=hooks,
+            )
+            raw_fused_scene = transform_cloud(
+                merge_clouds(
+                    scene_base_clouds,
+                    args.scene_voxel_size,
+                    filter_outliers=False,
+                    outlier_neighbors=int(args.outlier_neighbors),
+                    outlier_std_ratio=float(args.outlier_std_ratio),
+                ),
+                T_camera0_base,
+            )
+            fused_scene = transform_cloud(
+                merge_clouds(
+                    scene_base_clouds,
+                    args.scene_voxel_size,
+                    filter_outliers=bool(args.fusion_scene_outlier_filter),
+                    outlier_neighbors=int(args.outlier_neighbors),
+                    outlier_std_ratio=float(args.outlier_std_ratio),
+                ),
+                T_camera0_base,
+            )
+            fused_motion_scene = transform_cloud(
+                merge_clouds(
+                    [initial_motion_scene_base]
+                    + raw_motion_scene_base_clouds,
+                    args.scene_voxel_size,
+                    # Safety occupancy must preserve sparse basket rims and
+                    # one-view obstacles; statistical filtering is only for
+                    # the GraspNet visualization/collision cloud above.
+                    filter_outliers=False,
+                    outlier_neighbors=int(args.outlier_neighbors),
+                    outlier_std_ratio=float(args.outlier_std_ratio),
+                ),
+                T_camera0_base,
+            )
+            initial_environment_source = (
+                initial_obstacle_cloud
+                if initial_obstacle_cloud is not None
+                else scene_cloud
+            )
+            initial_motion_environment_base = _active_motion_capture_base(
+                initial_environment_source,
+                T_base_camera0,
+                center_start_joints,
+                args,
+                "active_motion_environment_initial",
+            )
+            if initial_obstacle_cloud is None:
+                initial_motion_environment_base = (
+                    _exclude_target_band_from_environment(
+                        initial_motion_environment_base,
+                        target_base0,
+                        args,
+                    )
+                )
+            environment_union = list(raw_motion_environment_base_clouds)
+            environment_view_names = list(raw_motion_environment_view_names)
+            environment_union.insert(0, initial_motion_environment_base)
+            environment_view_names.insert(0, "initial")
+            legacy_environment_union = list(raw_motion_environment_base_clouds)
+            if initial_obstacle_cloud is not None:
+                legacy_environment_union.insert(
+                    0, initial_motion_environment_base
+                )
+            motion_environment_map = None
+            fused_motion_environment = None
+            try:
+                (
+                    motion_environment_map,
+                    fused_motion_environment,
+                ) = _build_dynamic_motion_environment(
+                    environment_view_names,
+                    environment_union,
+                    args,
+                    T_camera0_base,
+                    hooks=hooks,
+                    target_base=dynamic_target_base,
+                    map_id="active_center_multiview_environment",
+                    target_center_base=target_center0,
+                )
+            except (SafetyStopTriggered, ControlledMotionStopTriggered, PlanningProcessError):
+                raise
+            except Exception as exc:
+                print(
+                    "[active][motion][map][warn] dynamic environment fusion "
+                    f"failed; keep legacy conservative union: "
+                    f"{type(exc).__name__}: {exc}"
+                )
+            if (
+                fused_motion_environment is None
+                and motion_environment_map is None
+                and legacy_environment_union
+            ):
+                fused_motion_environment = transform_cloud(
+                    merge_clouds(
+                        legacy_environment_union,
+                        args.scene_voxel_size,
+                        filter_outliers=False,
+                        outlier_neighbors=int(args.outlier_neighbors),
+                        outlier_std_ratio=float(args.outlier_std_ratio),
+                    ),
+                    T_camera0_base,
+                )
+            from .pointcloud_fusion import filter_active_scene_cloud
+            fused_scene = filter_active_scene_cloud(
+                fused_scene, fused_target, T_base_camera0, args, "active_fused_display")
+            fused_motion_scene = filter_active_scene_cloud(
+                fused_motion_scene, fused_target, T_base_camera0, args, "active_fused_safety")
+            if fused_motion_environment is not None:
+                fused_motion_environment = filter_active_scene_cloud(
+                    fused_motion_environment, fused_target, T_base_camera0, args, "active_fused_environment")
+            denoised_fused_scene = fused_scene
+            if table_workspace_enabled(args):
+                fused_scene = crop_table_cloud(fused_scene, T_base_camera0, args)
+            else:
+                fused_scene = crop_scene_cloud_near_target(fused_scene, fused_target, args, label="active_fused_scene")
+
+            save_cloud(os.path.join(out_dir, "active_fused_target_raw_camera0.ply"), raw_fused_target)
+            save_cloud(os.path.join(out_dir, "active_fused_target_camera0.ply"), fused_target)
+            save_cloud(os.path.join(out_dir, "active_fused_scene_raw_camera0.ply"), raw_fused_scene)
+            save_cloud(os.path.join(out_dir, "active_fused_scene_camera0.ply"), fused_scene)
+            record_fusion_stages(args, out_dir, before=raw_fused_scene,
+                                 denoised=denoised_fused_scene, final=fused_scene,
+                                 environment=fused_motion_environment, views=kept_names)
+            print(
+                f"[active] fused target_points={len(fused_target.points)} scene_points={len(fused_scene.points)} "
+                f"views={len(target_base_clouds)} frame=camera0"
+            )
+            planning_health_check(args)
+            preview_fused_cloud(fused_target, fused_scene, args)
+            planning_health_check(args)
+
+            restore_ok = True
+            if args.active_restore_center:
+                print(
+                    "[active] verifying/restoring the exact saved center joint "
+                    "configuration before grasp planning"
+                )
+                try:
+                    current_center_check = np.asarray(
+                        arm.get_joint_angles(), dtype=float
+                    ).reshape(7)
+                    restore_error_deg = float(
+                        np.rad2deg(
+                            np.max(
+                                np.abs(current_center_check - center_joints)
+                            )
+                        )
+                    )
+                    allowed_restore_error = float(
+                        getattr(args, "active_center_joint_match_deg", 2.0)
+                    )
+                    if restore_error_deg > allowed_restore_error:
+                        raise UnsafeMotionTarget(
+                            "active view did not finish at the prevalidated "
+                            f"center node: error={restore_error_deg:.2f}deg > "
+                            f"{allowed_restore_error:.2f}deg; no unplanned restore "
+                            "motion was sent"
+                        )
+                    print(
+                        f"[active] saved center already verified: "
+                        f"max_joint_error={restore_error_deg:.2f}deg"
+                    )
+                except (SafetyStopTriggered, ControlledMotionStopTriggered, PlanningProcessError):
+                    raise
+                except Exception as exc:
+                    restore_ok = False
+                    print(f"[active][warn] target-center restore failed: {type(exc).__name__}: {exc}")
+                    print("[active][abort] grasp planning is forbidden after a failed center restore.")
+            kept_view_count = len(target_base_clouds)
+            if feedback is not None:
+                feedback.valid_sides = min(feedback.valid_sides, max(kept_view_count - 1, 0))
+                feedback.accepted_names = kept_names
+                feedback.ready = bool(feedback.ready and feedback.valid_sides >= 1)
+                feedback.write_summary(out_dir)
+            return ActiveViewResult(
+                target_cloud=fused_target,
+                scene_cloud=fused_scene,
+                T_base_camera=T_base_camera0,
+                used_multiview=kept_view_count >= 2,
+                kept_view_count=kept_view_count,
+                reason="fused" if kept_view_count >= 2 else "center_view_only",
+                restore_ok=restore_ok,
+                motion_sent=active_motion_sent,
+                motion_scene_cloud=fused_motion_scene,
+                motion_environment_cloud=fused_motion_environment,
+                motion_environment_map=motion_environment_map,
+                center_observation=center_observation,
+            )
+
         try:
             target_center0 = _target_center_base_from_cloud(target_cloud, T_base_camera0)
             first_cam = np.asarray(T_base_camera0[:3, 3], dtype=float).reshape(3)
@@ -3038,6 +3645,7 @@ def run_optional_active_view(
                         args,
                         "active_motion_scene_initial",
                     )
+                    args.active_motion_noise_views["initial"] = _points_from_cloud(scene_base0).copy()
                     center_path_scene = _active_motion_scene_points(
                         _points_from_cloud(target_base0),
                         _points_from_cloud(scene_base0),
@@ -3448,13 +4056,18 @@ def run_optional_active_view(
                 center_joints = np.asarray(arm.get_joint_angles(), dtype=float).reshape(7)
                 T_base_camera_center = T_base_camera_from_flange(arm, args)
                 center_pose_read_monotonic = time.monotonic()
+                args._occlusion_center_observation = None
+                args._active_nbv_rgbd = None
                 bgr_center, target_cloud_center, scene_cloud_center, obstacle_cloud_center, out_dir_center, inst_center, intr_center = capture_active_projected_target_cloud(
                     args,
                     first_inst,
                     T_base_camera_center,
                     target_center0,
                     "active_center",
+                    **appearance_capture_options,
                 )
+                center_nbv_rgbd = vars(args).pop("_active_nbv_rgbd", None)
+                center_observation = getattr(args, "_occlusion_center_observation", None)
                 center_archive = save_unfused_view(
                     out_dir, "center", target_cloud_center, scene_cloud_center,
                     T_base_camera_center, obstacle_cloud=obstacle_cloud_center,
@@ -3462,6 +4075,9 @@ def run_optional_active_view(
                     intrinsics=intr_center, instance=inst_center, args=args,
                     pose_read_monotonic=center_pose_read_monotonic)
                 archive_records["center"] = center_archive
+                target_cloud_center, scene_cloud_center, obstacle_cloud_center = crop_table_capture(
+                    target_cloud_center, scene_cloud_center, obstacle_cloud_center,
+                    T_base_camera_center, args, "center")
                 update_unfused_view(initial_archive, fusion_role="selection_and_environment",
                                     fusion_used=False)
                 update_unfused_view(center_archive, capture_quality_keep=True,
@@ -3476,6 +4092,7 @@ def run_optional_active_view(
                     args,
                     "active_motion_scene_center",
                 )
+                args.active_motion_noise_views["center"] = _points_from_cloud(center_scene_base).copy()
                 center_target_base = transform_cloud(
                     target_cloud_center, T_base_camera_center
                 )
@@ -3508,7 +4125,17 @@ def run_optional_active_view(
                     _update_grasp_feedback(arm, args, center_target_base, center_scene_base,
                         T_base_camera_center, side_captures, T_base_camera0,
                         bgr_center, intr_center, inst_center, out_dir, hooks)
-                if (force_center_relocalize and feedback is None) or int(args.active_side_view_count) == 0:
+                if try_center_grasp:
+                    center_plan_dir = os.path.join(out_dir, "occlusion_single_view")
+                    os.makedirs(center_plan_dir, exist_ok=True)
+                    center_result = finish_center_observation(center_plan_dir)
+                    if not center_result.restore_ok or not (yield center_result):
+                        return center_result
+                relocalize_only = (
+                    force_center_relocalize and feedback is None
+                    and not getattr(args, "occlusion_guided_grasp", False)
+                )
+                if relocalize_only or int(args.active_side_view_count) == 0:
                     print(
                         "[active] centered target observation captured; "
                         "side-view candidate generation is intentionally skipped"
@@ -3531,6 +4158,7 @@ def run_optional_active_view(
                             orbit_geometry="spherical_from_top",
                             target_center_override=target_center0 if args.active_fixed_target_center else None,
                             obstacle_cloud=obstacle_cloud_center,
+                            **({"nbv_rgbd": center_nbv_rgbd} if center_nbv_rgbd is not None else {}),
                         )
                     except (PlanNotExecutable, UnsafeMotionTarget) as exc:
                         # The center observation was already reached and captured.
@@ -3566,7 +4194,14 @@ def run_optional_active_view(
                         ),
                         1,
                     )
-                    valid_ordered = _active_side_selection_order(valid, args)
+                    scene_aware = getattr(args, "active_nbv_mode", "scene_aware") == "scene_aware"
+                    observation_first = scene_aware and (
+                        getattr(args, "active_nbv_observation_first", False)
+                        or getattr(args, "active_nbv_local_windows", False)
+                    )
+                    valid_ordered = list(valid) if observation_first else _active_side_selection_order(valid, args)
+                    if getattr(args, "occlusion_guided_grasp", False) and not observation_first:
+                        valid_ordered = sorted(valid_ordered, key=lambda candidate: candidate["los_count"] > 0)
                     print(
                         "[active] every side candidate will start from and return to "
                         "the exact saved center joint configuration"
@@ -3739,6 +4374,8 @@ def run_optional_active_view(
                                 )
                         side_motion_attempted = False
                         side_attempt_error = None
+                        first_side_added = False
+                        side_nbv_rgbd = None
                         try:
                             side_motion_attempted = True
                             side_capture_attempts += 1
@@ -3782,13 +4419,16 @@ def run_optional_active_view(
                                 arm.get_joint_angles(), dtype=float
                             ).reshape(7)
                             side_pose_read_monotonic = time.monotonic()
+                            args._active_nbv_rgbd = None
                             bgr_side, target_cloud_side, scene_cloud_side, obstacle_cloud_side, out_dir_side, inst_side, intr_side = capture_active_projected_target_cloud(
                                 args,
                                 first_inst,
                                 T_base_camera_side,
                                 target_center0,
                                 label,
+                                **(appearance_capture_options if inst_center.get("active_appearance_match") else {}),
                             )
+                            side_nbv_rgbd = vars(args).pop("_active_nbv_rgbd", None)
                             side_archive = save_unfused_view(
                                 out_dir, label.replace("active_", ""),
                                 target_cloud_side, scene_cloud_side, T_base_camera_side,
@@ -3796,6 +4436,9 @@ def run_optional_active_view(
                                 capture_joints=side_capture_joints, intrinsics=intr_side,
                                 instance=inst_side, args=args,
                                 pose_read_monotonic=side_pose_read_monotonic)
+                            target_cloud_side, scene_cloud_side, obstacle_cloud_side = crop_table_capture(
+                                target_cloud_side, scene_cloud_side, obstacle_cloud_side,
+                                T_base_camera_side, args, label)
                             side_motion_safety_captures.append(
                                 (
                                     scene_cloud_side,
@@ -3813,6 +4456,7 @@ def run_optional_active_view(
                                 )
                             )
                             print(f"[active] {label} selected_label={inst_side.get('label', 'unknown')} log_dir={out_dir_side}")
+                            args.active_motion_noise_views[label] = _points_from_cloud(side_motion_safety_captures[-1][4]).copy()
                             side_target_base_preview = transform_cloud(
                                 target_cloud_side, T_base_camera_side
                             )
@@ -3840,6 +4484,7 @@ def run_optional_active_view(
                                         side_motion_safety_captures[-1][4],
                                     )
                                 )
+                                first_side_added = len(side_captures) == 1
                                 # Preserve the accepted target surface for
                                 # return planning and every later candidate.
                                 side_path_target_points = np.vstack(
@@ -3899,14 +4544,20 @@ def run_optional_active_view(
                             )
                         except (PlanNotExecutable, UnsafeMotionTarget) as exc:
                             side_attempt_error = exc
-                            # Includes fail-closed safety-cloud overflow after
-                            # a new side capture.  Do not continue to another
-                            # view using an older, incomplete occupancy map.
-                            print(
-                                f"[active][warn] {label} capture/scene update "
-                                f"failed: {type(exc).__name__}: {exc}"
-                            )
-                            raise
+                            if "Table workspace plane is not verified" in str(exc):
+                                print(
+                                    f"[active][warn] {label} table workspace plane unverified "
+                                    f"({exc}); reject this side view, return to center, and try next candidate"
+                                )
+                            else:
+                                # Includes fail-closed safety-cloud overflow after
+                                # a new side capture.  Do not continue to another
+                                # view using an older, incomplete occupancy map.
+                                print(
+                                    f"[active][warn] {label} capture/scene update "
+                                    f"failed: {type(exc).__name__}: {exc}"
+                                )
+                                raise
                         except Exception as exc:
                             side_attempt_error = exc
                             print(f"[active][warn] {label} capture failed, skip this side view: {type(exc).__name__}: {exc}")
@@ -3967,6 +4618,7 @@ def run_optional_active_view(
                                             args,
                                             f"{label}_return",
                                             execute_prevalidated_stages,
+                                            returning=True,
                                         )
                                 except (SafetyStopTriggered, ControlledMotionStopTriggered, PlanningProcessError):
                                     raise
@@ -3976,6 +4628,34 @@ def run_optional_active_view(
                                         "further observation/grasp is forbidden: "
                                         f"{type(restore_exc).__name__}: {restore_exc}"
                                     ) from restore_exc
+                        can_rank_second = (
+                            feedback is None and scene_aware and first_side_added
+                            and int(args.active_side_view_count) > 1
+                            and side_capture_attempts < max_side_capture_attempts
+                        )
+                        compatible = [
+                            item for item in valid_ordered
+                            if all(_smallest_angle_diff_deg(_active_view_candidate_angle(item), angle)
+                                   >= float(args.active_min_side_disparity_deg) for angle in tried_angles)
+                        ] if can_rank_second else []
+                        if compatible:
+                            order, registration_ok, diagnostic_ok = _rank_from_registered_first_side(
+                                args, cand, compatible, center_target_base, center_scene_base,
+                                T_base_camera_center, transform_cloud(obstacle_cloud_center, T_base_camera_center),
+                                center_nbv_rgbd, side_captures[0], side_nbv_rgbd, T_base_camera0,
+                                os.path.join(out_dir, f"nbv_after_side1_attempt_{side_capture_attempts}"), hooks,
+                            )
+                            if order is None:
+                                rejected_name = side_captures.pop()[0]
+                                update_unfused_view(
+                                    archive_records.pop(rejected_name, None),
+                                    registration_keep=registration_ok, diagnostic_keep=diagnostic_ok,
+                                    fusion_used=False, reject_reason="nbv_first_side_fusion_gate",
+                                )
+                                print("[active][NBV] first side failed fusion; try another first-side candidate")
+                            else:
+                                valid_ordered = order
+                            planning_health_check(args)
                         if feedback is not None and side_motion_attempted:
                             _update_grasp_feedback(arm, args, center_target_base, center_scene_base,
                                 T_base_camera_center, side_captures, T_base_camera0,
@@ -4045,300 +4725,7 @@ def run_optional_active_view(
                     ),
                 )
 
-            print(
-                "[active] first observation is used only for target selection/center estimation; "
-                "it is not included in active-view fusion."
-            )
-            target_base_clouds = [
-                transform_cloud(target_cloud_center, T_base_camera_center),
-            ]
-            target_camera_origins_base = [
-                np.asarray(T_base_camera_center, dtype=float).reshape(4, 4)[:3, 3].copy()
-            ]
-            target_view_names = ["center"]
-            scene_base_clouds = [
-                center_scene_base,
-            ]
-            for (
-                side_name,
-                target_cloud_side,
-                scene_cloud_side,
-                obstacle_cloud_side,
-                T_base_camera_side,
-                scene_base_side,
-            ) in side_captures:
-                target_base_clouds.append(transform_cloud(target_cloud_side, T_base_camera_side))
-                target_camera_origins_base.append(
-                    np.asarray(T_base_camera_side, dtype=float).reshape(4, 4)[:3, 3].copy()
-                )
-                target_view_names.append(side_name)
-                scene_base_clouds.append(scene_base_side)
-            # Keep an unregistered conservative union for robot motion.  Target-
-            # cloud calibration is useful for GraspNet fusion, but applying that
-            # correction to a mat/basket/background can move real obstacles.
-            # Geometric robot self-points are the one exception: remove those
-            # per capture with the arm configuration that produced the image,
-            # before any scene/environment union is formed.
-            initial_motion_scene_base = scene_base0
-            raw_motion_scene_base_clouds = [
-                center_scene_base
-            ] + [
-                filtered_scene_base
-                for side_index, (
-                    scene_side,
-                    _environment_side,
-                    T_side,
-                    capture_joints,
-                    filtered_scene_base,
-                )
-                in enumerate(side_motion_safety_captures, start=1)
-            ]
-            raw_motion_environment_base_clouds = [
-                _active_motion_capture_base(
-                    obstacle_cloud_center,
-                    T_base_camera_center,
-                    center_joints,
-                    args,
-                    "active_motion_environment_center",
-                )
-            ] + [
-                _active_motion_capture_base(
-                    environment_side,
-                    T_side,
-                    capture_joints,
-                    args,
-                    f"active_motion_environment_{side_index}",
-                )
-                for side_index, (
-                    _scene_side,
-                    environment_side,
-                    T_side,
-                    capture_joints,
-                    _filtered_scene_base,
-                )
-                in enumerate(side_motion_safety_captures, start=1)
-            ]
-            raw_motion_environment_view_names = ["center"] + [
-                f"side_capture_{side_index}"
-                for side_index in range(1, len(side_motion_safety_captures) + 1)
-            ]
-            dynamic_target_base = np.vstack(
-                [_points_from_cloud(target_base0)]
-                + [_points_from_cloud(cloud) for cloud in target_base_clouds]
-            )
-            target_base_clouds, scene_base_clouds, reg_keep = register_active_fusion_views(
-                target_view_names,
-                target_base_clouds,
-                scene_base_clouds,
-                T_base_camera0,
-                out_dir,
-                args,
-            )
-            diag_keep = diagnose_active_fusion(target_view_names, target_base_clouds, T_base_camera0, out_dir, args)
-            keep_views = [bool(a and b) for a, b in zip(reg_keep, diag_keep)]
-            for name, reg_ok, diag_ok in zip(target_view_names, reg_keep, diag_keep):
-                update_unfused_view(
-                    archive_records.get(name), registration_keep=bool(reg_ok),
-                    diagnostic_keep=bool(diag_ok),
-                    fusion_used=(bool(reg_ok and diag_ok) if args.active_fusion_reject_bad_views else True))
-            if bool(args.active_fusion_reject_bad_views) and len(keep_views) == len(target_base_clouds):
-                target_base_clouds = [cloud for cloud, keep in zip(target_base_clouds, keep_views) if keep]
-                scene_base_clouds = [cloud for cloud, keep in zip(scene_base_clouds, keep_views) if keep]
-                target_camera_origins_base = [
-                    origin
-                    for origin, keep in zip(target_camera_origins_base, keep_views)
-                    if keep
-                ]
-                kept_names = [name for name, keep in zip(target_view_names, keep_views) if keep]
-                print(f"[active] fusion kept views={kept_names}")
-                print(
-                    "[active][motion] raw obstacle occupancy from every captured "
-                    "view is retained even when target fusion rejects that view"
-                )
-                if len(kept_names) <= 1:
-                    print("[active][warn] active fusion kept only one active view; side observations did not contribute to GraspNet input.")
-            T_camera0_base = np.linalg.inv(np.asarray(T_base_camera0, dtype=float).reshape(4, 4))
-            raw_fused_target, fused_target = _fuse_active_target_clouds(
-                target_base_clouds,
-                args,
-                T_camera0_base,
-                camera_origins_base=target_camera_origins_base,
-                merge_clouds_impl=merge_clouds,
-                transform_cloud_impl=transform_cloud,
-                hooks=hooks,
-            )
-            raw_fused_scene = transform_cloud(
-                merge_clouds(
-                    scene_base_clouds,
-                    args.scene_voxel_size,
-                    filter_outliers=False,
-                    outlier_neighbors=int(args.outlier_neighbors),
-                    outlier_std_ratio=float(args.outlier_std_ratio),
-                ),
-                T_camera0_base,
-            )
-            fused_scene = transform_cloud(
-                merge_clouds(
-                    scene_base_clouds,
-                    args.scene_voxel_size,
-                    filter_outliers=bool(args.fusion_scene_outlier_filter),
-                    outlier_neighbors=int(args.outlier_neighbors),
-                    outlier_std_ratio=float(args.outlier_std_ratio),
-                ),
-                T_camera0_base,
-            )
-            fused_motion_scene = transform_cloud(
-                merge_clouds(
-                    [initial_motion_scene_base]
-                    + raw_motion_scene_base_clouds,
-                    args.scene_voxel_size,
-                    # Safety occupancy must preserve sparse basket rims and
-                    # one-view obstacles; statistical filtering is only for
-                    # the GraspNet visualization/collision cloud above.
-                    filter_outliers=False,
-                    outlier_neighbors=int(args.outlier_neighbors),
-                    outlier_std_ratio=float(args.outlier_std_ratio),
-                ),
-                T_camera0_base,
-            )
-            initial_environment_source = (
-                initial_obstacle_cloud
-                if initial_obstacle_cloud is not None
-                else scene_cloud
-            )
-            initial_motion_environment_base = _active_motion_capture_base(
-                initial_environment_source,
-                T_base_camera0,
-                center_start_joints,
-                args,
-                "active_motion_environment_initial",
-            )
-            if initial_obstacle_cloud is None:
-                initial_motion_environment_base = (
-                    _exclude_target_band_from_environment(
-                        initial_motion_environment_base,
-                        target_base0,
-                        args,
-                    )
-                )
-            environment_union = list(raw_motion_environment_base_clouds)
-            environment_view_names = list(raw_motion_environment_view_names)
-            environment_union.insert(0, initial_motion_environment_base)
-            environment_view_names.insert(0, "initial")
-            legacy_environment_union = list(raw_motion_environment_base_clouds)
-            if initial_obstacle_cloud is not None:
-                legacy_environment_union.insert(
-                    0, initial_motion_environment_base
-                )
-            motion_environment_map = None
-            fused_motion_environment = None
-            try:
-                (
-                    motion_environment_map,
-                    fused_motion_environment,
-                ) = _build_dynamic_motion_environment(
-                    environment_view_names,
-                    environment_union,
-                    args,
-                    T_camera0_base,
-                    hooks=hooks,
-                    target_base=dynamic_target_base,
-                    map_id="active_center_multiview_environment",
-                    target_center_base=target_center0,
-                )
-            except (SafetyStopTriggered, ControlledMotionStopTriggered, PlanningProcessError):
-                raise
-            except Exception as exc:
-                print(
-                    "[active][motion][map][warn] dynamic environment fusion "
-                    f"failed; keep legacy conservative union: "
-                    f"{type(exc).__name__}: {exc}"
-                )
-            if (
-                fused_motion_environment is None
-                and motion_environment_map is None
-                and legacy_environment_union
-            ):
-                fused_motion_environment = transform_cloud(
-                    merge_clouds(
-                        legacy_environment_union,
-                        args.scene_voxel_size,
-                        filter_outliers=False,
-                        outlier_neighbors=int(args.outlier_neighbors),
-                        outlier_std_ratio=float(args.outlier_std_ratio),
-                    ),
-                    T_camera0_base,
-                )
-            fused_scene = crop_scene_cloud_near_target(fused_scene, fused_target, args, label="active_fused_scene")
-
-            save_cloud(os.path.join(out_dir, "active_fused_target_raw_camera0.ply"), raw_fused_target)
-            save_cloud(os.path.join(out_dir, "active_fused_target_camera0.ply"), fused_target)
-            save_cloud(os.path.join(out_dir, "active_fused_scene_raw_camera0.ply"), raw_fused_scene)
-            save_cloud(os.path.join(out_dir, "active_fused_scene_camera0.ply"), fused_scene)
-            print(
-                f"[active] fused target_points={len(fused_target.points)} scene_points={len(fused_scene.points)} "
-                f"views={len(target_base_clouds)} frame=camera0"
-            )
-            planning_health_check(args)
-            preview_fused_cloud(fused_target, fused_scene, args)
-            planning_health_check(args)
-
-            restore_ok = True
-            if args.active_restore_center:
-                print(
-                    "[active] verifying/restoring the exact saved center joint "
-                    "configuration before grasp planning"
-                )
-                try:
-                    current_center_check = np.asarray(
-                        arm.get_joint_angles(), dtype=float
-                    ).reshape(7)
-                    restore_error_deg = float(
-                        np.rad2deg(
-                            np.max(
-                                np.abs(current_center_check - center_joints)
-                            )
-                        )
-                    )
-                    allowed_restore_error = float(
-                        getattr(args, "active_center_joint_match_deg", 2.0)
-                    )
-                    if restore_error_deg > allowed_restore_error:
-                        raise UnsafeMotionTarget(
-                            "active view did not finish at the prevalidated "
-                            f"center node: error={restore_error_deg:.2f}deg > "
-                            f"{allowed_restore_error:.2f}deg; no unplanned restore "
-                            "motion was sent"
-                        )
-                    print(
-                        f"[active] saved center already verified: "
-                        f"max_joint_error={restore_error_deg:.2f}deg"
-                    )
-                except (SafetyStopTriggered, ControlledMotionStopTriggered, PlanningProcessError):
-                    raise
-                except Exception as exc:
-                    restore_ok = False
-                    print(f"[active][warn] target-center restore failed: {type(exc).__name__}: {exc}")
-                    print("[active][abort] grasp planning is forbidden after a failed center restore.")
-            kept_view_count = len(target_base_clouds)
-            if feedback is not None:
-                feedback.valid_sides = min(feedback.valid_sides, max(kept_view_count - 1, 0))
-                feedback.accepted_names = kept_names
-                feedback.ready = bool(feedback.ready and feedback.valid_sides >= 1)
-                feedback.write_summary(out_dir)
-            return ActiveViewResult(
-                target_cloud=fused_target,
-                scene_cloud=fused_scene,
-                T_base_camera=T_base_camera0,
-                used_multiview=kept_view_count >= 2,
-                kept_view_count=kept_view_count,
-                reason="fused" if kept_view_count >= 2 else "center_view_only",
-                restore_ok=restore_ok,
-                motion_sent=active_motion_sent,
-                motion_scene_cloud=fused_motion_scene,
-                motion_environment_cloud=fused_motion_environment,
-                motion_environment_map=motion_environment_map,
-            )
+            return finish_center_observation(out_dir)
 
     if bool(getattr(args, "active_path_guard", True)):
         print(
@@ -4422,6 +4809,8 @@ def run_optional_active_view(
             )
         else:
             args2 = _active_view_second_capture_args(args, first_inst)
+            args2._pointcloud_view_label = "side"
+            args2._pointcloud_view_transform = T_base_camera1
             bgr2, target_cloud2, scene_cloud2, out_dir2, inst2, intr2 = capture_target_cloud(args2)
             obstacle_cloud2 = getattr(args2, "_last_obstacle_cloud", None)
         second_archive = save_unfused_view(
@@ -4526,6 +4915,7 @@ def run_optional_active_view(
         update_unfused_view(
             record, registration_keep=bool(reg_ok), diagnostic_keep=bool(diag_ok),
             fusion_used=(bool(reg_ok and diag_ok) if args.active_fusion_reject_bad_views else True))
+    kept_names = pair_names
     if bool(args.active_fusion_reject_bad_views) and len(keep_views) == len(target_base_pair):
         target_base_pair = [cloud for cloud, keep in zip(target_base_pair, keep_views) if keep]
         scene_base_pair = [cloud for cloud, keep in zip(scene_base_pair, keep_views) if keep]
@@ -4534,10 +4924,11 @@ def run_optional_active_view(
             for origin, keep in zip(target_camera_origins_base, keep_views)
             if keep
         ]
-        print(f"[active] fusion kept views={[name for name, keep in zip(pair_names, keep_views) if keep]}")
+        kept_names = [name for name, keep in zip(pair_names, keep_views) if keep]
+        print(f"[active] fusion kept views={kept_names}")
         print(
-            "[active][motion] raw obstacle occupancy from both captured views "
-            "is retained even when target fusion rejects one"
+            "[active][motion] obstacle occupancy uses both captured views "
+            "before conservative noise filtering, including a view rejected by target fusion"
         )
         if int(np.count_nonzero(keep_views)) <= 1:
             print("[active][warn] active fusion kept only the first view; active-view observation did not contribute to GraspNet input.")
@@ -4620,12 +5011,24 @@ def run_optional_active_view(
         ),
         T_camera0_base,
     )
+    from .pointcloud_fusion import filter_active_scene_cloud
+    fused_scene = filter_active_scene_cloud(
+        fused_scene, fused_target, T_base_camera0, args, "active_two_view_display")
+    fused_motion_scene = filter_active_scene_cloud(
+        fused_motion_scene, fused_target, T_base_camera0, args, "active_two_view_safety")
+    if fused_motion_environment is not None:
+        fused_motion_environment = filter_active_scene_cloud(
+            fused_motion_environment, fused_target, T_base_camera0, args, "active_two_view_environment")
+    denoised_fused_scene = fused_scene
     fused_scene = crop_scene_cloud_near_target(fused_scene, fused_target, args, label="active_fused_scene")
 
     save_cloud(os.path.join(out_dir, "active_fused_target_raw_camera0.ply"), raw_fused_target)
     save_cloud(os.path.join(out_dir, "active_fused_target_camera0.ply"), fused_target)
     save_cloud(os.path.join(out_dir, "active_fused_scene_raw_camera0.ply"), raw_fused_scene)
     save_cloud(os.path.join(out_dir, "active_fused_scene_camera0.ply"), fused_scene)
+    record_fusion_stages(args, out_dir, before=raw_fused_scene,
+                         denoised=denoised_fused_scene, final=fused_scene,
+                         environment=fused_motion_environment, views=kept_names)
     print(
         f"[active] fused target_points={len(fused_target.points)} scene_points={len(fused_scene.points)} "
         "frame=camera0"

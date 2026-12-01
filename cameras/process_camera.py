@@ -23,7 +23,7 @@ import numpy as np
 _HEADER = struct.Struct('=Q')
 _FIELDS = ('backend', 'serial', 'width', 'height', 'fps', 'timeout', 'warmup', 'enable_depth',
            'depth_preset', 'emitter_enabled', 'laser_power', 'depth_width',
-           'depth_height', 'depth_fps', 'depth_filters')
+           'depth_height', 'depth_fps', 'depth_filters', 'color_exposure')
 
 
 def _views(buffer, height, width):

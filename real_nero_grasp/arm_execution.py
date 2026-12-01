@@ -23,6 +23,7 @@ from real_nero_grasp.ik_solver import (
     _solve_ik_for_flange_pose,
 )
 from real_nero_grasp.stop_policy import request_ordinary_trajectory_stop
+from real_nero_grasp.initial_motion_diagnostics import sample_initial_motion
 from real_nero_grasp.types import (
     ControlledMotionStopTriggered,
     MotionNotReached,
@@ -643,6 +644,8 @@ def wait_until_joints_reached(
     )
     while time.time() < deadline:
         last_joints = np.asarray(nero.get_joint_angles(), dtype=float).reshape(7)
+        if label == "init":
+            sample_initial_motion(nero, args, joints=last_joints)
         check_table(nero, args, label)
         check_collision(nero, args, label, joints=last_joints)
         last_err = float(np.linalg.norm(wrap_error(last_joints, target_joints)))
@@ -755,6 +758,28 @@ def move_flange_pose_ik_joint(
             f"joint<={np.rad2deg(motion_args.move_joint_tol):.2f}deg "
             f"position<={motion_args.move_pos_tol * 1000.0:.1f}mm "
             f"orientation<={np.rad2deg(motion_args.move_rpy_tol):.2f}deg"
+        )
+    elif bool(getattr(args, "_target_approach_microstep_active", False)):
+        micro_tol_rad = float(
+            np.deg2rad(
+                max(
+                    float(
+                        getattr(
+                            args, "target_approach_microstep_joint_tol_deg", 0.6
+                        )
+                    ),
+                    0.2,
+                )
+            )
+        )
+        motion_args = copy(args)
+        motion_args.move_joint_tol = min(
+            float(getattr(args, "move_joint_tol", np.deg2rad(2.0))),
+            micro_tol_rad,
+        )
+        print(
+            f"[{label}][approach_microstep] sync joint_tol<="
+            f"{np.rad2deg(motion_args.move_joint_tol):.2f}deg"
         )
     print(f"[{label}] target_flange_pose =", np.round(flange_pose, 6).tolist())
     if args.min_flange_z is not None and float(flange_pose[2]) < float(args.min_flange_z):

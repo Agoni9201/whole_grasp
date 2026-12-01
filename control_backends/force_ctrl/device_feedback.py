@@ -1,10 +1,28 @@
-"""Read-only descriptions of SDK feedback, distinct from host commands.
+"""Device observations and the firmware query before control takeover.
 
-The Nero SDK getters used here return received messages; they do not request a
-mode change, query over CAN, or send an enable/reset command.
+Status descriptions use cached feedback only. verify_nero_firmware sends one
+SDK firmware query, without enabling motors or changing control mode.
 """
 import math
 import time
+
+
+def verify_nero_firmware(robot, configured_profile):
+    from pyAgxArm import ArmModel, resolve_firmware_profile
+
+    firmware = robot.get_firmware(timeout=1.0, min_interval=0.0)
+    if firmware is None:
+        raise RuntimeError("Nero firmware query returned no version; control takeover refused")
+    version = firmware['software_version']
+    actual_profile = resolve_firmware_profile(ArmModel.NERO, version)
+    if actual_profile != str(configured_profile).lower():
+        raise RuntimeError(
+            f"Nero firmware/profile mismatch: device={version} requires "
+            f"{actual_profile.upper()}, configured={str(configured_profile).upper()}; "
+            "control takeover refused")
+    print(f"[firmware] device={version} profile={actual_profile.upper()} "
+          f"driver={type(robot).__module__}.{type(robot).__name__}")
+    return firmware
 
 
 def _scalar(obj, name, convert):

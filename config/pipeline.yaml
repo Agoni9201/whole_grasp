@@ -22,9 +22,9 @@ wrist_camera:
   timeout: 10.0
   warmup: 30
   # Grasp uses SDK flange; servo FK uses feedback_link7. Supply independently verified transforms.
-  grasp_calib_json: /home/yx/yx/panda_ws/src/whole-grasp/config/2026-10-22_charuco_handeye.json
+  grasp_calib_json: /home/yx/yx/panda_ws/src/whole-grasp/config/2026-11-10_20-08-43_calibration.json
   grasp_convention: flange_camera_xyzw
-  servo_calib_json: /home/yx/yx/panda_ws/src/whole-grasp/config/2026-10-22_charuco_handeye.json
+  servo_calib_json: /home/yx/yx/panda_ws/src/whole-grasp/config/2026-11-10_20-08-43_calibration.json
   servo_convention: link7_cam
   servo_mount_frame: feedback_link7
 grasp:

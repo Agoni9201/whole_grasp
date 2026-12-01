@@ -10,6 +10,9 @@ captures one RGB-D frame, detects the same ArUco marker center, transforms it
 to robot base using the current flange pose and hand-eye calibration, then
 reports how tightly all predicted base-frame points cluster.
 The preview displays marker IDs, selected center depth, and saved sample count.
+Additional calibrations use the exact same observations via --compare-calib-json.
+This measures position consistency across robot poses, not absolute accuracy or
+orientation error; repeated captures at a single pose cannot validate hand-eye.
 """
 
 import argparse
@@ -136,7 +139,7 @@ def _print_stats(points):
 
 def _jsonable_sample(sample):
     out = dict(sample)
-    for key in ("P_camera", "P_base", "flange_pose", "P_camera_pnp", "P_base_pnp"):
+    for key in ("P_camera", "P_base", "flange_pose", "T_base_flange", "P_camera_pnp", "P_base_pnp"):
         if key in out and out[key] is not None:
             out[key] = np.asarray(out[key], dtype=float).tolist()
     return out
@@ -145,6 +148,8 @@ def _jsonable_sample(sample):
 def parse_args():
     p = argparse.ArgumentParser(description="Repeated ArUco hand-eye consistency check without known marker base position.")
     p.add_argument("--calib-json", required=True)
+    p.add_argument("--compare-calib-json", nargs="+", default=[],
+                   help="Compare these additional calibrations on the same captured observations")
     p.add_argument(
         "--handeye-convention",
         default="flange_camera_xyzw",
@@ -182,7 +187,11 @@ def main():
     os.makedirs(args.save_dir, exist_ok=True)
     timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
     log_path = os.path.join(args.save_dir, f"handeye_aruco_consistency_{timestamp}.json")
-    T_flange_camera = _handeye_T(args.calib_json, args.handeye_convention)
+    calibrations = {
+        path: _handeye_T(path, args.handeye_convention)
+        for path in dict.fromkeys([args.calib_json, *getattr(args, "compare_calib_json", [])])
+    }
+    T_flange_camera = calibrations[args.calib_json]
     samples = []
     locked_id = args.aruco_id
     if args.nero_interface != "socketcan" or args.nero_bitrate != 1000000:
@@ -196,6 +205,9 @@ def main():
     capture_status = "Stop and settle before saving. No robot motion commands."
 
     print("[nero] read-only feedback connection; no enable, motion or gripper commands.")
+    if len(calibrations) > 1:
+        print("[compare] Same observations for all calibrations; position consistency only.")
+        print("[compare] Keep the marker fixed; save after settling at different robot poses.")
     try:
         with NeroReadOnlyFeedback(
             args.nero_channel,
@@ -300,6 +312,7 @@ def main():
                     "P_camera": P_camera,
                     "P_base": P_base,
                     "flange_pose": np.asarray(flange_pose, dtype=float),
+                    "T_base_flange": T_base_flange,
                     "capture_dir": out_dir,
                     "feedback_stamps": [float(before_stamp), float(after_stamp)],
                 }
@@ -350,6 +363,32 @@ def main():
                     log["rgb_pnp_stats"] = dict(count=st["count"],
                                                 residual_rms_m=st["residual_rms"],
                                                 max_pairwise_m=st["max_pairwise"])
+                if len(calibrations) > 1:
+                    comparison = []
+                    for path, transform in calibrations.items():
+                        row = {"calib_json": path}
+                        for source, name in (("P_camera", "depth"), ("P_camera_pnp", "rgb_pnp")):
+                            points = [transform_point(s["T_base_flange"] @ transform, s[source])
+                                      for s in samples if source in s]
+                            if not points:
+                                continue
+                            st = _stats(points)
+                            row[name] = {
+                                "count": st["count"],
+                                "points_base_m": np.asarray(points).tolist(),
+                                "centroid_m": st["centroid"].tolist(),
+                                "rms_mm": st["residual_rms"] * 1000,
+                                "mean_mm": st["residual_mean"] * 1000,
+                                "max_to_mean_mm": st["residual_max"] * 1000,
+                                "max_pairwise_mm": st["max_pairwise"] * 1000,
+                            }
+                            print(f"[compare][{name}] {Path(path).name}: n={st['count']} "
+                                  f"rms={st['residual_rms']*1000:.2f}mm "
+                                  f"max_to_mean={st['residual_max']*1000:.2f}mm "
+                                  f"max_pairwise={st['max_pairwise']*1000:.2f}mm")
+                        comparison.append(row)
+                    log["calibration_comparison"] = comparison
+                    log["comparison_metric"] = "Fixed-marker position consistency across robot poses; not absolute accuracy or rotation error"
                 with open(log_path, "w", encoding="utf-8") as f:
                     json.dump(log, f, indent=2)
                 print(f"[log] updated {log_path}")

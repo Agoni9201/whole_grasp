@@ -65,6 +65,7 @@ class NeroPinocchioModel:
         self,
         urdf_path: str = "",
         tcp_offset: np.ndarray = None,
+        tcp_rotation: np.ndarray = None,
     ):
         if not urdf_path:
             urdf_path = _DEFAULT_URDF
@@ -81,6 +82,10 @@ class NeroPinocchioModel:
             self._tcp_offset = np.asarray(tcp_offset, dtype=np.float64).copy()
         else:
             self._tcp_offset = DEFAULT_TCP_OFFSET.copy()
+        self._tcp_rotation = (
+            np.eye(3) if tcp_rotation is None
+            else np.asarray(tcp_rotation, dtype=np.float64).reshape(3, 3).copy()
+        )
 
         # Identify arm joint indices in the Pinocchio model
         self._arm_joint_ids = []
@@ -116,7 +121,17 @@ class NeroPinocchioModel:
         return NeroPinocchioModel(
             urdf_path=self._urdf_path,
             tcp_offset=self._tcp_offset,
+            tcp_rotation=self._tcp_rotation,
         )
+
+    @classmethod
+    def for_pipeline_tcp(cls, tcp_pose, *, urdf_path=""):
+        """Create the same TCP frame used by the grasp collision planner."""
+        from scipy.spatial.transform import Rotation
+
+        pose = np.asarray(tcp_pose, dtype=np.float64).reshape(6)
+        return cls(urdf_path=urdf_path, tcp_offset=pose[:3],
+                   tcp_rotation=Rotation.from_euler("xyz", pose[3:]).as_matrix())
 
     @property
     def tcp_offset(self) -> np.ndarray:
@@ -193,7 +208,7 @@ class NeroPinocchioModel:
         # Apply tool offset (in link7 frame, rotated to world)
         tcp_offset_world = R_link7 @ self._tcp_offset
         tcp_position = p_link7 + tcp_offset_world
-        tcp_rotation = R_link7.copy()
+        tcp_rotation = R_link7 @ self._tcp_rotation
 
         return tcp_position, tcp_rotation
 
@@ -294,7 +309,7 @@ class NeroPinocchioModel:
         R_link7 = T_link7.rotation
         tcp_offset_world = R_link7 @ self._tcp_offset
         tcp_position = T_link7.translation + tcp_offset_world
-        tcp_rotation = R_link7.copy()
+        tcp_rotation = R_link7 @ self._tcp_rotation
 
         J_full = pin.getJointJacobian(
             self.model,

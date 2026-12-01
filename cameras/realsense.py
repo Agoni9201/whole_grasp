@@ -46,7 +46,7 @@ class RealSenseCamera:
     def __init__(self, serial=None, width=640, height=480, fps=30, timeout=10., warmup=30,
                  enable_depth=True, depth_preset='high_density', emitter_enabled=None,
                  laser_power=None, depth_width=None, depth_height=None, depth_fps=None,
-                 depth_filters='off'):
+                 depth_filters='off', *, color_exposure=None):
         if min(width, height, fps) <= 0 or timeout <= 0 or warmup < 0:
             raise ValueError('Invalid camera profile/timeout/warmup')
         self.serial, self.width, self.height, self.fps = serial, width, height, fps
@@ -68,6 +68,12 @@ class RealSenseCamera:
             None if emitter_enabled is None else bool(emitter_enabled)
         )
         self.laser_power = None if laser_power is None else float(laser_power)
+        if color_exposure is not None:
+            if self.backend != 'orbbec':
+                raise ValueError('camera-color-exposure is supported only on Orbbec')
+            if type(color_exposure) is not int or color_exposure <= 0:
+                raise ValueError('camera-color-exposure must be a positive integer')
+        self.color_exposure = color_exposure
         self.pipeline = None
         self.last_sequence = None
         self.lock = threading.RLock()
@@ -272,13 +278,14 @@ def camera_for(args):
                 getattr(args, 'camera_depth_height', None),
                 getattr(args, 'camera_depth_fps', None),
                 getattr(args, 'camera_depth_filters', 'off'))
-    key = (backend, *settings)
+    color_exposure = getattr(args, 'camera_color_exposure', None)
+    key = (backend, *settings, color_exposure)
     if key not in _sessions:
         if backend == 'orbbec' or settings[-1] == 'all':
             from .process_camera import ProcessCamera
-            _sessions[key] = ProcessCamera(*settings, backend=backend)
+            _sessions[key] = ProcessCamera(*settings, backend=backend, color_exposure=color_exposure)
         else:
-            _sessions[key] = create_camera(*settings, backend=backend)
+            _sessions[key] = create_camera(*settings, backend=backend, color_exposure=color_exposure)
     return _sessions[key]
 
 

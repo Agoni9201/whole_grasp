@@ -95,6 +95,8 @@ def exit_controller(monkeypatch):
     monkeypatch.setattr(shared, 'FeedbackHealthMonitor', Monitor)
     ctrl = NeroForceController.__new__(NeroForceController)
     ctrl._robot, ctrl._loop = Robot(), Loop()
+    ctrl._firmware = 'v111'
+    ctrl._robot.get_firmware = lambda **kwargs: {'software_version': '1.11'}
     ctrl._started = ctrl._robot_connected = ctrl._robot_enabled = True
     ctrl._emergency_stopped = False
     ctrl._startup_joint_margin = .08

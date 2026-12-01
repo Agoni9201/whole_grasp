@@ -8,9 +8,9 @@ from types import SimpleNamespace as NS
 import numpy as np
 import pytest
 
-from control_backends.force_ctrl.feedback_health import FeedbackHealthMonitor
+from control_backends.force_ctrl.feedback_health import FeedbackHealthMonitor, FeedbackNotReady
 from control_backends.force_ctrl.mit_loop import NeroMITLoop
-from control_backends.force_ctrl.data_types import JointCommands
+from control_backends.force_ctrl.data_types import ImpedanceConfig, JointCommands
 
 
 class Robot:
@@ -42,6 +42,17 @@ def test_fresh_feedback_contains_all_position_groups_not_just_joint7_stamp():
     assert len(sample["position_timestamps"]) == 7
     assert len(sample["motor_timestamps"]) == 7
     np.testing.assert_allclose(sample["q"], 0.0)
+
+
+@pytest.mark.parametrize(("field", "message"), [
+    ("joint_12", "MIT position feedback unavailable: joint_12"),
+    ("motor_state_1", "MIT motor feedback unavailable: joint1"),
+])
+def test_missing_sdk_frame_is_distinguished_from_invalid_feedback(field, message):
+    robot = Robot(100.0)
+    setattr(robot._parser, field, None)
+    with pytest.raises(FeedbackNotReady, match=message):
+        FeedbackHealthMonitor().read(robot, 100.01, 10.01)
 
 
 def test_velocity_and_torque_are_preserved_from_same_validated_motor_frames():
@@ -247,13 +258,23 @@ def test_missing_axis_and_broken_diagnostics_cannot_prevent_emergency_stop(tmp_p
     assert robot.estops == 1
 
 
-def _established_hold(budget=.5):
+def _established_hold(budget=.5, *, cartesian=False):
     robot = Robot()
+    pin = NS(fk_and_jacobian=lambda q: (np.zeros(3), np.eye(3), np.zeros((6, 7))))
     loop = NeroMITLoop(robot, NS(compute=lambda q: np.zeros(7)),
-                       joint_limit_buffer=0.0, hold_recovery_timeout_s=budget)
-    loop.update_commands(JointCommands(
-        pos=np.zeros(7), vel=np.zeros(7), kp=np.full(7, 30.0),
-        kd=np.ones(7), torques=np.zeros(7)))
+                       joint_limit_buffer=0.0, hold_recovery_timeout_s=budget,
+                       pin_model=pin if cartesian else None, keep_recent_control=True)
+    if cartesian:
+        loop.set_cartesian_impedance(ImpedanceConfig(
+            target_tcp=np.zeros(3), R_target=np.eye(3), target_twist=np.zeros(6),
+            K=np.ones(6), B=np.ones(6), joint_damping=np.zeros(7),
+            tau_limit_per_joint=np.full(7, 14.), q_follow=np.zeros(7),
+            follow_kp=np.ones(7), hold_joint_error_rad=np.deg2rad(2.),
+        ))
+    else:
+        loop.update_commands(JointCommands(
+            pos=np.zeros(7), vel=np.zeros(7), kp=np.full(7, 30.0),
+            kd=np.ones(7), torques=np.zeros(7)))
     loop.set_diagnostics_phase('hold')
     loop._sleep_until = lambda _: setattr(loop, '_running', False)
     loop._running = True
@@ -282,8 +303,9 @@ def _refresh_frames(robot, done, before_first=None):
         done.wait(.008)
 
 
-def test_fixed_hold_recovers_230ms_gap_without_stale_sends_or_estop(tmp_path):
-    robot, loop = _established_hold()
+@pytest.mark.parametrize("cartesian", [False, True])
+def test_fixed_hold_recovers_230ms_gap_without_stale_sends_or_estop(tmp_path, cartesian):
+    robot, loop = _established_hold(cartesian=cartesian)
     path = tmp_path / 'recovery.jsonl'
     loop.start_diagnostics(path)
     _interrupt_hold(robot, loop)
@@ -305,6 +327,59 @@ def test_fixed_hold_recovers_230ms_gap_without_stale_sends_or_estop(tmp_path):
     event = next(row for row in rows if row['type'] == 'hold_recovery')
     assert .23 <= event['interruption_s'] < .5
     assert event['fresh_samples'] == 3 and event['target_unchanged']
+    assert loop._last_hold_recovery['result'] == 'recovered'
+    assert loop._last_hold_recovery['stable_samples'] == 3
+
+
+@pytest.mark.parametrize("phase,recover", [("hold", True), ("trajectory:init", False)])
+def test_cartesian_joint34_stale_feedback_only_recovers_in_fixed_hold(phase, recover):
+    robot, loop = _established_hold(cartesian=True)
+    loop.set_diagnostics_phase(phase)
+    start = time.time()
+    for frame in vars(robot._parser).values():
+        frame.timestamp = start
+    robot._parser.joint_34.timestamp = start - .1037
+    loop._last_control_loop_start = time.perf_counter()
+    done = threading.Event()
+    sends_before_refresh = []
+    thread = threading.Thread(
+        target=_refresh_frames,
+        args=(robot, done, lambda: sends_before_refresh.append(len(robot.moves))),
+    )
+    if recover:
+        thread.start()
+    try:
+        loop._running = True
+        loop._control_loop()
+    finally:
+        done.set()
+        if recover:
+            thread.join()
+    trace = loop.recent_control_trace()
+    if recover:
+        assert sends_before_refresh == [0]
+        assert robot.estops == 0 and len(robot.moves) == 7
+        assert trace['before_sender_exit'][-1]['control_path'] == 'impedance'
+        event = trace['last_hold_recovery']
+        assert event['result'] == 'recovered' and event['stable_samples'] == 3
+        assert 'position_joint3' in event['initial_error']
+        assert event['initial_feedback']['position_age_s'][2] > .1
+    else:
+        assert robot.estops == 1 and not robot.moves
+        assert trace['last_hold_recovery'] is None
+        event = trace['feedback_fault']
+        assert event['feedback_snapshot']['position_age_s'][2] > .1
+        assert event['timing']['sent_joint_count'] == 0
+
+
+def test_new_cartesian_hold_cannot_reuse_previous_holds_recovery_budget():
+    robot, loop = _established_hold(cartesian=True)
+    loop.set_cartesian_impedance(loop._impedance_cfg)
+    _interrupt_hold(robot, loop)
+    loop._running = True
+    loop._control_loop()
+    assert robot.estops == 1 and not robot.moves
+    assert loop.recent_control_trace()['last_hold_recovery'] is None
 
 
 def test_fixed_hold_waits_without_sending_commands_on_stale_feedback():
@@ -316,6 +391,33 @@ def test_fixed_hold_waits_without_sending_commands_on_stale_feedback():
     loop._control_loop()
     assert robot.estops == 1 and not robot.moves
     assert 'recovery failed within 0.080s' in loop.last_error
+    assert loop._last_hold_recovery['stale_reads'] > 0
+    assert loop._last_hold_recovery['fresh_reads'] == 0
+    assert loop._last_hold_recovery['result'] == 'failed'
+
+
+def test_hold_recovery_distinguishes_fresh_but_nonadvancing_feedback(tmp_path):
+    robot, loop = _established_hold(.08)
+    _interrupt_hold(robot, loop, gap=.04)
+    loop._feedback_health.max_control_gap_s = .02
+    # The cached frame remains younger than the age limit but never advances.
+    now = time.time()
+    for frame in vars(robot._parser).values():
+        frame.timestamp = now
+    path = tmp_path/'nonadvancing.jsonl'
+    loop.start_diagnostics(path)
+    loop._running = True
+    loop._control_loop()
+    loop.stop_diagnostics()
+    assert robot.estops == 1 and not robot.moves
+    trace = loop._last_hold_recovery
+    assert trace['fresh_reads'] > 1 and trace['stale_reads'] == 0
+    assert trace['nonadvancing_reads'] > 0 and trace['stable_samples'] == 0
+    assert trace['result'] == 'failed'
+    rows = list(map(json.loads, path.read_text().splitlines()))
+    fault = next(row for row in rows if row['type'] == 'fault')
+    assert fault['last_hold_recovery'] == trace
+    assert fault['last_hold_recovery']['initial_error'].startswith('ControlDeadlineMissed:')
 
 
 @pytest.mark.parametrize('phase', ['trajectory:grasp', 'gripper_close', 'initializing'])
@@ -344,8 +446,9 @@ def test_hold_label_does_not_bypass_active_control_safety(moving_mode):
     assert robot.estops == 1 and not robot.moves
 
 
-def test_drift_during_fixed_hold_recovery_is_not_silently_recentered():
-    robot, loop = _established_hold()
+@pytest.mark.parametrize("cartesian", [False, True])
+def test_drift_during_fixed_hold_recovery_is_not_silently_recentered(cartesian):
+    robot, loop = _established_hold(cartesian=cartesian)
     _interrupt_hold(robot, loop)
     for frame in vars(robot._parser).values():
         frame.timestamp = time.time()

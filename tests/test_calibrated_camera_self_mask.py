@@ -7,7 +7,7 @@ import cv2
 import numpy as np
 import pytest
 
-from real_nero_grasp.camera_self_mask import calibrated_self_mask, validate_self_mask_settings
+from real_nero_grasp.camera_self_mask import CameraSelfMaskMismatch, calibrated_self_mask, validate_self_mask_settings
 from real_nero_grasp.perception import apply_camera_self_occlusion_mask, capture_rgbd_xyz_frame
 
 
@@ -83,6 +83,30 @@ def test_black_cable_joining_finger_does_not_grow_mask(capture):
     assert mask[1010, 900] > 0
     assert mask[900, 600] == 0
     assert mask[955, 750] == 0
+
+
+@pytest.mark.parametrize('color, rejected', [((10, 20, 40), False),
+                                            ((40, 20, 10), True),
+                                            ((10, 10, 10), True)])
+def test_calibrated_finger_color_preserves_warm_dark_background_but_detects_black_extension(
+        capture, color, rejected):
+    image, meta, _, directory = capture
+    calibration = json.loads(CALIBRATION.read_text())
+    calibration['mask_color_guard'] = dict(max_channel_spread=46, max_red_over_blue=5)
+    path = directory/'color_profile.json'
+    path.write_text(json.dumps(calibration))
+    reference = np.zeros(image.shape[:2], np.uint8)
+    cv2.fillPoly(reference, [np.asarray(p, np.int32) for p in calibration['polygons_px']], 1)
+    outer = ((cv2.dilate(reference, np.ones((17, 17), np.uint8)) > 0)
+             & ~(cv2.dilate(reference, np.ones((5, 5), np.uint8)) > 0))
+    image[outer] = color
+    if rejected:
+        with pytest.raises(CameraSelfMaskMismatch):
+            calibrated_self_mask(image, path, meta)
+    else:
+        mask, report = calibrated_self_mask(image, path, meta)
+        assert report['validation_passed'] and not mask[outer].any()
+        assert report['outer_colored_dark_pixels'] == int(outer.sum())
 
 
 def test_failed_silhouette_saves_diagnostics_without_masking_xyz(capture):

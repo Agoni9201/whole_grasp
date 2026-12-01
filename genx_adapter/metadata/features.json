@@ -1,0 +1,76 @@
+{
+  "version": "m1-geometry-v1",
+  "scene_fields": [
+    [
+      "z_obj",
+      512
+    ],
+    [
+      "z_env",
+      17
+    ],
+    [
+      "z_table",
+      6
+    ],
+    [
+      "q_cur",
+      7
+    ],
+    [
+      "z_frame",
+      9
+    ]
+  ],
+  "frame_position_scale_m": 1.0,
+  "environment_radius_m": 0.35,
+  "environment_min_height_m": 0.015,
+  "octant_order": "index = 4*(dx>=0) + 2*(dy>=0) + (dz>=0)",
+  "table": "[nx, ny, nz, plane_offset_m, signed_center_distance_m, clearance_m]",
+  "frame": "[center_xyz_m / scale, rotation_col0_xyz, rotation_col1_xyz]",
+  "joint_normalization": "2*(q-lower)/(upper-lower)-1",
+  "joint_names": [
+    "joint1",
+    "joint2",
+    "joint3",
+    "joint4",
+    "joint5",
+    "joint6",
+    "joint7"
+  ],
+  "joint_limits_rad": [
+    [
+      -2.70526,
+      2.70526
+    ],
+    [
+      -1.74,
+      1.74
+    ],
+    [
+      -2.75,
+      2.75
+    ],
+    [
+      -1.01,
+      2.14
+    ],
+    [
+      -2.75,
+      2.75
+    ],
+    [
+      -0.73,
+      0.95
+    ],
+    [
+      -1.5707963,
+      1.5707963
+    ]
+  ],
+  "ik_urdf_sha256": "c297c4bd2caeff44c673ae69070fc80f950510c0cb33cfa8b81b5bc774e91278",
+  "units": {
+    "length": "m",
+    "joints": "rad"
+  }
+}

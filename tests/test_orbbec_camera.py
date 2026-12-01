@@ -87,6 +87,14 @@ def camera(**kwargs):
     return OrbbecCamera(width=4,height=3,depth_width=2,depth_height=2,warmup=0,timeout=.02,**kwargs)
 
 
+def test_serial_mismatch_reports_connected_device_without_starting_stream(sdk):
+    _, calls = sdk
+    with pytest.raises(RuntimeError) as error:
+        camera(serial='old-camera').start()
+    assert 'old-camera' in str(error.value) and 'OB123' in str(error.value)
+    assert not calls
+
+
 def test_exact_modes_never_fall_back_in_resolution_or_fps():
     p = profile(1280,800,30,'y16')
     assert select_profile(ProfileList([p]),1280,800,30,('y16',)) is p
@@ -172,6 +180,8 @@ def test_registry_dispatches_orbbec_to_camera_process_without_importing_sdk():
         b = camera_for(NS(camera_backend='realsense'))
         assert isinstance(a,ProcessCamera) and a.backend=='orbbec' and a is not b
         assert a is camera_for(NS(camera_backend='orbbec')) and a.pipeline is None
+        adjusted = camera_for(NS(camera_backend='orbbec', camera_color_exposure=70))
+        assert adjusted is not a and adjusted.color_exposure == 70
         with pytest.raises(ValueError,match='laser_power'):
             create_camera(backend='orbbec',laser_power=360)
     finally:
@@ -179,6 +189,7 @@ def test_registry_dispatches_orbbec_to_camera_process_without_importing_sdk():
 
 
 def test_orbbec_config_does_not_inherit_d435_serial_calibration_or_mask():
+    import json
     from pathlib import Path
     from cameras.options import add_camera_arguments,apply_pipeline_defaults
     p = argparse.ArgumentParser()
@@ -187,16 +198,19 @@ def test_orbbec_config_does_not_inherit_d435_serial_calibration_or_mask():
     p.add_argument('--handeye')
     p.add_argument('--camera-self-mask',action='store_true')
     p.add_argument('--camera-self-mask-calibration')
+    p.add_argument('--yolo-weights')
     argv = ['--config','config/pipeline_orbbec.yaml']
     apply_pipeline_defaults(p,argv)
     a = p.parse_args(argv)
-    assert a.camera_backend=='orbbec' and a.camera_serial=='CP0T963000S4'
-    # Orbbec now has its own measured trial calibration and 100mm mask;
-    # their absence was only true before the November 3/5 setup updates.
-    assert Path(a.calib_json).name == 'orbbec_handeye_20261103_trial.json'
+    assert a.camera_backend=='orbbec' and a.camera_serial=='CP0F4630000K'
+    assert Path(a.calib_json).name == '2026-11-26_11-11-14_calibration.json'
     assert a.calib_json == a.handeye and Path(a.calib_json).is_file()
+    assert Path(a.yolo_weights) == Path('models/food18_visible_dual_v2_nov25_best.pt').resolve()
+    assert p.parse_args(argv+['--yolo-weights','other.pt']).yolo_weights == 'other.pt'
     assert a.camera_self_mask
-    assert Path(a.camera_self_mask_calibration).name == 'orbbec_self_mask_20261105_100mm_threeframe_trial.json'
-    assert Path(a.camera_self_mask_calibration).is_file()
+    mask_config = Path(a.camera_self_mask_calibration)
+    assert mask_config.name == 'orbbec_self_mask_20261111_cp0f_100mm_reference.json'
+    assert json.loads(mask_config.read_text())['mask_mode'] == 'fixed_outline'
     assert a.camera_laser_power is None and a.camera_depth_height==800
+    assert a.camera_color_exposure == 70
     assert p.parse_args(argv+['--camera-depth-height','720']).camera_depth_height==720

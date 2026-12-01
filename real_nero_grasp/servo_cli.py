@@ -123,6 +123,8 @@ def servo_parser():
                    help="Show current RGB/hand/depth and servo hold reason; Q/Esc closes via controlled shutdown")
     p.add_argument("--servo-diagnostics", action="store_true",
                    help="Record 1 Hz read-only servo motion/torque diagnostics under logs and print asynchronously")
+    p.add_argument("--servo-push-recovery", action="store_true",
+                   help="Pause hand following on measured motion away from its command; restore the fixed impedance target before resuming")
     p.add_argument("--impedance-max-position-error", type=float, default=0.015)
     p.add_argument("--impedance-max-orientation-error-deg", type=float, default=5.0)
     p.add_argument("--impedance-target-linear-vel", type=float, default=0.03)

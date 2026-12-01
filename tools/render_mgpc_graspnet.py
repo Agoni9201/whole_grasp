@@ -45,7 +45,15 @@ def render_snapshot(directory,datasets,environment,environment_rgb,center):
             witness=min(witnesses,key=lambda w:w['metrics']['margin']) if witnesses and candidate['status']!='workflow_pass' else None
             if witness: caps=witness['robot_capsules']
             for a,b,radius,name in caps:
-                ax.plot(*np.asarray([a,b]).T,color='#d9a817',linewidth=5 if name=='gripper_body' else 2)
+                if isinstance(radius, list):
+                    box_basis = np.asarray(b).T * np.asarray(radius)[:, None]
+                    for axis in range(3):
+                        u, v = np.delete(box_basis, axis, axis=0)
+                        for offset in (u+v, u-v, -u+v, -u-v):
+                            edge = np.asarray(a) + offset + np.array([-box_basis[axis], box_basis[axis]])
+                            ax.plot(*edge.T,color='#d9a817',linewidth=1)
+                else:
+                    ax.plot(*np.asarray([a,b]).T,color='#d9a817',linewidth=5 if name=='gripper_body' else 2)
             for points in candidate.get('network_witness',{}).values():
                 if len(points): ax.scatter(*np.asarray(points).T,c='#ef3340',s=9,depthshade=False)
             if witness and witness['metrics'].get('nearest_point_base'):
@@ -157,8 +165,17 @@ function pointsTrace(points,color,scene,name,size=2){return {type:'scatter3d',mo
 function lineTrace(points,color,scene,name,width=5){return {type:'scatter3d',mode:'lines',scene,name,
  x:points.map(v=>v[0]),y:points.map(v=>v[1]),z:points.map(v=>v[2]),
  line:{color,width},hovertemplate:name+'<extra></extra>'};}
-function capsuleTrace(capsule,scene,highlight=false){
- const [a,b,r,name]=capsule,axis=b.map((v,i)=>v-a[i]),length=Math.hypot(...axis),d=length>1e-9?axis.map(v=>v/length):[0,0,1];
+function collisionTrace(shape,scene,highlight=false){
+ const [a,b,r,name]=shape,color=highlight?'#ff4b51':'#f4c64e';
+ if(Array.isArray(r)){
+  const signs=[[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]];
+  const corners=signs.map(s=>a.map((p,i)=>p+b[i].reduce((sum,axis,j)=>sum+axis*r[j]*s[j],0)));
+  return {type:'mesh3d',scene,name,color,opacity:highlight?.65:.35,
+   x:corners.map(p=>p[0]),y:corners.map(p=>p[1]),z:corners.map(p=>p[2]),
+   i:[0,0,4,4,0,0,1,1,2,2,3,3],j:[2,3,5,6,1,5,2,6,3,7,0,4],k:[1,2,6,7,5,4,6,5,7,6,4,7],
+   hovertemplate:name+'<extra></extra>'};
+ }
+ const axis=b.map((v,i)=>v-a[i]),length=Math.hypot(...axis),d=length>1e-9?axis.map(v=>v/length):[0,0,1];
  const helper=Math.abs(d[2])<.9?[0,0,1]:[0,1,0];
  const cross=(u,v)=>[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
  let u=cross(d,helper);u=u.map(v=>v/Math.hypot(...u));const v=cross(d,u);
@@ -168,7 +185,6 @@ function capsuleTrace(capsule,scene,highlight=false){
   for(let k=0;k<=16;k++){const angle=k*2*Math.PI/16;
    const q=a.map((n,i)=>n+axial*d[i]+radial*(Math.cos(angle)*u[i]+Math.sin(angle)*v[i]));
    xx.push(q[0]);yy.push(q[1]);zz.push(q[2]);}x.push(xx);y.push(yy);z.push(zz);}
- const color=highlight?'#ff4b51':'#f4c64e';
  return {type:'surface',scene,x,y,z,name,showscale:false,opacity:highlight?.65:.35,
  colorscale:[[0,color],[1,color]],hovertemplate:name+' / radius '+(r*1000).toFixed(1)+' mm<extra></extra>'};}
 function refreshOptions(){
@@ -221,7 +237,7 @@ function drawAll(){
   }
   const witnessIndex=Number(document.getElementById('witness-'+letter).value),w=(c.path_witnesses||[])[witnessIndex];
   const capsules=w?w.robot_capsules:c.preview_capsules;
-  capsules.forEach(cap=>traces.push(capsuleTrace(cap,scene,w&&cap[3]===w.metrics.primitive)));
+  capsules.forEach(shape=>traces.push(collisionTrace(shape,scene,w&&shape[3]===w.metrics.primitive)));
   if(w&&w.metrics.nearest_point_base){const q=w.metrics.nearest_point_base;
    traces.push(pointsTrace([q],'#ff2b41',scene,'最小间隙见证点',7));
    if(w.metrics.capsule_a_base)traces.push(lineTrace([q,w.metrics.capsule_a_base],'#ff2b41',scene,'见证点到碰撞部件',3));}

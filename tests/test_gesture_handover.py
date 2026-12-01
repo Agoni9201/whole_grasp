@@ -449,18 +449,21 @@ def test_hand_target_selects_receiver_with_two_hands_and_retains_rgb_control_wit
 
 
 @pytest.mark.parametrize('mode', ['gesture', 'fusion'])
-def test_loaded_command_is_preserved_during_grasp_to_servo_handoff(monkeypatch, mode):
+def test_loaded_command_is_retained_without_resending_during_handoff(monkeypatch, mode):
     from handoff.grasp_to_servo_handoff import handoff_after_lift
     import real_nero_grasp.mit_trajectory_executor as executor
     writes = []
     gripper = NS(move_gripper_m=lambda **values: writes.append(values))
-    arm = NS(gripper=gripper, _last_gripper_command=dict(width=.035, force=.5))
+    arm = NS(gripper=gripper, _last_gripper_command=dict(width=.035, force=.5),
+              get_joint_angles=lambda: np.zeros(7))
     session = NS(ensure_started=lambda: None, get_robot=lambda: NS())
     monkeypatch.setattr(executor, 'get_mit_session', lambda *args: session)
+    import handoff.grasp_to_servo_handoff as handoff
+    monkeypatch.setattr(handoff, '_confirm_mit_position_hold', lambda *args: None)
     args = NS(gesture_handover=mode == 'gesture', fusion_handover='shadow' if mode == 'fusion' else None,
-              trajectory_executor='mit', gripper_force=.5)
+              trajectory_executor='move_j', nero_firmware='V111', gripper_force=.5)
     handoff_after_lift(arm, args, NS(contact_width=.040))
-    assert writes and all(row == dict(value=.035, force=.5) for row in writes)
+    assert writes == []
     assert args._servo_gripper.last_command == dict(width=.035, force=.5)
 
 

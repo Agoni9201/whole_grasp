@@ -214,6 +214,7 @@ def _session_control_hooks():
         confirm_motion=confirm_motion,
         wait_until_gripper_open=wait_until_gripper_open,
         move_initial=move_initial, # 人工确认→关节运动→到位等待
+        execute_cartesian_initial_route=_execute_cartesian_initial_route,
     )
 
 
@@ -1370,11 +1371,14 @@ def recapture_original_target_after_clear(
     args,
     reference_mask,
     reference_inst,
+    *,
+    appearance_reference=None,
 ):
     return _perception_impl.recapture_original_target_after_clear(
         args,
         reference_mask,
         reference_inst,
+        appearance_reference=appearance_reference,
         capture_target_cloud_with_retries_hook=capture_target_cloud_with_retries,
     )
 
@@ -1385,6 +1389,8 @@ def capture_active_projected_target_cloud(
     T_base_camera,
     target_center_base,
     view_label,
+    *,
+    appearance_reference=None,
 ):
     return _perception_impl.capture_active_projected_target_cloud(
         args,
@@ -1392,6 +1398,7 @@ def capture_active_projected_target_cloud(
         T_base_camera,
         target_center_base,
         view_label,
+        appearance_reference=appearance_reference,
         active_view_second_capture_args_hook=_active_view_second_capture_args,
         capture_rgbd_xyz_frame_hook=capture_rgbd_xyz_frame,
         mask_from_projected_target_center_hook=mask_from_projected_target_center,
@@ -1511,6 +1518,8 @@ def register_active_fusion_views(
     T_base_camera0,
     out_dir,
     args,
+    *,
+    background_transforms=None,
 ):
     return _pointcloud_fusion_impl.register_active_fusion_views(
         view_names,
@@ -1519,6 +1528,7 @@ def register_active_fusion_views(
         T_base_camera0,
         out_dir,
         args,
+        background_transforms=background_transforms,
         points_from_cloud_hook=_points_from_cloud,
         downsample_points_hook=_downsample_points,
         nn_stats_hook=_nn_stats,
@@ -1864,23 +1874,29 @@ def _urdf_chain_geometry(joint_angles, args):
 
 
 def _joint_path_tcp_z_profile(q_start, q_target, args):
+    gripper_vertices = None
+    if getattr(args, "unified_cartesian_control", False):
+        from .graspgenx_integration import open_gripper_vertices_tcp
+        gripper_vertices = open_gripper_vertices_tcp(args)
     return _collision_impl._joint_path_tcp_z_profile(
         q_start,
         q_target,
         args,
         urdf_chain_geometry_hook=_urdf_chain_geometry,
+        gripper_vertices_tcp=gripper_vertices,
     )
 
 
 
 
-def _preflight_initial_table_path(arm, target_joints, args):
+def _preflight_initial_table_path(arm, target_joints, args, *, start_joints=None):
     """Reject an unsafe initial move before any motion command is transmitted."""
     if not table_guard_enabled(args):
         return None
     min_z = table_guard_min_tcp_z(args)
     try:
-        current_joints = np.asarray(arm.get_joint_angles(), dtype=float).reshape(7)
+        current_joints = (np.asarray(arm.get_joint_angles(), dtype=float).reshape(7)
+                          if start_joints is None else start_joints)
         current_tcp = np.asarray(arm.get_tcp_pose(), dtype=float).reshape(6)
     except Exception as exc:
         raise UnsafeMotionTarget(
@@ -1925,6 +1941,18 @@ def _preflight_initial_table_path(arm, target_joints, args):
             f"at sample {metrics['min_sample']}/{metrics['samples'] - 1}, below "
             f"min_tcp_z={min_z:.4f}m; no motion command was sent"
         )
+    if "gripper_z_values" in metrics:
+        lowest_sample = int(np.argmin(metrics["gripper_z_values"]))
+        clearance = float(metrics["gripper_z_values"][lowest_sample] - args.table_z)
+        required = float(args.motion_path_min_clearance)
+        if not np.isfinite(clearance) or clearance < required:
+            raise UnsafeMotionTarget(
+                f"init gripper CAD/table clearance={clearance * 1000:.2f}mm "
+                f"< required {required * 1000:.2f}mm at sample "
+                f"{lowest_sample}/{metrics['samples'] - 1}. Initial motion was not commanded."
+            )
+        print(f"[init][gripper_table_preflight] min_clearance={clearance * 1000:.2f}mm "
+              f"required={required * 1000:.2f}mm sample={lowest_sample}")
     print(
         f"[init][table_preflight] current_z={live_z:.4f}m "
         f"modeled_start_z={metrics['start_z']:.4f}m "
@@ -1932,6 +1960,24 @@ def _preflight_initial_table_path(arm, target_joints, args):
         f"samples={metrics['samples']} min_allowed={min_z:.4f}m"
     )
     return metrics
+
+
+def _execute_cartesian_initial_route(arm, args, target_joints):
+    from .mit_trajectory_executor import get_mit_session
+
+    # The initial leg has no captured environment map yet. Use the same
+    # measured start for its table preflight and trajectory after confirmation.
+    start = np.asarray(arm.get_joint_angles(), dtype=float).reshape(7)
+    _preflight_initial_table_path(arm, target_joints, args, start_joints=start)
+    _, flange = _urdf_chain_geometry(target_joints, args)
+    tcp = _tcp_transform_from_joints(target_joints, args)
+    stage = PlannedJointStage("init", _as_pose_list(tcp), _as_pose_list(flange), target_joints, "free_open")
+    session = get_mit_session(arm, args)
+    args._workflow_motion_sent = True
+    session.execute_stages(
+        (stage,), start, args, stage.label,
+        runtime_guard=lambda arm_, args_, label, joints: check_table_guard_current(arm_, args_, label),
+    )
 
 
 def _camera_collision_capsules(T_base_flange, args, body_radius):
@@ -1943,12 +1989,18 @@ def _camera_collision_capsules(T_base_flange, args, body_radius):
     )
 
 
+def _camera_collision_geometry(T_base_flange, args, body_radius):
+    return _collision_impl._camera_collision_geometry(
+        T_base_flange, args, body_radius, handeye_transform_hook=handeye_transform,
+    )
+
+
 def _active_robot_capsules(joint_angles, args):
     return _collision_impl._active_robot_capsules(
         joint_angles,
         args,
         urdf_chain_geometry_hook=_urdf_chain_geometry,
-        camera_collision_capsules_hook=_camera_collision_capsules,
+        camera_collision_capsules_hook=_camera_collision_geometry,
     )
 
 
@@ -1996,7 +2048,7 @@ def _motion_robot_capsules(
         urdf_chain_geometry_hook=_urdf_chain_geometry,
         make_T_from_pose_hook=_make_T_from_pose,
         open_gripper_finger_capsules_hook=_motion_open_gripper_finger_capsules,
-        camera_collision_capsules_hook=_camera_collision_capsules,
+        camera_collision_capsules_hook=_camera_collision_geometry,
     )
 
 
@@ -2011,7 +2063,7 @@ def _motion_self_filter_capsules(joint_angles, args):
     )
 
 
-def filter_motion_robot_self_points(points, joint_angles, args, label):
+def filter_motion_robot_self_points(points, joint_angles, args, label, *, return_keep_mask=False):
     return _collision_impl.filter_motion_robot_self_points(
         points,
         joint_angles,
@@ -2019,6 +2071,7 @@ def filter_motion_robot_self_points(points, joint_angles, args, label):
         label,
         motion_self_filter_capsules_hook=_motion_self_filter_capsules,
         point_segment_distances_hook=_point_segment_distances,
+        return_keep_mask=return_keep_mask,
     )
 
 
@@ -2042,15 +2095,19 @@ def _active_motion_capture_base(
     capture_base = transform_cloud(capture_cloud, T_base_camera)
     if not bool(getattr(args, "motion_self_filter", True)):
         return capture_base
-    filtered_points = filter_motion_robot_self_points(
-        _points_from_cloud(capture_base),
+    points = _points_from_cloud(capture_base)
+    keep = filter_motion_robot_self_points(
+        points,
         np.asarray(capture_joints, dtype=float).reshape(7),
         args,
         label,
+        return_keep_mask=True,
     )
-    # Motion occupancy does not consume RGB, so intentionally rebuild only
-    # geometry instead of risking a stale point/color correspondence.
-    return _make_cloud_from_points_colors(filtered_points)
+    # Preserve the original float32 geometry and its matching captured RGB.
+    # This cloud also feeds fusion previews, not just collision occupancy.
+    colors = np.asarray(capture_base.colors)
+    return _make_cloud_from_points_colors(
+        points[keep], colors[keep] if len(colors) == len(points) else None)
 
 
 def prepare_motion_safety_scene(
@@ -2202,6 +2259,7 @@ def _build_active_view_candidates(
     orbit_geometry=None,
     target_center_override=None,
     obstacle_cloud=None,
+    nbv_rgbd=None,
 ):
     if (
         str(getattr(args, "trajectory_executor", "move_j")) == "mit"
@@ -2212,6 +2270,7 @@ def _build_active_view_candidates(
             arm, args, target_cloud, scene_cloud, T_base_camera0,
             orbit_lateral_axis=orbit_lateral_axis, orbit_geometry=orbit_geometry,
             target_center_override=target_center_override, obstacles=obstacle_cloud,
+            nbv_rgbd=nbv_rgbd,
         )
     return _active_view_impl._build_active_view_candidates(
         arm,
@@ -2223,6 +2282,7 @@ def _build_active_view_candidates(
         orbit_geometry=orbit_geometry,
         target_center_override=target_center_override,
         obstacle_cloud=obstacle_cloud,
+        nbv_rgbd=nbv_rgbd,
         hooks=_active_view_hooks(),
     )
 
@@ -2245,11 +2305,12 @@ def _active_view_candidate_angle(cand):
     return _active_view_impl._active_view_candidate_angle(cand)
 
 
-def _active_side_selection_order(valid, args):
+def _active_side_selection_order(valid, args, *, measured_proxy=None):
     return _active_view_impl._active_side_selection_order(
         valid,
         args,
         hooks=_active_view_hooks(),
+        measured_proxy=measured_proxy,
     )
 
 
@@ -2297,6 +2358,8 @@ def run_optional_active_view(
     T_base_camera0,
     first_inst,
     out_dir,
+    *,
+    center_grasp=None,
 ):
     return _active_view_impl.run_optional_active_view(
         arm,
@@ -2307,6 +2370,7 @@ def run_optional_active_view(
         first_inst,
         out_dir,
         hooks=_active_view_hooks(),
+        center_grasp=center_grasp,
     )
 
 
@@ -2909,6 +2973,8 @@ def plan_up_and_over_grasp_sequence(
     planning_stage_cache=None,
     planning_metrics=None,
     validation_only=False,
+    *,
+    settled_grasp_plan=None,
 ):
     return _grasp_planner_impl.plan_up_and_over_grasp_sequence(
         arm,
@@ -2929,6 +2995,7 @@ def plan_up_and_over_grasp_sequence(
         planning_stage_cache=planning_stage_cache,
         planning_metrics=planning_metrics,
         validation_only=bool(validation_only),
+        settled_grasp_plan=settled_grasp_plan,
         prepare_motion_safety_scene_hook=prepare_motion_safety_scene,
         assert_pickup_payload_table_start_hook=assert_pickup_payload_table_start,
         plan_guarded_route_hook=_plan_guarded_route,
@@ -3097,7 +3164,7 @@ def plan_and_maybe_execute_grasp(
     )
 
 
-def maybe_clear_obstacles_before_active(arm, args, captured):
+def maybe_clear_obstacles_before_active(arm, args, captured, **policy_options):
     return _clear_policy_impl.maybe_clear_obstacles_before_active(
         arm,
         args,
@@ -3115,6 +3182,7 @@ def maybe_clear_obstacles_before_active(arm, args, captured):
         record_workflow_motion_hook=record_workflow_motion,
         run_optional_active_view_hook=run_optional_active_view,
         recapture_original_target_after_clear_hook=recapture_original_target_after_clear,
+        **policy_options,
     )
 
 
@@ -3133,6 +3201,10 @@ def _workflow_hooks(args=None):
         plan_and_maybe_execute_grasp=plan_and_maybe_execute_grasp,# 规划抓取，并按条件执行
         record_workflow_motion=record_workflow_motion,# 记录工作流运动
         with_workflow_motion=with_workflow_motion, # 为操作附加工作流运动相关处理
+        recapture_original_target_after_clear=(
+            recapture_original_target_after_clear
+            if getattr(args, "occlusion_guided_grasp", False) else None
+        ),
         after_grasp_lifted=(
             _servo_delivery_after_grasp # 抓取并抬起后的可选回调
             if getattr(args, "enable_servo_delivery", False)
@@ -3194,8 +3266,14 @@ def main(argv=None):
             if result.status not in {
                 GraspAttemptStatus.SUCCESS, GraspAttemptStatus.PLANNED_ONLY,
                 GraspAttemptStatus.CONTACT_CHECKED,
+                GraspAttemptStatus.MANUAL_COLLECTED,
             }:
                 exit_code = 2
+    except GraspNotDetected as exc:
+        terminal_status = "grasp_not_detected"
+        terminal_exception = exc
+        print(f"[gripper][abort] {exc}")
+        exit_code = 2
     except CameraSelfMaskMismatch as exc:
         terminal_status = "capture_failed"
         terminal_exception = exc
@@ -3214,7 +3292,7 @@ def main(argv=None):
         terminal_status = "safety_stop"
         terminal_exception = exc
         print(f"[protect][motion] {exc}")
-        print("[protect][motion] Program exited after requesting electronic emergency stop.")
+        print("[protect][motion] Workflow stopped; the specific stop result is reported above.")
         exit_code = 3
     except KeyboardInterrupt as exc:
         terminal_status = "keyboard_interrupt"

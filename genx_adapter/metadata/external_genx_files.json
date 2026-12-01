@@ -1,0 +1,30 @@
+[
+  {
+    "source_file": "/home/yxdw/project/whole-grasp/third_party/GraspGenX/ext/graspgenx_checkpoints/release/gen/epoch_736.pth",
+    "relative_to_genx_root": "ext/graspgenx_checkpoints/release/gen/epoch_736.pth",
+    "bytes": 1210918342,
+    "sha256": "8b55f31cdb8340a573b4df27b027c15cff326bd6debcb389bf631d2aaab7ac44",
+    "included_in_bundle": false
+  },
+  {
+    "source_file": "/home/yxdw/project/whole-grasp/third_party/GraspGenX/ext/graspgenx_checkpoints/release/gen/config.yaml",
+    "relative_to_genx_root": "ext/graspgenx_checkpoints/release/gen/config.yaml",
+    "bytes": 4006,
+    "sha256": "16aedbdc23441a1db818261b865f55bd71451d6224fc514615e0d1ab744b7dcb",
+    "included_in_bundle": false
+  },
+  {
+    "source_file": "/home/yxdw/project/whole-grasp/third_party/GraspGenX/ext/graspgenx_checkpoints/release/dis/epoch_1056.pth",
+    "relative_to_genx_root": "ext/graspgenx_checkpoints/release/dis/epoch_1056.pth",
+    "bytes": 483889478,
+    "sha256": "cbf3f3bdb2e4c03fca8486ed24de0e6a8a859e6bd22bce2f1434a610335abd3e",
+    "included_in_bundle": false
+  },
+  {
+    "source_file": "/home/yxdw/project/whole-grasp/third_party/GraspGenX/ext/graspgenx_checkpoints/release/dis/config.yaml",
+    "relative_to_genx_root": "ext/graspgenx_checkpoints/release/dis/config.yaml",
+    "bytes": 4024,
+    "sha256": "43cf8ea0ade67d938040bde0df318b3f4c9c19e4f88d97052dc175df2c28c8e7",
+    "included_in_bundle": false
+  }
+]

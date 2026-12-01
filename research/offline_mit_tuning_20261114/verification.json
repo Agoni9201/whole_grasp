@@ -1,0 +1,18 @@
+{
+  "checks_passed": 8,
+  "checks": [
+    "Independent polynomial derivative and C3 endpoint checks",
+    "100 paths: reference quintic equivalence and dense velocity/acceleration limits",
+    "Corner preservation: a two-edge path is not replaced with a direct shortcut",
+    "20 model poses: zero static addition and independent mass-matrix acceleration identity",
+    "Full manifest: every selected source processed; no invalid JSON; gain-set coverage accounted",
+    "All 25 historical trajectory files: recorded geometry and rate bounds preserved",
+    "All saved cycles accounted in inverse dynamics; no static gravity double-counting",
+    "Active source/config hashes unchanged; offline candidate cannot be labelled deployable or optimal"
+  ],
+  "historical_files": 59,
+  "historical_cycles": 178806,
+  "dynamic_cycles_evaluated": 178685,
+  "dynamic_cycles_excluded_with_reason": 121,
+  "physical_changed_gain_validation_performed": false
+}

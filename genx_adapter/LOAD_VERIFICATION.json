@@ -1,0 +1,48 @@
+{
+  "passed": true,
+  "models": {
+    "E1": {
+      "device": "cpu",
+      "genx_imported": false,
+      "training_targets": 48,
+      "output_shape": [
+        4,
+        6
+      ],
+      "max_abs_error": 2.384185791015625e-07,
+      "nonzero_output": true,
+      "atol": 1e-05,
+      "rtol": 1e-05
+    },
+    "E2": {
+      "device": "cpu",
+      "genx_imported": false,
+      "training_targets": 63,
+      "output_shape": [
+        64,
+        6
+      ],
+      "max_abs_error": 1.3113021850585938e-06,
+      "nonzero_output": true,
+      "atol": 1e-05,
+      "rtol": 1e-05
+    },
+    "E3": {
+      "device": "cpu",
+      "genx_imported": false,
+      "training_targets": 63,
+      "output_shape": [
+        64,
+        6
+      ],
+      "max_abs_error": 8.344650268554688e-07,
+      "nonzero_output": true,
+      "atol": 1e-05,
+      "rtol": 1e-05
+    }
+  },
+  "optimizer_steps": 0,
+  "full_genx_rollout_executed": false,
+  "robot_motion_executed": false,
+  "scope": "Source-machine CPU cold loads of the copied network and checkpoints using recorded probes."
+}

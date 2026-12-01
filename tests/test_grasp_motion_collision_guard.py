@@ -2,6 +2,7 @@ import json
 import unittest
 import sys
 import tempfile
+from dataclasses import replace
 from types import SimpleNamespace
 from unittest import mock
 
@@ -45,6 +46,109 @@ def safety_scene(environment, target=None):
 
 
 class GraspMotionCollisionGuardTest(unittest.TestCase):
+    def test_genx_finger_uses_spatial_neighbors_and_signed_cad_distances(self):
+        from real_nero_grasp.gripper_geometry import _FingerCAD
+        from real_nero_grasp.visualization import get_o3d
+
+        o3d = get_o3d()
+        mesh = o3d.geometry.TriangleMesh.create_box(.020, .020, .020)
+        cad = _FingerCAD(o3d, mesh, np.eye(4))
+        primitive = "gripper_finger_+1"
+        args = motion_args()
+        args.grasp_generator = "graspgenx"
+        args.graspgenx_finger_clearance_samples = 5
+        args.motion_path_min_clearance = args.motion_runtime_stop_clearance = .005
+        # The last point is closer to the CAD than four of these points but
+        # farther from the anchor. The anchor itself is inside the CAD.
+        points = np.array([[x, .010, .010] for x in (.019, .022, .023, .024, .025)]
+                          + [[.0205, .019, .010]], dtype=np.float32)
+        context = runner._motion_context(safety_scene(points), "target_approach")
+        position = np.zeros(3)
+        with mock.patch("real_nero_grasp.collision.open_finger_cad", return_value={primitive: cad}), \
+             mock.patch.object(runner, "_motion_robot_capsules",
+                               return_value=[(position, position, .007, primitive)]), \
+             mock.patch.object(runner, "_tcp_transform_from_joints", return_value=np.eye(4)):
+            for path_margin, plan, runtime_stop in ((None, .005, .003), (0., 0., 0.)):
+                args.graspgenx_finger_path_margin = path_margin
+                for runtime, required in ((False, plan), (True, runtime_stop)):
+                    metrics = runner._motion_configuration_metrics(np.zeros(7), context, args, runtime=runtime)
+                    np.testing.assert_allclose(sorted(metrics["finger_neighborhood_clearances"]),
+                                               [-.002, .001, .002, .003, .004], atol=1e-7)
+                    self.assertAlmostEqual(metrics["closest_point_clearance"], -.002)
+                    self.assertAlmostEqual(metrics["nearest_clearance"], .0016)
+                    self.assertAlmostEqual(metrics["required_clearance"], required)
+                    self.assertAlmostEqual(metrics["margin"], .0016 - required)
+
+    def test_genx_zero_finger_path_margin_keeps_body_environment_clearance(self):
+        args = motion_args()
+        args.grasp_generator = "graspgenx"
+        args.graspgenx_finger_path_margin = 0.
+        args.motion_path_min_clearance = args.motion_runtime_stop_clearance = .005
+        position = np.array([.011, 0., 0.])
+        context = runner._motion_context(safety_scene([[0., 0., 0.]]), "target_approach")
+        with mock.patch("real_nero_grasp.collision.open_finger_cad", return_value={}), \
+             mock.patch.object(runner, "_motion_robot_capsules",
+                               return_value=[(position, position, .010, "gripper_body")]):
+            for runtime in (False, True):
+                metrics = runner._motion_configuration_metrics(np.zeros(7), context, args, runtime=runtime)
+                self.assertEqual(metrics["required_clearance"], .005)
+                self.assertLess(metrics["margin"], 0.)
+
+    def test_genx_final_approach_uses_one_mm_cad_padding_and_keeps_penetrations(self):
+        from real_nero_grasp.gripper_geometry import open_finger_cad
+
+        args = motion_args()
+        args.grasp_generator = "graspgenx"
+        args.tcp_offset = [.165, 0., -.025, 0., 0., 0.]
+        args.tool_approach_axis = "x"
+        args.tcp_gripper_width_axis = "z"
+        args.motion_runtime_stop_clearance = .005
+        args.motion_runtime_target_approach_finger_clearance_slack = .002
+        args.motion_path_min_clearance = .005
+        pose = np.eye(4)
+        for opening in (.085, .100):
+            args.gripper_open_width = opening
+            for primitive, cad in open_finger_cad(args).items():
+                for local, inside in (([0., -.05, .03], False), ([.015, -.062, .012], True)):
+                    point = cad.T_tcp_mesh[:3, :3] @ local + cad.T_tcp_mesh[:3, 3]
+                    surface = cad._surface_distances(np.asarray([local]))[0]
+                    expected = (-surface if inside else surface) - .001
+                    context = runner._motion_context(safety_scene([point]), "target_approach")
+                    # Put the legacy capsule on the point to ensure this branch uses CAD.
+                    with mock.patch.object(runner, "_motion_robot_capsules",
+                                           return_value=[(point, point, .007, primitive)]), \
+                         mock.patch.object(runner, "_tcp_transform_from_joints", return_value=pose):
+                        for runtime, required in ((False, .005), (True, .003)):
+                            metrics = runner._motion_configuration_metrics(np.zeros(7), context, args, runtime=runtime)
+                            self.assertEqual(metrics["primitive"], primitive)
+                            self.assertEqual(metrics["gripper_geometry"], "finger_cad")
+                            self.assertAlmostEqual(metrics["nearest_clearance"], expected, places=6)
+                            self.assertAlmostEqual(metrics["required_clearance"], required)
+                            self.assertEqual(metrics["margin"] < 0., inside)
+
+    def test_movable_obstacle_exception_applies_only_to_open_fingers_during_approach(self):
+        args = motion_args()
+        movable = [0., 0., .025]
+        wall = [.2, 0., .025]
+        scene = replace(safety_scene([movable, wall]),
+                        finger_approach_environment_base=np.array([wall], dtype=np.float32))
+        cases = [
+            ("target_approach", "gripper_finger_+1", movable, True),
+            ("target_approach", "gripper_finger_+1", wall, False),
+            ("target_approach", "gripper_body", movable, False),
+            ("target_approach", "camera_body", movable, False),
+            ("target_approach", "urdf_link5", movable, False),
+            ("free_open", "gripper_finger_+1", movable, False),
+        ]
+        for runtime in (False, True):
+            for phase, primitive, point, allowed in cases:
+                with self.subTest(runtime=runtime, phase=phase, primitive=primitive, point=point):
+                    capsule = [(np.array(point), np.array(point), .01, primitive)]
+                    with mock.patch.object(runner, "_motion_robot_capsules", return_value=capsule):
+                        metrics = runner._motion_configuration_metrics(
+                            np.zeros(7), runner._motion_context(scene, phase), args, runtime=runtime)
+                    self.assertEqual(metrics["margin"] >= 0, allowed)
+
     def test_numerical_joint_limit_rounding_is_clipped_but_real_violation_fails(self):
         upper = np.full(7, 2.0, dtype=float)
         upper[6] = 1.570796251296997
@@ -130,7 +234,7 @@ class GraspMotionCollisionGuardTest(unittest.TestCase):
             args.active_direct_return_runtime_downward_tolerance, 0.010
         )
         self.assertEqual(args.active_direct_return_min_clearance, 0.030)
-        self.assertEqual(args.active_return_execution_waypoint_deg, 10.0)
+        self.assertIsNone(args.active_return_execution_waypoint_deg)
         self.assertEqual(args.released_return_execution_waypoint_deg, 20.0)
         self.assertEqual(args.camera_self_mask_expand_px, 12)
         self.assertEqual(args.empty_recovery_execution_waypoint_deg, 15.0)
@@ -806,6 +910,47 @@ class GraspMotionCollisionGuardTest(unittest.TestCase):
             np.testing.assert_allclose(active_item[1], motion_item[1])
             self.assertAlmostEqual(active_item[2], motion_item[2])
 
+    def test_gemini_335_boxes_use_the_same_geometry_in_active_and_grasp_guards(self):
+        args = motion_args()
+        args.camera_collision_geometry = "gemini_335_boxes"
+        args.tcp_offset = [0.165, 0, -0.025, 0, 0, 0]
+        args.tcp_gripper_width_axis = "z"
+        args.tool_approach_axis = "x"
+        args.calib_json = "unused"
+        args.handeye_convention = "flange_camera_xyzw"
+        camera = np.eye(4)
+        camera[:3, :3] = [[0, -.5, np.sqrt(.75)], [0, np.sqrt(.75), .5], [-1, 0, 0]]
+        camera[:3, 3] = [.078, -.102, -.008]
+        q = np.zeros(7)
+        with mock.patch.object(runner, "_urdf_chain_geometry", return_value=(np.empty((0, 3)), np.eye(4))), \
+             mock.patch.object(runner, "handeye_transform", return_value=camera):
+            active = runner._active_robot_capsules(q, args)[-2:]
+            motion = runner._motion_robot_capsules(q, args)[-2:]
+        body, mount = motion
+        self.assertEqual([shape.name for shape in motion], ["camera_body", "camera_mount"])
+        for observed, grasp in zip(active, motion):
+            np.testing.assert_allclose(observed.center, grasp.center)
+            np.testing.assert_allclose(observed.axes, grasp.axes)
+            np.testing.assert_allclose(observed.half_extents, grasp.half_extents)
+            self.assertAlmostEqual(grasp.center[2], args.tcp_offset[2])
+        np.testing.assert_allclose(body.axes, camera[:3, :3])
+        np.testing.assert_allclose(2 * body.half_extents, [.090, .025, .030])
+        np.testing.assert_allclose(2 * mount.half_extents, [.005, .030, .110])
+        self.assertAlmostEqual(float(mount.axes[:, 2] @ np.array([1, 0, 0])), 0.)
+        just_outside = body.center + body.axes[:, 1] * (body.half_extents[1] + .006)
+        with mock.patch.object(runner, "_active_robot_capsules", return_value=[body]), \
+             mock.patch.object(runner, "_motion_robot_capsules", return_value=[body]):
+            active_metrics = runner._active_robot_path_metrics(q, q, [just_outside], args)
+            scene = safety_scene([body.center])
+            context = runner._motion_context(scene, "target_approach")
+            for runtime in (False, True):
+                metrics = runner._motion_configuration_metrics(q, context, args, runtime=runtime)
+                self.assertAlmostEqual(metrics["nearest_clearance"], -.0125)
+                self.assertAlmostEqual(metrics["required_clearance"], .008 if runtime else .020)
+                self.assertEqual(metrics["primitive"], "camera_body")
+                self.assertIn("box_half_extents_m", metrics)
+        self.assertAlmostEqual(active_metrics["nearest_clearance"], .006)
+
     def test_free_open_uses_two_fingers_and_keeps_jaw_center_clear(self):
         args = motion_args()
         args.tcp_offset = [0.165, 0.0, 0.0, 0.0, 0.0, 0.0]
@@ -1181,6 +1326,46 @@ class GraspMotionCollisionGuardTest(unittest.TestCase):
         self.assertEqual(metrics['source'], 'table_plane')
         self.assertAlmostEqual(metrics['nearest_clearance'], -.006)
 
+    def test_manual_table_margin_matches_endpoint_plan_and_runtime_checks(self):
+        from real_nero_grasp.graspgenx_integration import selected_mesh_table_clearance
+
+        args = motion_args()
+        args.graspgenx_manual_collect = True
+        args.graspgenx_table_margin = .003
+        args.grasp_table_reference_z = args.table_z = 0.
+        args.motion_path_min_clearance = args.motion_runtime_stop_clearance = .005
+        args.motion_runtime_target_approach_finger_clearance_slack = .002
+        args._open_gripper_vertices_tcp = np.zeros((1, 3))
+        context = runner._motion_context(safety_scene([[0., 0., .02]]), "target_approach")
+        joints = np.zeros(7)
+        pre = np.array([0., 0., .10, 0., 0., 0.])
+        goal = np.array([0., 0., .004, 0., 0., 0.])
+        self.assertAlmostEqual(selected_mesh_table_clearance(pre, goal, args), .004)
+        with self.assertRaisesRegex(RuntimeError, "required 3.0mm"):
+            selected_mesh_table_clearance(pre, np.array([0., 0., .002, 0., 0., 0.]), args)
+
+        transform = np.eye(4)
+        with mock.patch.object(runner, "_motion_robot_capsules", return_value=[]), \
+             mock.patch.object(runner, "_tcp_transform_from_joints", return_value=transform):
+            for runtime, live_start in ((False, False), (False, True), (True, False)):
+                for gap, accepted in ((.004, True), (.002, False)):
+                    transform[2, 3] = gap
+                    metrics = runner._motion_configuration_metrics(joints, context, args,
+                        runtime=runtime, runtime_open_finger_start=live_start)
+                    self.assertEqual(metrics["required_clearance"], .003)
+                    self.assertEqual(metrics["margin"] >= 0, accepted)
+
+        transform[2, 3] = .01
+        center = np.array([.014, 0., .02])
+        capsule = [(center, center, .01, "gripper_body")]
+        with mock.patch.object(runner, "_motion_robot_capsules", return_value=capsule), \
+             mock.patch.object(runner, "_tcp_transform_from_joints", return_value=transform):
+            for runtime in (False, True):
+                metrics = runner._motion_configuration_metrics(joints, context, args, runtime=runtime)
+                self.assertEqual(metrics["source"], "environment")
+                self.assertEqual(metrics["required_clearance"], .005)
+                self.assertLess(metrics["margin"], 0.)
+
     def test_normal_confirmed_table_uses_full_cad_and_preserves_other_obstacle_guards(self):
         args = motion_args()
         args.motion_path_min_clearance = .005
@@ -1214,6 +1399,23 @@ class GraspMotionCollisionGuardTest(unittest.TestCase):
                     if accepted:
                         self.assertEqual(metrics['source'], 'table_plane')
                         self.assertAlmostEqual(metrics['required_clearance'], .003 if runtime else .005)
+
+    def test_genx_zero_path_table_margin_checks_the_actual_table_height(self):
+        args = motion_args()
+        args.graspgenx_table_path_margin = 0.
+        args.grasp_table_reference_z = args.table_z = -.008
+        args._open_gripper_vertices_tcp = np.zeros((1, 3))
+        context = runner._motion_context(safety_scene([]), "target_approach")
+        transform = np.eye(4)
+        with mock.patch.object(runner, "_motion_robot_capsules", return_value=[]), \
+             mock.patch.object(runner, "_tcp_transform_from_joints", return_value=transform):
+            for runtime in (False, True):
+                for height, accepted in ((-.0079, True), (-.008, True), (-.0081, False)):
+                    transform[2, 3] = height
+                    metrics = runner._motion_configuration_metrics(np.zeros(7), context, args, runtime=runtime)
+                    self.assertEqual(metrics["source"], "table_plane")
+                    self.assertEqual(metrics["required_clearance"], 0.)
+                    self.assertEqual(metrics["margin"] >= 0, accepted)
 
     def test_live_approach_start_allows_tracking_slack_without_relaxing_future_path(self):
         args = motion_args()

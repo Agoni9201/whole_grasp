@@ -19,6 +19,7 @@ def startup(monkeypatch):
         handoff_error=None, handoff_calls=0, position_stamps=None, motor_stamps=None,
         disconnect_error=None, fault_on_loop_error=False, loop_debug_error=None,
         emergency_send_error=None,
+        firmware={'software_version': '1.11'},
         handoff_result={'confirmed': True, 'method': 'fake_enabled_position_hold'},
     )
 
@@ -42,6 +43,10 @@ def startup(monkeypatch):
             }
 
     class Robot:
+        def get_firmware(self, **kwargs):
+            state.calls.append('firmware')
+            return state.firmware
+
         def connect(self):
             state.calls.append('connect')
             if state.connect_error is not None:
@@ -151,6 +156,7 @@ def startup(monkeypatch):
     ctrl = module.NeroForceController.__new__(module.NeroForceController)
     ctrl._robot, ctrl._loop = Robot(), Loop()
     ctrl._channel = 'offline-fake-only'
+    ctrl._firmware = 'v111'
     ctrl._started = ctrl._robot_connected = ctrl._robot_enabled = False
     ctrl._emergency_stopped = False
     ctrl._startup_control_touched = False
@@ -170,11 +176,20 @@ def assert_no_takeover(state):
     assert not state.controller._robot_connected
 
 
+@pytest.mark.parametrize('firmware', [{'software_version': '1.12'}, None])
+def test_firmware_refusal_disconnects_before_reset_enable_or_mit(startup, firmware):
+    startup.firmware = firmware
+    with pytest.raises(RuntimeError, match='firmware'):
+        startup.controller.start()
+    assert startup.calls == ['connect', 'firmware', 'disconnect']
+    assert_no_takeover(startup)
+
+
 def test_measured_j4_125_9_degrees_is_refused_before_any_control_write(startup):
     startup.q[3] = 2.1975
     with pytest.raises(RuntimeError):
         startup.controller.start()
-    assert startup.calls[0:2] == ['connect', 'feedback']
+    assert startup.calls[0:3] == ['connect', 'firmware', 'feedback']
     assert_no_takeover(startup)
     startup.controller.cleanup_failed_start()
     assert startup.calls.count('disconnect') == 1
@@ -225,7 +240,7 @@ def test_transient_missing_frame_recovers_before_takeover(startup):
     startup.read_hook = feedback_hook
     startup.controller.start()
     first_write = startup.calls.index('reset')
-    assert startup.calls[:first_write] == ['connect', 'feedback', 'feedback']
+    assert startup.calls[:first_write] == ['connect', 'firmware', 'feedback', 'feedback']
     assert startup.controller._started
     assert 'disconnect' not in startup.calls and 'electronic_stop' not in startup.calls
 

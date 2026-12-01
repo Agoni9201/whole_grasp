@@ -10,6 +10,8 @@ def add_camera_arguments(p):
     p.add_argument('--camera-width', type=int, default=640)
     p.add_argument('--camera-height', type=int, default=480)
     p.add_argument('--camera-fps', type=int, default=30)
+    p.add_argument('--camera-color-exposure', type=int, default=None,
+                   help='Manual Orbbec RGB exposure in device units (100 us on Gemini 335)')
     p.add_argument('--camera-depth-width', type=int, default=None,
                    help='Native depth width; defaults to the color width when omitted')
     p.add_argument('--camera-depth-height', type=int, default=None,
@@ -61,16 +63,25 @@ def apply_pipeline_defaults(p, argv=None):
     if not wrist.get('enabled',True) or wrist.get('backend','realsense') not in ('realsense', 'orbbec'):
         p.error('Enable a realsense or orbbec wrist SDK backend')
     defaults={}
+    for key in ('model', 'lambda_position', 'lambda_rotation'):
+        if key in data.get('genx_adapter', {}):
+            defaults['genx_adapter_'+key]=data['genx_adapter'][key]
     grasp=data.get('grasp',{})
+    if grasp.get('table_z') is not None:
+        defaults['table_z']=grasp['table_z']
     if 'post_grasp_hold_joints_deg' in grasp:
         defaults['post_grasp_hold_joints_deg']=grasp['post_grasp_hold_joints_deg']
+    if grasp.get('yolo_weights') is not None:
+        weights = Path(grasp['yolo_weights']).expanduser()
+        defaults['yolo_weights'] = str((path.parent / weights).resolve())
     for key in (
-        'backend', 'serial', 'width', 'height', 'fps', 'timeout', 'warmup',
+        'backend', 'serial', 'width', 'height', 'fps', 'timeout', 'warmup', 'color_exposure',
         'depth_width', 'depth_height', 'depth_fps', 'depth_filters',
         'depth_preset', 'emitter_enabled', 'laser_power',
     ):
         if key in wrist: defaults['camera_'+key]=wrist[key]
     mapping={'grasp_calib_json':'calib_json','grasp_convention':'handeye_convention',
+             'collision_geometry':'camera_collision_geometry',
              'self_mask':'camera_self_mask','self_mask_calibration':'camera_self_mask_calibration',
              'servo_calib_json':'handeye','servo_convention':'wrist_handeye_convention',
              'servo_mount_frame':'wrist_handeye_mount_frame'}

@@ -1,8 +1,31 @@
 """Device observations never transmit mode, enable, or motion commands."""
 from types import SimpleNamespace as NS
 from unittest.mock import Mock
+import pytest
 
-from control_backends.force_ctrl.device_feedback import describe_device_feedback, read_device_feedback
+from control_backends.force_ctrl.device_feedback import (
+    describe_device_feedback, read_device_feedback, verify_nero_firmware,
+)
+
+
+@pytest.mark.parametrize('version,profile', [('1.11', 'V111'), ('1.121', 'v112')])
+def test_firmware_verification_only_queries_once(version, profile):
+    robot = Mock(spec=['get_firmware'])
+    robot.get_firmware.return_value = {'software_version': version}
+    assert verify_nero_firmware(robot, profile) == {'software_version': version}
+    robot.get_firmware.assert_called_once_with(timeout=1.0, min_interval=0.0)
+
+
+@pytest.mark.parametrize('response,reason', [
+    ({'software_version': '1.11'}, 'device=1.11 requires V111, configured=V112'),
+    (None, 'firmware query returned no version'),
+])
+def test_wrong_or_missing_firmware_does_not_allow_takeover(response, reason):
+    robot = Mock(spec=['get_firmware'])
+    robot.get_firmware.return_value = response
+    with pytest.raises(RuntimeError, match=reason):
+        verify_nero_firmware(robot, 'V112')
+    robot.get_firmware.assert_called_once_with(timeout=1.0, min_interval=0.0)
 
 
 def test_cached_read_uses_only_status_getters_and_copies_enable_state(monkeypatch):

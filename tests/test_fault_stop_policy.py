@@ -188,6 +188,58 @@ def test_stale_normal_mode_feedback_cannot_confirm_idle_or_stop(monkeypatch):
     arm.arm.move_j.assert_not_called()
 
 
+@pytest.mark.parametrize("initial_motion_status", [False, None])
+def test_normal_exit_confirms_idle_after_transient_stale_feedback(monkeypatch, initial_motion_status):
+    from control_backends.force_ctrl.feedback_health import FeedbackStale
+    from real_nero_grasp import arm as module
+
+    clock = NS(now=100.)
+    monkeypatch.setattr(module, "time", NS(time=lambda: clock.now, monotonic=lambda: clock.now,
+                        sleep=lambda dt: setattr(clock, "now", clock.now + dt)))
+    arm = RealNeroGraspArm.__new__(RealNeroGraspArm)
+    arm.get_joint_angles = lambda: np.zeros(7)
+    arm._controller_motion_active = lambda: initial_motion_status if clock.now < 100.03 else False
+    arm.terminate_motion = Mock()
+    arm.stop = Mock()
+
+    def read_feedback(_monitor):
+        if clock.now < 100.12:
+            raise FeedbackStale("position_joint1 age=717.1ms; limit=100.0ms")
+        stamps = np.full(7, clock.now)
+        return {"q": np.zeros(7), "position_timestamps": stamps, "motor_timestamps": stamps}
+
+    arm._read_stop_feedback = Mock(side_effect=read_feedback)
+    assert arm.stop_for_program_exit("program workflow finished")
+    assert arm._controlled_stop_request_confirmed
+    assert 100.12 <= clock.now < 100.5
+    arm.terminate_motion.assert_not_called()
+    arm.stop.assert_not_called()
+
+
+@pytest.mark.parametrize("reported_active,wait_s", [(False, .5), (True, 0.)])
+def test_normal_exit_escalates_when_ordinary_stop_cannot_be_verified(monkeypatch, reported_active, wait_s):
+    from control_backends.force_ctrl.feedback_health import FeedbackStale
+    from real_nero_grasp import arm as module
+
+    clock = NS(now=100.)
+    monkeypatch.setattr(module, "time", NS(time=lambda: clock.now, monotonic=lambda: clock.now,
+                        sleep=lambda dt: setattr(clock, "now", clock.now + dt)))
+    arm = RealNeroGraspArm.__new__(RealNeroGraspArm)
+    arm.arm = NS(move_j=Mock(), set_speed_percent=Mock())
+    arm.get_joint_angles = lambda: np.zeros(7)
+    arm._controller_motion_active = lambda: reported_active
+    arm._read_stop_feedback = Mock(side_effect=FeedbackStale("feedback never updates"))
+    arm._send_ordinary_trajectory_terminate = Mock()
+    arm.stop = Mock()
+
+    assert not arm.stop_for_program_exit("program workflow finished")
+    assert clock.now == pytest.approx(100. + wait_s)
+    assert not arm._controlled_stop_request_confirmed
+    arm._send_ordinary_trajectory_terminate.assert_not_called()
+    arm.arm.move_j.assert_not_called()
+    arm.stop.assert_called_once()
+
+
 def test_servo_r2_prepares_hold_without_electronic_stop():
     from servo_delivery import ServoDeliveryNode
     node = ServoDeliveryNode.__new__(ServoDeliveryNode)

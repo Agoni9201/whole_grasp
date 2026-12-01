@@ -1,5 +1,6 @@
 import tempfile
 import unittest
+from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
@@ -71,6 +72,65 @@ class ClearFailClosedFlowTest(unittest.TestCase):
             save_selected_target_visuals=mock.Mock(),
             T_base_camera_from_flange=mock.Mock(return_value=np.eye(4)),
         )
+
+    def test_guided_initial_policy_only_clears_an_identified_obstacle_early_when_severe(self):
+        mask = np.ones((4, 4), dtype=np.uint8)
+        for band in ("light", "moderate", "unknown", "severe"):
+            with self.subTest(band=band), tempfile.TemporaryDirectory() as out_dir:
+                args = flow_args(mask)
+                args.occlusion_guided_grasp = True
+                first = self.make_capture(out_dir, mask)
+                after = self.make_capture(out_dir, mask)
+
+                def assess(*_args):
+                    args._occlusion_band = band
+                    return [clear_candidate(mask)]
+
+                with self.common_patches(assess), mock.patch.object(
+                    runner, "plan_and_maybe_execute_grasp",
+                    return_value=runner.GraspAttemptResult(runner.GraspAttemptStatus.SUCCESS, True),
+                ) as plan, mock.patch.object(runner, "recapture_original_target_after_clear", return_value=after):
+                    result = runner.maybe_clear_obstacles_before_active(object(), args, first)
+                self.assertIs(result, after if band == "severe" else first)
+                self.assertEqual(plan.call_count, int(band == "severe"))
+
+    def test_guided_success_passes_memory_of_original_target_frozen_before_grasp(self):
+        target_mask = np.zeros((16, 16), dtype=np.uint8)
+        target_mask[4:10, 1:8] = 1
+        obstacle_mask = np.zeros_like(target_mask)
+        obstacle_mask[4:10, 8:15] = 1
+        args = flow_args(target_mask)
+        args.occlusion_guided_grasp = True
+        args.min_depth, args.max_depth, args.min_target_points = 0.05, 1.5, 36
+        camera_points = np.zeros((16, 16, 3), dtype=np.float32)
+        camera_points[:, :, 2] = 0.30
+        args._last_capture_xyz_img = camera_points
+        with tempfile.TemporaryDirectory() as out_dir:
+            color = np.zeros((16, 16, 3), dtype=np.uint8)
+            color[target_mask > 0] = (30, 140, 210)
+            capture = (color, object(), object(), out_dir, {"label": "carrot", "score": 0.90}, object())
+            candidate = clear_candidate(obstacle_mask)
+            after = object()
+
+            def assess(*_args):
+                args._occlusion_band = "severe"
+                return [candidate]
+
+            def plan(*_args, **_kwargs):
+                self.assertTrue((Path(out_dir) / "clear_round_1" / "pre_clear_target_memory.json").is_file())
+                target_mask[:] = 0
+                return runner.GraspAttemptResult(runner.GraspAttemptStatus.SUCCESS, True)
+
+            with self.common_patches(assess), mock.patch.object(
+                runner, "plan_and_maybe_execute_grasp", side_effect=plan,
+            ), mock.patch.object(runner, "recapture_original_target_after_clear", return_value=after) as recapture:
+                result = runner.maybe_clear_obstacles_before_active(object(), args, capture)
+
+        self.assertIs(result, after)
+        memory = recapture.call_args.kwargs["appearance_reference"]
+        self.assertEqual(memory.label, "carrot")
+        self.assertEqual(np.count_nonzero(memory.mask), 42)
+        self.assertFalse(np.any(memory.mask & obstacle_mask.astype(bool)))
 
     def test_single_plan_failure_uses_same_clear_target_multiview(self):
         mask = np.ones((4, 4), dtype=np.uint8)

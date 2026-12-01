@@ -1,0 +1,227 @@
+{
+  "torch": "2.7.1+cu128",
+  "device": "NVIDIA GeForce RTX 5060 Laptop GPU",
+  "config": {
+    "seed": 42,
+    "batch_size": 8,
+    "epochs": 40,
+    "overfit_steps": 120,
+    "lr": 0.0003,
+    "weight_decay": 0.0001,
+    "grad_clip": 1.0,
+    "position_weight": 1.0,
+    "rotation_weight": 1.0
+  },
+  "adapter_parameters": 694662,
+  "frozen_genx_parameters": 141156167,
+  "genx_state_sha256": {
+    "before": {
+      "generator": "3e6d4073d1b887061bdd1577d2f511425a9561826be14fcb3eb12265fcba2d76",
+      "discriminator": "d18baefb7768bf2adb302ed48da9aaf40693441fd41c5a4fecb967dd38c7e341"
+    },
+    "after_overfit": {
+      "generator": "3e6d4073d1b887061bdd1577d2f511425a9561826be14fcb3eb12265fcba2d76",
+      "discriminator": "d18baefb7768bf2adb302ed48da9aaf40693441fd41c5a4fecb967dd38c7e341"
+    },
+    "after_fit": {
+      "generator": "3e6d4073d1b887061bdd1577d2f511425a9561826be14fcb3eb12265fcba2d76",
+      "discriminator": "d18baefb7768bf2adb302ed48da9aaf40693441fd41c5a4fecb967dd38c7e341"
+    }
+  },
+  "optimizer_only_adapter": true,
+  "genx_eval_no_grad_no_parameter_change": true,
+  "zero_output_parity": [
+    {
+      "scene_id": "2026-11-21_19-32-09_933251_p395962/scene_0001",
+      "seed": 42,
+      "candidates": 16,
+      "adapter_calls": 20,
+      "pose_max_abs": 5.513429641723633e-07,
+      "score_max_abs": 6.556510925292969e-07,
+      "atol": 1e-05
+    },
+    {
+      "scene_id": "2026-11-21_20-39-34_469066_p421837/scene_0001",
+      "seed": 42,
+      "candidates": 16,
+      "adapter_calls": 20,
+      "pose_max_abs": 1.5497207641601562e-06,
+      "score_max_abs": 1.4603137969970703e-06,
+      "atol": 1e-05
+    }
+  ],
+  "overfit": {
+    "batch_indices": [
+      0,
+      8,
+      16,
+      24
+    ],
+    "start": {
+      "step": 0,
+      "loss": 0.6146858930587769,
+      "position_mse": 0.6106141805648804,
+      "rotation_mse": 0.0040717339143157005,
+      "grad_norm_before_clip": 4.56589412689209
+    },
+    "end": {
+      "step": 120,
+      "loss": 3.490178244192066e-07,
+      "position_mse": 3.1074870321390335e-07,
+      "rotation_mse": 3.826911409987588e-08,
+      "grad_norm_before_clip": null
+    },
+    "min_gradient_norm": 0.005136319901794195,
+    "max_gradient_norm": 5.711105823516846
+  },
+  "folds": [
+    {
+      "name": "holdout_banana",
+      "train_scene": "2026-11-21_20-39-34_469066_p421837/scene_0001",
+      "validation_scene": "2026-11-21_19-32-09_933251_p395962/scene_0001",
+      "train_targets": 23,
+      "validation_targets": 25,
+      "train_candidate_ids": [
+        "2026-11-21_20-39-34_469066_p421837/scene_0001:g1",
+        "2026-11-21_20-39-34_469066_p421837/scene_0001:g22"
+      ],
+      "validation_candidate_ids": [
+        "2026-11-21_19-32-09_933251_p395962/scene_0001:g16",
+        "2026-11-21_19-32-09_933251_p395962/scene_0001:g36"
+      ],
+      "validation_noised_samples": 500,
+      "start": {
+        "epoch": 0,
+        "train_loss": null,
+        "train_position_mse": null,
+        "train_rotation_mse": null,
+        "val_loss": 0.6077446808815002,
+        "val_position_mse": 0.51872864818573,
+        "val_rotation_mse": 0.08901603746414184,
+        "max_grad_norm_before_clip": null
+      },
+      "first_train": {
+        "epoch": 1,
+        "train_loss": 0.49606598719306616,
+        "train_position_mse": 0.44123659704042517,
+        "train_rotation_mse": 0.05482939306808555,
+        "val_loss": 0.6060358719825745,
+        "val_position_mse": 0.5187063875198364,
+        "val_rotation_mse": 0.08732948958873749,
+        "max_grad_norm_before_clip": 2.4958302974700928
+      },
+      "end": {
+        "epoch": 40,
+        "train_loss": 0.5214249452818995,
+        "train_position_mse": 0.4532149123108905,
+        "train_rotation_mse": 0.06821002406270607,
+        "val_loss": 0.46268390989303587,
+        "val_position_mse": 0.3853171429634094,
+        "val_rotation_mse": 0.07736676979064941,
+        "max_grad_norm_before_clip": 3.974454879760742
+      },
+      "best_validation": {
+        "epoch": 39,
+        "train_loss": 0.29972639161607495,
+        "train_position_mse": 0.26797818748847296,
+        "train_rotation_mse": 0.03174820105018823,
+        "val_loss": 0.45602458143234254,
+        "val_position_mse": 0.37376529836654665,
+        "val_rotation_mse": 0.0822592894434929,
+        "max_grad_norm_before_clip": 3.858910322189331
+      }
+    },
+    {
+      "name": "holdout_radish",
+      "train_scene": "2026-11-21_19-32-09_933251_p395962/scene_0001",
+      "validation_scene": "2026-11-21_20-39-34_469066_p421837/scene_0001",
+      "train_targets": 25,
+      "validation_targets": 23,
+      "train_candidate_ids": [
+        "2026-11-21_19-32-09_933251_p395962/scene_0001:g16",
+        "2026-11-21_19-32-09_933251_p395962/scene_0001:g36"
+      ],
+      "validation_candidate_ids": [
+        "2026-11-21_20-39-34_469066_p421837/scene_0001:g1",
+        "2026-11-21_20-39-34_469066_p421837/scene_0001:g22"
+      ],
+      "validation_noised_samples": 460,
+      "start": {
+        "epoch": 0,
+        "train_loss": null,
+        "train_position_mse": null,
+        "train_rotation_mse": null,
+        "val_loss": 0.7084242857020834,
+        "val_position_mse": 0.6335806359415469,
+        "val_rotation_mse": 0.07484365311734702,
+        "max_grad_norm_before_clip": null
+      },
+      "first_train": {
+        "epoch": 1,
+        "train_loss": 0.6357725533097982,
+        "train_position_mse": 0.5810000257194042,
+        "train_rotation_mse": 0.054772546659223736,
+        "val_loss": 0.7080532830694447,
+        "val_position_mse": 0.6303969046343928,
+        "val_rotation_mse": 0.07765636205187311,
+        "max_grad_norm_before_clip": 3.3366594314575195
+      },
+      "end": {
+        "epoch": 40,
+        "train_loss": 0.4210291576385498,
+        "train_position_mse": 0.38463218182325365,
+        "train_rotation_mse": 0.03639698505401611,
+        "val_loss": 0.7049652187720589,
+        "val_position_mse": 0.604438068555749,
+        "val_rotation_mse": 0.1005271605823351,
+        "max_grad_norm_before_clip": 6.1127119064331055
+      },
+      "best_validation": {
+        "epoch": 37,
+        "train_loss": 0.506562237739563,
+        "train_position_mse": 0.475210874080658,
+        "train_rotation_mse": 0.031351358592510224,
+        "val_loss": 0.5936356624831324,
+        "val_position_mse": 0.5015250472918801,
+        "val_rotation_mse": 0.0921106128912905,
+        "max_grad_norm_before_clip": 16.485532760620117
+      }
+    }
+  ],
+  "refit_all": {
+    "start": {
+      "epoch": 0,
+      "train_loss": null,
+      "train_position_mse": null,
+      "train_rotation_mse": null,
+      "val_loss": null,
+      "val_position_mse": null,
+      "val_rotation_mse": null,
+      "max_grad_norm_before_clip": null
+    },
+    "first_train": {
+      "epoch": 1,
+      "train_loss": 0.6792846195943033,
+      "train_position_mse": 0.6217655094806105,
+      "train_rotation_mse": 0.057519115699202907,
+      "val_loss": null,
+      "val_position_mse": null,
+      "val_rotation_mse": null,
+      "max_grad_norm_before_clip": 3.4092648029327393
+    },
+    "end": {
+      "epoch": 40,
+      "train_loss": 0.4063957991699378,
+      "train_position_mse": 0.3715094905346632,
+      "train_rotation_mse": 0.034886314339625336,
+      "val_loss": null,
+      "val_position_mse": null,
+      "val_rotation_mse": null,
+      "max_grad_norm_before_clip": 5.871851444244385
+    },
+    "best_validation": null
+  },
+  "weights_sha256": "a891d395198eda4353877da88d56d84eb311ee0de33a16fbe85d0b6b6df54dda",
+  "peak_cuda_allocated_mib": 586.33447265625,
+  "seconds": 26.927643434000856
+}

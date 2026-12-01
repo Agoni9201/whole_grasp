@@ -48,15 +48,20 @@ def test_held_dispatch_and_production_cli_validation(launcher, monkeypatch, argu
     forwarded = captured.read_text().splitlines()
     assert forwarded[0] == 'scripts/run_grasp_safe.sh'
     assert preflight.read_text().splitlines() == [
-        'tools/check_handover_usb.py', '--wrist-serial', 'CP0T963000S4']
+        'tools/check_handover_usb.py', '--wrist-serial', 'CP0F4630000K']
     monkeypatch.chdir(PROJECT)
     monkeypatch.setattr(sys, 'argv', ['main.py', *forwarded[1:]])
     from real_nero_grasp.cli import parse_args
     args = parse_args()  # Parsing only; runtime.main is never called.
     assert args.phase == phase
+    assert args.nero_firmware == 'V111'
+    assert Path(args.calib_json) == Path(args.handeye) == PROJECT/'config/2026-11-26_11-11-14_calibration.json'
+    assert Path(args.yolo_weights) == PROJECT/'models/food18_visible_dual_v2_nov25_best.pt'
     assert args.fusion_receiver_side == side
     assert args.fusion_handover == 'shadow'
     assert args.fusion_pull_model is None
+    assert args.fusion_global_backend=='orbbec' and args.fusion_global_serial=='CL87B530020'
+    assert (args.fusion_global_width,args.fusion_global_height,args.fusion_global_fps)==(1280,720,30)
     assert args.delivery_distance == .25
     assert args.fusion_ready_distance == .28
     assert args.fusion_ready_seconds == .15
@@ -121,3 +126,19 @@ def test_existing_physical_grasp_in_another_partition_exits_before_preflight(lau
     assert result.returncode == 2
     assert 'already exists in train' in result.stderr
     assert not captured.exists() and not preflight.exists()
+
+
+@pytest.mark.parametrize('args', [['Right','--static'], ['Right','--held','--static']])
+def test_static_dispatch_uses_receive_only_entry_without_wrist_preflight_or_controller(launcher,args):
+    result,captured,python_call=launcher([*args,'--group','unit_static_grasp','--split','train'])
+    assert result.returncode==0,result.stderr
+    assert not captured.exists()  # Never starts run_grasp_safe.sh or servo_delivery.
+    assert python_call.read_text().splitlines()==['scripts/collect_handover_static.py',
+        '--receiver-side','Right','--group','unit_static_grasp','--split','train']
+
+
+@pytest.mark.parametrize('args',[['--static'],['--static','--static']])
+def test_static_needs_explicit_group_and_split_before_any_device_code(launcher,args):
+    result,captured,python_call=launcher(args)
+    assert result.returncode==2
+    assert not captured.exists() and not python_call.exists()

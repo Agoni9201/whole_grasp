@@ -70,6 +70,8 @@ def parse_args():
     p.add_argument("--nero-firmware", default="V111", choices=["DEFAULT", "V111", "V112"])
     p.add_argument("--nero-enable-timeout", type=float, default=5.0)
     p.add_argument("--nero-speed-percent", type=int, default=5)
+    p.add_argument("--nero-fine-speed-percent", type=int, default=None, help="Optional lower move_j speed percent for fine close-to-object phases (target_approach, support_release, pickup_lift)")
+    p.add_argument("--nero-max-joint-acc", type=float, default=None, help="Optional 7-axis joint acceleration limit (rad/s^2) applied for the session and restored on exit")
     p.add_argument("--tcp-offset", type=float, nargs=6, default=DEFAULT_TCP_OFFSET)
     p.add_argument("--initial-joints-deg", type=float, nargs=7, default=DEFAULT_INITIAL_JOINT_DEG)
     p.add_argument("--skip-initial-move", action="store_true")
@@ -83,7 +85,7 @@ def parse_args():
     p.add_argument("--target-prompt", action="store_true", help="Prompt at runtime to type a target class, choose YOLO mouse selection, or click a target pixel")
     p.add_argument("--manual-click-only", action="store_true")
     p.add_argument("--manual-radius", type=float, default=0.045)
-    p.add_argument("--yolo-weights", default=DEFAULT_YOLO_WEIGHTS, help="YOLO segmentation weights path; default is ./models/yolo26m-seg.pt")
+    p.add_argument("--yolo-weights", default=DEFAULT_YOLO_WEIGHTS, help="YOLO segmentation weights path; overrides the pipeline YAML (fallback: ./models/yolo26m-seg.pt)")
     p.add_argument("--yolo-classes", default=None, help="Optional comma-separated class prompts for YOLO-World models; ignored by normal YOLO segmentation weights")
     p.add_argument("--yolo-imgsz", type=int, default=640)
     p.add_argument("--yolo-conf", type=float, default=0.25)
@@ -105,6 +107,8 @@ def parse_args():
     p.add_argument("--voxel-size", type=float, default=0.0015)
     p.add_argument("--scene-voxel-size", type=float, default=0.004)
     p.add_argument("--scene-cloud-cap", type=int, default=60000)
+    p.add_argument("--table-workspace-crop", action="store_true", help="Use one measured connected tabletop footprint for fusion/display/collision; requires active view and confirmed z=0 table")
+    p.add_argument("--table-workspace-margin", type=float, default=0.020, help="Metric XY margin around the observed tabletop footprint")
     p.add_argument("--target-outlier-filter", dest="target_outlier_filter", action="store_true", help="Apply one statistical filter to each target view before fusion")
     p.add_argument("--no-target-outlier-filter", dest="target_outlier_filter", action="store_false")
     p.set_defaults(target_outlier_filter=True)
@@ -121,6 +125,8 @@ def parse_args():
     p.add_argument("--scene-target-crop-z-above", type=float, default=0.16, help="Scene crop upper z margin above target center")
     p.add_argument("--scene-target-crop-min-points", type=int, default=500, help="Do not apply target-near scene crop if fewer points would remain")
     p.add_argument("--preview-cloud", action="store_true", help="Show reconstructed scene/target point cloud in an Open3D window before GraspNet")
+    p.add_argument("--record-pointcloud-stages", action="store_true",
+                   help="Keep per-view SDK RGB-D and fused scene stages, including in compact logging mode")
     p.add_argument("--preview-cloud-frame", action="store_true", help="Add a camera-frame coordinate axis to --preview-cloud")
     p.add_argument("--preview-point-size", type=float, default=1.5, help="Open3D point size in pixels for reconstructed, fused, and GraspNet previews")
     p.add_argument("--active-view", action="store_true", help="Optional equal-radius orbit side observation view before GraspNet")
@@ -149,7 +155,7 @@ def parse_args():
     p.add_argument("--active-direct-return-downward-tolerance", type=float, default=0.002, help="Maximum sampled TCP dip below the side-view start during its direct return")
     p.add_argument("--active-direct-return-runtime-downward-tolerance", type=float, default=0.010, help="Runtime-only total modeled TCP dip allowed below the side-view start during a direct return; planning keeps the stricter --active-direct-return-downward-tolerance floor and point-cloud collision checks remain active")
     p.add_argument("--active-direct-return-min-clearance", type=float, default=0.030, help="Stricter planned scene clearance required before the direct side-view return is allowed")
-    p.add_argument("--active-return-execution-waypoint-deg", type=float, default=10.0, help="Maximum per-joint sweep in degrees for each side-view return micro-waypoint; <=0 restores one direct move_j command")
+    p.add_argument("--active-return-execution-waypoint-deg", type=float, default=None, help="Override adaptive move_j subdivision on side-view return with a fixed maximum per-joint step; <=0 disables subdivision on return")
     p.add_argument("--active-fixed-target-center", action="store_true", default=True, help="Use the first-view target center for centered/side active-view planning")
     p.add_argument("--no-active-fixed-target-center", dest="active_fixed_target_center", action="store_false")
     p.add_argument("--active-project-radius", type=float, default=0.08, help="Fallback local-cloud radius around projected target center for active views")
@@ -200,7 +206,10 @@ def parse_args():
     p.add_argument("--active-nbv-occlusion-weight", type=float, default=0.10)
     p.add_argument("--active-nbv-image-weight", type=float, default=0.10)
     p.add_argument("--active-nbv-redundancy-weight", type=float, default=0.10)
-    p.add_argument("--active-nbv-motion-weight", type=float, default=0.10)
+    p.add_argument("--active-nbv-motion-weight", type=float, default=0.0, help="Optional motion cost in the legacy NBV score (default: 0)")
+    p.add_argument("--active-nbv-observation-first", action="store_true", help="Rank scene-aware spherical views by predicted observation gain before bounded roll/IK and round-trip checks, with zero motion cost in the score")
+    p.add_argument("--active-nbv-local-windows", action="store_true", help="Rank centered scene-aware side views using local grasp windows and measured fused support")
+    p.add_argument("--active-nbv-reachability-map", type=str, default=None, help="Use an offline reachability map to defer repeatedly failed spherical views near the current target and center joints")
     p.add_argument("--active-nbv-score-weight", type=float, default=1.0, help="Optional global multiplier for the unified active-view information score")
     p.add_argument("--active-nbv-debug", action="store_true", help="Print detailed scene-aware NBV direction scores")
     p.add_argument("--active-multiview-gate", dest="active_multiview_gate", action="store_true", help="Use active multi-view only when non-target obstacle points are close to the segmented target cloud")
@@ -242,6 +251,8 @@ def parse_args():
     p.add_argument("--active-path-link-radius", type=float, default=0.060, help="Conservative Nero arm-link capsule radius before extra clearance")
     p.add_argument("--active-path-tool-radius", type=float, default=0.090, help="Open-gripper capsule radius before extra clearance")
     p.add_argument("--active-path-camera-radius", type=float, default=0.055, help="Camera-body radius before extra active-path clearance; the body is modeled behind the optical centre")
+    p.add_argument("--camera-collision-geometry", choices=("capsules", "gemini_335_boxes"), default="capsules",
+                   help="Wrist camera and mount geometry used in active and grasp motion checks")
     p.add_argument("--camera-collision-body-rear-extent", type=float, default=0.120, help="Camera-body depth behind the optical centre; it is conservatively clamped to at least twice the configured body radius")
     p.add_argument("--camera-collision-mount-radius", type=float, default=0.025, help="Radius of the thinner flange-to-camera support capsule")
     p.add_argument("--camera-collision-mount-attachment-depth", type=float, default=0.060, help="Support attachment depth behind the camera optical centre")
@@ -346,6 +357,7 @@ def parse_args():
     p.add_argument("--no-preview-active-clouds", dest="preview_active_clouds", action="store_false")
 
     p.add_argument("--enable-clear-obstacle", action="store_true", help="Before active view / target grasp, fuse visible/amodal masks with depth geometry to clear a likely front occluder")
+    p.add_argument("--occlusion-guided-grasp", action="store_true", help="Try a centered grasp under light occlusion, favor scene-aware side views under partial occlusion, and assess severe occlusion for clearing early")
     p.add_argument("--clear-max-rounds", type=int, default=1)
     p.add_argument(
         "--clear-empty-grasp-retries",
@@ -381,6 +393,13 @@ def parse_args():
 
     p.add_argument("--grasp-num-points", type=int, default=3000)
     p.add_argument("--grasp-generator", choices=["graspnet", "graspgenx"], default="graspnet", help="Candidate generator; both use the same measured-scene safety workflow")
+    p.add_argument("--graspgenx-table-only", action="store_true", help="Evaluate unchanged GenX poses: table filtering and original score order; no contact/pose repairs or Adapter training records. Mandatory motion guards remain enabled")
+    p.add_argument("--graspgenx-manual-collect", action="store_true", help="Collect manual Adapter pose corrections with the gripper open, starting at the first reachable raw GenX pose in score order")
+    p.add_argument("--genx-residual-collect", action="store_true", help="Review and save raw GenX pose corrections in the main workflow with open jaws")
+    p.add_argument("--genx-adapter-collect", action="store_true", help="Unified raw GenX Adapter collection: zero heuristic repairs, slight table-grazing virtual pre-offset, high-altitude flip180, close+lift physical verification, and mandatory physical_grasp_success persistence")
+    p.add_argument("--genx-adapter-collect-table-min-clearance", type=float, default=-0.015, help="Minimum table clearance (m) retained for virtual pre-offset in --genx-adapter-collect (default -0.015m keeps slight table-grazing side/diagonal grasps)")
+    p.add_argument("--graspgenx-teach-before-close", action="store_true",
+                   help="Review, jog and record at the planned grasp pose before closing. Launcher shortcut: run_grasp_safe.sh --teach-grasp")
     p.add_argument("--nero-grasp-refine", action="store_true", help="If native routes all fail, search Nero 100 mm pose/depth variants and qualify the requested hold route before selection")
     p.add_argument("--nero-refine-max-route-variants", type=int, default=8)
     p.add_argument("--nero-refine-timeout-s", type=float, default=60.)
@@ -388,8 +407,19 @@ def parse_args():
     p.add_argument("--graspgenx-timeout", type=float, default=180.0)
     p.add_argument("--graspgenx-seed", type=int, default=42)
     p.add_argument("--graspgenx-num-grasps", type=int, default=64)
+    p.add_argument("--genx-training-log-mode", choices=("full", "compact"), default="full",
+                   help="GenX training scenes are automatic in both modes; full (default) also preserves normal logs; compact only retains training scenes and small outcomes")
     p.add_argument("--graspgenx-topk-per-pass", type=int, default=20)
+    p.add_argument("--genx-adapter-model", choices=("E0", "E1", "E2", "E3"), default="E0")
+    p.add_argument("--genx-adapter-lambda-position", type=float, default=0.75)
+    p.add_argument("--genx-adapter-lambda-rotation", type=float, default=0.75)
     p.add_argument("--graspgenx-table-margin", type=float, default=0.005)
+    p.add_argument("--graspgenx-table-path-margin", type=float, default=None,
+                   help="GenX CAD-to-table path clearance in metres, independent of the initial table screen")
+    p.add_argument("--graspgenx-finger-clearance-samples", type=int, choices=(1, 3, 4, 5), default=1,
+                   help="Number of local obstacle points, including the closest point, for GenX finger clearance")
+    p.add_argument("--graspgenx-finger-path-margin", type=float, default=None,
+                   help="Planned GenX open-finger clearance from non-target obstacles in metres during final approach")
     p.add_argument("--graspgenx-contact-advance", type=lambda value: 'auto' if value == 'auto' else float(value), default=0.0,
                    help="Native GenX TCP adjustment in metres, or auto: choose the smallest "
                         "0..15 mm advance meeting measured contact and CAD/table constraints")
@@ -549,10 +579,12 @@ def parse_args():
     p.add_argument("--grasp-physical-recenter-max", type=float, default=0.020, help="Maximum automatic TCP correction along the final gripper width axis; corrected poses are rechecked by IK and full-scene path preflight")
     p.add_argument("--grasp-physical-max-finger-penetration", type=float, default=0.001, help="Absolute hard limit for any target point inside an open-finger capsule; complements the robust aperture quantile")
     p.add_argument(
-        "--grasp-physical-min-contact-inset", type=float, default=0.0,
+        "--grasp-physical-min-contact-inset",
+        type=lambda value: value if value == "auto" else float(value), default=0.0,
         help=("Require the median of each measured left/right contact band to sit "
               "this far behind the straight finger front endpoint, excluding capsule "
-              "endcaps; 0 disables this depth check; safe launcher uses 10mm"),
+              "endcaps; 0 disables this depth check. The safe launcher uses auto: "
+              "0 for GraspGenX and 0.010 m for GraspNet."),
     )
     p.add_argument("--max-candidate-pre-pos-delta", type=float, default=0.25, help="Do not recommend grasp candidates whose pregrasp TCP is farther than this from current TCP")
     p.add_argument("--max-candidate-pre-rpy-delta-deg", type=float, default=60.0, help="Fallback non-IK precheck: do not recommend candidates whose full RPY delta exceeds this angle")
@@ -702,6 +734,10 @@ def parse_args():
         action="store_false",
     )
     p.set_defaults(motion_environment_map_isolated_filter=True)
+    p.add_argument("--motion-compact-noise-filter", action="store_true", help="Remove compact isolated components before active observation motion and final fusion; protects target neighbours, multi-view occupancy and continuous thin structures")
+    p.add_argument("--motion-compact-noise-max-voxels", type=int, default=200)
+    p.add_argument("--motion-compact-noise-max-extent", type=float, default=.180, help="Maximum isolated component bounding-box diagonal in metres; continuous thin structures remain protected")
+    p.add_argument("--motion-compact-noise-target-margin", type=float, default=.015, help="Retain components within this distance of the segmented target")
     p.add_argument(
         "--motion-collision-isolated-filter",
         dest="motion_collision_isolated_filter",
@@ -741,6 +777,9 @@ def parse_args():
     p.add_argument("--target-approach-finger-environment-guard", dest="motion_target_approach_finger_environment_guard", action="store_true", help="Check both open fingers against non-target environment points during the final pregrasp-to-grasp approach")
     p.add_argument("--no-target-approach-finger-environment-guard", dest="motion_target_approach_finger_environment_guard", action="store_false", help="Risk override: ignore open-finger/environment collisions only during final target_approach; arm, gripper body, camera, table, and all other phases remain guarded")
     p.set_defaults(motion_target_approach_finger_environment_guard=True)
+    p.add_argument("--grasp-movable-contact-classes", default="", type=lambda value: tuple(
+        label.strip().lower() for label in value.split(",") if label.strip()),
+        help="Comma-separated YOLO segmentation labels allowed to touch only open fingers during final approach; requires physical table registration")
     p.add_argument("--direct-pickup-contact-override", dest="direct_pickup_contact_override", action="store_true", help="Risk override: lift directly without a short support-release stage; ignore final-approach finger contact, initial pickup contact, and the legacy solid gripper-tool contact zone during carrying/transport while retaining body/arm/camera/table/hard-joint guards")
     p.add_argument("--no-direct-pickup-contact-override", dest="direct_pickup_contact_override", action="store_false")
     p.set_defaults(direct_pickup_contact_override=False)
@@ -786,8 +825,8 @@ def parse_args():
     p.add_argument("--motion-runtime-finger-clearance-confirm-samples", type=int, default=2)
     p.add_argument("--motion-runtime-joint-path-residual-deg", type=float, default=8.0)
     p.add_argument("--motion-runtime-joint-path-confirm-samples", type=int, default=2)
-    p.add_argument("--trajectory-executor", choices=["move_j", "mit"], default="move_j",
-                   help="Joint-route executor: move_j (default) or mit (quintic-timed 200 Hz joint trajectory)")
+    p.add_argument("--trajectory-executor", choices=["move_j", "mit", "cartesian"], default="move_j",
+                   help="Route executor: move_j, MIT joint tracking, or unified MIT Cartesian impedance")
     p.add_argument("--mit-kp", type=float, nargs=7, default=[30.0, 30.0, 30.0, 15.0, 10.0, 5.0, 5.0],
                    help="MIT joint-trajectory position gains (7)")
     p.add_argument("--mit-kd", type=float, nargs=7, default=[2.0, 2.0, 2.0, 1.0, 0.5, 0.3, 0.3],
@@ -804,7 +843,7 @@ def parse_args():
     p.add_argument("--mit-max-control-gap-s", type=float, default=0.1,
                    help="MIT loop interval/work budget; only established stationary holds may use the bounded hold-recovery grace")
     p.add_argument("--mit-hold-recovery-timeout-s", type=float, default=0.5,
-                   help="Fixed stationary hold only: bounded fresh-feedback recovery budget (0 disables, maximum 1s); moving trajectories and impedance remain strict")
+                   help="Fresh-feedback recovery budget for established fixed holds, including fixed Cartesian holds (0 disables, maximum 1s)")
     p.add_argument("--mit-torque-limit", type=float, default=14.0)
     p.add_argument("--mit-joint-limit-buffer-deg", type=float, default=5.0,
                    help="MIT-loop hard-joint-limit buffer; the current J7=75deg initial pose is compatible with the 5deg default")
@@ -821,6 +860,8 @@ def parse_args():
     p.add_argument("--mit-q-log", dest="mit_q_log", action="store_true",
                    help="Log planned/actual q(t) to mit_trajectory_<label>.jsonl")
     p.add_argument("--mit-q-log-dir", default=None)
+    p.add_argument("--mit-wire-log", action="store_true",
+                   help="Record encoded SDK TX, parser RX and errors from connect through shutdown; no control changes")
     p.add_argument("--grasp-roll-candidates-deg", type=float, nargs="+", default=[0.0],
                     help="Sweep grasp roll offsets and select the lowest-cost fully collision-validated workflow; default [0.0] disables the sweep.")
     p.add_argument("--post-grasp-runtime-replan", dest="post_grasp_runtime_replan", action="store_true")
@@ -1018,7 +1059,7 @@ def parse_args():
     p.add_argument("--min-grasp-z", type=float, default=None)
     p.add_argument("--min-flange-z", type=float, default=0.08)
     p.add_argument("--table-guard-enable", action="store_true", help="Stop execution if current/target TCP goes below the configured table guard height")
-    p.add_argument("--table-z", type=float, default=0.0, help="Table plane height in robot base frame, meters")
+    p.add_argument("--table-z", type=float, default=None, help="Table plane height in robot base frame, metres (default 0 without a configured height)")
     p.add_argument("--table-tcp-clearance", type=float, default=0.03, help="Minimum TCP clearance above table_z before protection triggers")
     p.add_argument("--table-tool-bottom-offset", type=float, default=0.005, help="Extra TCP height margin for the lowest gripper/tool point below TCP")
     p.add_argument("--table-guard-stop-on-read-error", action="store_true", help="Trigger stop if TCP pose cannot be read during table guard polling")
@@ -1137,6 +1178,18 @@ def parse_args():
     p.add_argument("--move-pos-tol", type=float, default=0.015)
     p.add_argument("--move-rpy-tol", type=float, default=np.deg2rad(5.0))
     p.add_argument("--move-joint-tol", type=float, default=np.deg2rad(2.0))
+    p.add_argument("--move-j-single-edge-async", dest="move_j_single_edge_async", action="store_true",
+                   help="Execute open-space move_j edges as a single continuous command when Nero's equal-speed independent-axis path passes collision and table checks")
+    p.add_argument("--no-move-j-single-edge-async", dest="move_j_single_edge_async", action="store_false")
+    p.set_defaults(move_j_single_edge_async=False)
+    p.add_argument("--target-approach-async-subdivide", dest="target_approach_async_subdivide", action="store_true",
+                   help="Adaptively subdivide target_approach move_j into 2..N micro-steps when Nero's independent-axis 1-step path fails nero_async collision/table checks")
+    p.add_argument("--no-target-approach-async-subdivide", dest="target_approach_async_subdivide", action="store_false")
+    p.set_defaults(target_approach_async_subdivide=True)
+    p.add_argument("--target-approach-async-max-substeps", type=int, default=5,
+                   help="Maximum micro-steps used to bound Nero independent-axis twist during final target_approach")
+    p.add_argument("--target-approach-microstep-joint-tol-deg", type=float, default=0.6,
+                   help="Tight joint arrival tolerance (deg) on intermediate target_approach micro-steps so slow axes catch up before advancing")
     p.add_argument("--move-start-timeout", type=float, default=1.5, help="Seconds allowed for a joint command to show measurable motion")
     p.add_argument("--move-start-threshold-deg", type=float, default=0.20, help="Minimum joint displacement that proves a new move_j command started")
     p.add_argument("--move-precommand-settle-timeout", type=float, default=1.5, help="Maximum time to wait for the preceding waypoint to stop settling before sending the next move_j")
@@ -1179,6 +1232,71 @@ def parse_args():
     from cameras.options import apply_pipeline_defaults
     apply_pipeline_defaults(p)
     args = p.parse_args()
+    if (args.table_workspace_crop and args.grasp_table_reference_z is None
+            and p.get_default("table_z") is not None):
+        args.grasp_table_reference_z = args.table_z
+    if args.table_z is None:
+        args.table_z = 0.0
+    from .graspgenx_integration import adapter_options
+    try:
+        adapter_options(args)
+    except ValueError as exc:
+        p.error(str(exc))
+    if args.active_nbv_observation_first or args.active_nbv_local_windows:
+        args.active_nbv_motion_weight = 0.0
+    if args.active_nbv_local_windows and (
+        not args.active_view or not args.active_center_first
+        or args.active_nbv_mode != "scene_aware" or args.active_grasp_feedback
+    ):
+        p.error("--active-nbv-local-windows requires centered scene-aware --active-view and cannot be combined with --active-grasp-feedback")
+    args.unified_cartesian_control = args.trajectory_executor == "cartesian"
+    if args.unified_cartesian_control:
+        # The new controller still owns the same MIT session, process
+        # isolation, motion guards and shutdown path.
+        args.trajectory_executor = "mit"
+        if args.ik_base_link != "base_link" or args.ik_tip_link != "link7":
+            p.error("Cartesian execution requires the Nero base_link to link7 kinematic chain")
+        if args.phase != "servo" and (
+            not args.execute or args.motion_mode != "ik_joint"
+            or not args.table_guard_enable or not args.grasp_motion_path_guard
+            or not args.motion_runtime_collision_guard or not args.motion_runtime_torque_guard
+            or not np.isfinite(args.mit_runtime_guard_hz) or args.mit_runtime_guard_hz <= 0
+            or (args.active_view and not args.active_center_first)
+        ):
+            p.error("Cartesian route execution requires --execute, guarded IK routes, "
+                    "a positive MIT runtime guard rate, and centered active views when enabled; "
+                    "use scripts/run_grasp_safe.sh")
+    if args.grasp_physical_min_contact_inset == "auto":
+        args.grasp_physical_min_contact_inset = 0.0 if args.grasp_generator == "graspgenx" else 0.010
+    from .graspgenx_evaluation import configure_table_only
+    try:
+        configure_table_only(args)
+    except ValueError as exc:
+        p.error(str(exc))
+    if args.table_workspace_crop:
+        if (not args.active_view or not args.active_center_first
+                or args.grasp_table_reference_z is None
+                or not np.isfinite([args.grasp_table_reference_z, args.table_z]).all()
+                or not np.isclose(args.grasp_table_reference_z, args.table_z, atol=1e-6, rtol=0)):
+            p.error('--table-workspace-crop requires centered active views and matching finite --grasp-table-reference-z / --table-z heights')
+        if not np.isfinite(args.table_workspace_margin) or not 0 <= args.table_workspace_margin <= .05:
+            p.error('--table-workspace-margin must be finite and between 0 and 0.05 m')
+        if any(getattr(args, f'motion_environment_map_{axis}_{edge}', None) is not None for axis in ('x', 'y') for edge in ('min', 'max')):
+            p.error('Explicit environment XY bounds conflict with the shared measured table workspace')
+    if args.grasp_movable_contact_classes and args.phase != 'servo' and (
+            not args.active_view or not args.active_center_first or args.grasp_table_reference_z is None
+            or not args.table_guard_enable or not args.motion_environment_map_enabled):
+        p.error('--grasp-movable-contact-classes requires centered active views, physical table registration and the environment map')
+    if args.genx_training_log_mode == "compact":
+        if args.grasp_generator != "graspgenx" or args.phase == "servo":
+            p.error('--genx-training-log-mode compact requires graspgenx and a grasp/all phase')
+    if args.motion_compact_noise_filter:
+        if not args.motion_environment_map_enabled:
+            p.error('--motion-compact-noise-filter requires the dynamic environment map')
+        if (args.motion_compact_noise_max_voxels < 1
+                or not np.isfinite(args.motion_compact_noise_max_extent) or args.motion_compact_noise_max_extent <= 0
+                or not np.isfinite(args.motion_compact_noise_target_margin) or args.motion_compact_noise_target_margin < 0):
+            p.error('Compact noise filtering requires positive count/extent and a finite non-negative target margin')
     from .active_grasp_feedback import validate_feedback_args
     try:
         validate_feedback_args(args)
@@ -1200,6 +1318,17 @@ def parse_args():
         if (not 1 <= args.nero_refine_max_route_variants <= 8
                 or not np.isfinite(args.nero_refine_timeout_s) or args.nero_refine_timeout_s <= 0):
             p.error('Nero refinement requires 1..8 route variants and a finite positive time budget')
+    table_path_margin = args.graspgenx_table_path_margin
+    if table_path_margin is not None and (
+        args.grasp_generator != "graspgenx" or not np.isfinite(table_path_margin) or table_path_margin < 0
+        or args.grasp_table_reference_z is None or args.grasp_contact_check_clearance is not None
+    ):
+        p.error('--graspgenx-table-path-margin needs GraspGenX, a table reference and a finite non-negative margin')
+    finger_path_margin = args.graspgenx_finger_path_margin
+    if finger_path_margin is not None and (
+        args.grasp_generator != "graspgenx" or not np.isfinite(finger_path_margin) or finger_path_margin < 0
+    ):
+        p.error('--graspgenx-finger-path-margin needs GraspGenX and a finite non-negative margin')
     if args.grasp_contact_check_clearance is not None:
         if (not args.grasp_contact_check_only
                 or not np.isfinite(args.grasp_contact_check_clearance)
@@ -1220,6 +1349,40 @@ def parse_args():
             p.error('--post-grasp-hold-joints-deg requires seven finite angles in degrees')
     if args.grasp_required_view_count and not args.active_view:
         p.error('--grasp-required-view-count requires --active-view')
+    if args.occlusion_guided_grasp:
+        if (args.phase == 'servo' or not args.enable_clear_obstacle or not args.amodal_weights
+                or not args.target_class or not args.active_view or not args.active_center_first
+                or not args.active_restore_center or args.active_target_reselect != 'yolo'
+                or not args.active_obstacle_aware
+                or args.active_nbv_mode != 'scene_aware' or args.active_side_view_count not in (1, 2)
+                or args.grasp_required_view_count or args.active_grasp_feedback or args.mgpc
+                or args.grasp_generator != 'graspgenx' or args.graspgenx_table_only
+                or args.graspgenx_manual_collect or args.grasp_contact_check_only
+                or args.manual_click_only or args.skip_initial_move
+                or args.allow_hard_grasp_candidate or args.clear_max_rounds < 1 or not args.grasp_motion_path_guard
+                or not args.active_path_guard or not args.motion_runtime_collision_guard
+                or args.motion_mode != 'ik_joint'):
+            p.error('--occlusion-guided-grasp requires clear obstacle, a target class, Amodal weights, guarded centered scene-aware GraspGenX with YOLO tracking, one or two allowed side views, --grasp-required-view-count 0 and --no-mgpc')
+        if not 0 <= args.clear_amodal_occlusion_threshold < args.clear_largest_fallback_occlusion <= 1:
+            p.error('Occlusion thresholds must be ordered in [0, 1]')
+        args.active_multiview_gate = False
+        args.active_strict_target_identity = True
+        args.active_side_max_capture_attempts = min(args.active_side_max_capture_attempts, args.active_side_view_count)
+        args.clear_largest_visible_fallback = True
+        args.grasp_validation_mode = False
+    if args.graspgenx_teach_before_close and (
+            args.grasp_generator != 'graspgenx' or args.phase == 'servo'
+            or args.trajectory_executor != 'move_j' or args.motion_mode != 'ik_joint'
+            or args.place_xyz is not None or args.grasp_table_reference_z is None
+            or args.graspgenx_manual_collect or args.graspgenx_table_only or args.grasp_contact_check_only
+            or args.enable_clear_obstacle or args.active_grasp_feedback or args.disable_gripper
+            or args.direct_pickup_contact_override or args.skip_empty_grasp_return
+            or args.topdown_grasp or args.fixed_rpy is not None or args.use_current_rpy
+            or args.min_grasp_z is not None or not args.grasp_motion_path_guard
+            or not args.table_guard_enable or not args.motion_runtime_collision_guard
+            or not args.motion_runtime_torque_guard or not args.motion_target_approach_finger_environment_guard
+            or not args.require_gripper_contact or args.yes or not args.preview_final_grasp):
+        p.error('--graspgenx-teach-before-close requires guarded GenX move_j with final preview and contact confirmation, without placing, clearing or other grasp review modes')
     if args.phase != 'servo' and not args.calib_json:
         p.error('--calib-json is required for grasp/all')
     if (args.phase == 'servo' or args.enable_servo_delivery) and not args.handeye:

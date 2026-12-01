@@ -156,3 +156,76 @@ def test_preview_is_default_and_can_be_disabled(monkeypatch):
     assert tool.parse_args().preview is True
     monkeypatch.setattr(tool.sys,'argv',argv+['--no-preview'])
     assert tool.parse_args().preview is False
+
+
+@pytest.mark.parametrize("marker_length", [None, 20.95])
+def test_comparison_uses_same_stationary_captures_for_all_calibrations(
+        tmp_path, monkeypatch, marker_length):
+    paths = []
+    for name, translation, rotation in (
+        ("correct", [.07, -.07, 0], [0, 0, 0]),
+        ("wrong_translation", [.12, -.07, 0], [0, 0, 0]),
+        ("wrong_rotation", [.07, -.07, 0], [0, .2, 0]),
+    ):
+        path = tmp_path / f"{name}.json"
+        path.write_text(json.dumps({"translation_m": translation,
+                                    "quaternion_xyzw": tool.R.from_rotvec(rotation).as_quat().tolist()}))
+        paths.append(str(path))
+    args = SimpleNamespace(
+        save_dir=str(tmp_path / "capture"), calib_json=paths[0], compare_calib_json=paths[1:],
+        handeye_convention="flange_camera_xyzw", aruco_id=None,
+        aruco_dict="DICT_5X5_100", marker_length_mm=marker_length,
+        nero_interface="socketcan", nero_bitrate=1000000,
+        nero_channel="can0", nero_firmware="V112", nero_enable_timeout=5.,
+        samples=3, depth_radius=2, preview=False,
+    )
+    monkeypatch.setattr(tool, "parse_args", lambda: args)
+    angles = [-.5, 0., .5]
+    target_base = np.array([.2, -.1, .6])
+    camera_points = [tool.R.from_euler("z", angle).inv().apply(target_base) - [.07, -.07, 0]
+                     for angle in angles]
+
+    class FeedbackOnly:
+        def __init__(self, *_):
+            self.reads = 0
+        def __enter__(self):
+            return self
+        def __exit__(self, *_):
+            pass
+        def read(self):
+            angle = angles[self.reads // 2]
+            self.reads += 1
+            pose = np.array([0, 0, 0, 0, 0, angle])
+            transform = tool.make_T(tool.R.from_euler("z", angle).as_matrix(), [0, 0, 0])
+            return pose, transform, float(self.reads)
+
+    monkeypatch.setattr(tool, "NeroReadOnlyFeedback", FeedbackOnly)
+    monkeypatch.setattr("builtins.input", lambda _: "")
+    calls = {"captures": 0}
+    image = np.zeros((100, 100, 3), dtype=np.uint8)
+    intr = SimpleNamespace(fx=500., fy=500., cx=50., cy=50.)
+    def capture(_):
+        calls["captures"] += 1
+        return image, np.full((100, 100), .6), intr, None
+    monkeypatch.setattr(tool, "capture_sdk_rgbd", capture)
+    monkeypatch.setattr(tool, "pixel_to_camera", lambda *a: camera_points[calls["captures"] - 1])
+    monkeypatch.setattr(tool, "_pnp_marker_center", lambda *a: camera_points[calls["captures"] - 1])
+    corners = [np.array([[[40, 40], [60, 40], [60, 60], [40, 60]]], dtype=np.float32)]
+    monkeypatch.setattr(tool, "_detect_aruco_center",
+                        lambda *a, **kw: (50., 50., 7, corners, np.array([[7]], dtype=np.int32)))
+    tool.main()
+    log = json.loads(next((tmp_path / "capture").glob("handeye_*.json")).read_text())
+    assert log["robot_commands_sent"] is False
+    assert calls["captures"] == 3
+    rows = log["calibration_comparison"]
+    assert [row["calib_json"] for row in rows] == paths
+    for row in rows:
+        assert row["depth"]["count"] == 3
+        assert ("rgb_pnp" in row) == (marker_length is not None)
+        if marker_length is not None:
+            assert row["rgb_pnp"] == row["depth"]
+    np.testing.assert_allclose(rows[0]["depth"]["points_base_m"], np.tile(target_base, (3, 1)), atol=1e-12)
+    assert rows[0]["depth"]["rms_mm"] < 1e-9
+    assert rows[1]["depth"]["rms_mm"] > 5
+    assert rows[2]["depth"]["rms_mm"] > 5
+    assert len(log["samples"][0]["T_base_flange"]) == 4

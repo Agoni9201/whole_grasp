@@ -4,10 +4,10 @@ from __future__ import annotations
 import numpy as np
 
 
-def filter_hand_observations(observations, image_shape, *, fingertips=False):
+def filter_hand_observations(observations, image_shape, *, fingertips=False, require_handedness=True):
     """Reject unusable candidates BEFORE counting hands; never choose by size.
 
-    These are geometry/side-confidence checks, not proof that an image contains
+    These are geometry/optional side-confidence checks, not proof that an image contains
     a real hand. Two plausible hands remain two hands, even at different sizes.
     """
     h, w = image_shape[:2]
@@ -15,8 +15,8 @@ def filter_hand_observations(observations, image_shape, *, fingertips=False):
     for index, observation in enumerate(observations):
         reason = None
         points = np.asarray(observation.landmarks_normalized, dtype=float)
-        score = float(observation.handedness_score)
-        if observation.handedness not in ('Left', 'Right') or not np.isfinite(score) or score < .7:
+        score = float(observation.handedness_score) if require_handedness else 0.
+        if require_handedness and (observation.handedness not in ('Left', 'Right') or not np.isfinite(score) or score < .7):
             reason = 'hand side uncertain'
         elif points.shape != (21, 3) or not np.isfinite(points).all():
             reason = 'invalid hand landmarks'

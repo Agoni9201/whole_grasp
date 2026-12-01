@@ -1,0 +1,8 @@
+{
+  "hidden_dim": 256,
+  "condition_dim": 128,
+  "num_blocks": 3,
+  "scene_dim": 551,
+  "time_dim": 64,
+  "pose_dim": 6
+}

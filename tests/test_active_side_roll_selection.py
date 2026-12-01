@@ -6,6 +6,7 @@ from unittest import mock
 import numpy as np
 
 import real_nero_single_grasp_runner as runner
+from real_nero_grasp.nbv_reachability import angle_key
 
 
 def roll_args(**overrides):
@@ -34,19 +35,24 @@ def pose_record(roll_deg, rotation_error_deg, marker):
 
 
 class ActiveSideRollSelectionTest(unittest.TestCase):
-    def test_spherical_candidate_builder_uses_bound_rank_hook_contract(self):
+    def build_spherical_candidates(self, observation_first=False, deferred=None, regular_has_ik=True,
+                                   side_count=1):
+        options = ["--active-nbv-observation-first", "--active-nbv-motion-weight", "0.5"] if observation_first else []
         with mock.patch.object(
             sys,
             "argv",
-            ["test", "--calib-json", "unused.json"],
+            ["test", "--calib-json", "unused.json", *options],
         ):
             args = runner.parse_args()
-        args.active_nbv_mode = "fixed"
+        args.active_nbv_mode = "scene_aware" if observation_first else "fixed"
         args.active_path_guard = False
         args.active_obstacle_aware = False
-        args.active_anchor_min_disparity_deg = 0.0
+        args.active_anchor_min_disparity_deg = 30.0 if observation_first else 0.0
         args.active_nbv_min_valid_candidates = 1
-        args.active_side_view_count = 1
+        args.active_side_view_count = side_count
+        args.active_nbv_reachability_map = "unused.json" if deferred else None
+        if observation_first:
+            args.active_nbv_fast_plan_candidates = args.active_nbv_plan_candidate_num = 1
 
         target_center = np.array([0.0, 0.0, 0.30], dtype=float)
         target_points = target_center + np.array(
@@ -85,6 +91,11 @@ class ActiveSideRollSelectionTest(unittest.TestCase):
             quick_seed_limit=None,
             allow_full_retry=True,
         ):
+            offset = cam_pos - center
+            azimuth = np.arctan2(offset[1], offset[0])
+            tilt = np.rad2deg(np.arctan2(np.linalg.norm(offset[:2]), offset[2]))
+            if not regular_has_ik and angle_key(azimuth, tilt) not in deferred:
+                raise runner.PlanNotExecutable("regular poses are unavailable")
             T_base_camera = runner._look_at_camera_pose(cam_pos, center)
             return [
                 {
@@ -106,6 +117,16 @@ class ActiveSideRollSelectionTest(unittest.TestCase):
             "penalty": 0.0,
             "weighted_count": 0.0,
         }
+        def score(_proxy, position, **_kwargs):
+            delta = position - target_center
+            tilt = np.rad2deg(np.arctan2(np.linalg.norm(delta[:2]), delta[2]))
+            # The deliberately top-scoring 20° layer fails the angular gate.
+            value = 2.0 if tilt < 25.0 else tilt / 90.0
+            return {"score": value, "visibility_vector": np.zeros(1)}
+
+        camera = np.eye(4)
+        if observation_first:
+            camera[:3, 3] = target_center + [0.0, 0.0, 0.30]
         with mock.patch.object(
             runner, "transform_cloud", side_effect=lambda cloud, _T: cloud
         ), mock.patch.object(
@@ -133,7 +154,7 @@ class ActiveSideRollSelectionTest(unittest.TestCase):
         ), mock.patch.object(
             runner,
             "_score_active_candidate_information",
-            return_value={"score": 0.5, "visibility_vector": np.zeros(1)},
+            side_effect=score,
         ), mock.patch.object(
             runner,
             "_line_segment_obstacle_metrics",
@@ -146,19 +167,66 @@ class ActiveSideRollSelectionTest(unittest.TestCase):
             runner, "_target_visibility_score", return_value=1.0
         ), mock.patch.object(
             runner, "_rank_active_lookat_roll_solutions", side_effect=rank
-        ) as rank_hook:
+        ) as rank_hook, mock.patch(
+            "real_nero_grasp.nbv_reachability.deferred_angles",
+            return_value=(deferred, 2),
+        ):
             candidates = runner._build_active_view_candidates(
                 Arm(),
                 args,
                 target_cloud,
                 scene_cloud,
-                np.eye(4),
+                camera,
                 orbit_geometry="spherical_from_top",
                 target_center_override=target_center,
             )
 
+        return candidates, rank_hook, args
+
+    def test_spherical_candidate_builder_uses_bound_rank_hook_contract(self):
+        candidates, rank_hook, _ = self.build_spherical_candidates()
         self.assertGreater(rank_hook.call_count, 0)
         self.assertTrue(any(row.get("reason") == "ok" for row in candidates))
+
+    def test_observation_first_uses_one_ik_slot_on_highest_eligible_view(self):
+        candidates, rank_hook, args = self.build_spherical_candidates(observation_first=True)
+        self.assertEqual(args.active_nbv_motion_weight, 0.0)
+        self.assertEqual(rank_hook.call_count, 1)
+        self.assertEqual([(row["angle_deg"], row["reason"]) for row in candidates], [(45.0, "ok")])
+
+    def test_reachability_map_skips_deferred_view_when_another_endpoint_passes(self):
+        baseline, _, _ = self.build_spherical_candidates(observation_first=True)
+        deferred = {angle_key(baseline[0]["view_angle_rad"], baseline[0]["angle_deg"])}
+        candidates, rank_hook, _ = self.build_spherical_candidates(
+            observation_first=True, deferred=deferred,
+        )
+        self.assertEqual(rank_hook.call_count, 1)
+        self.assertNotIn(angle_key(candidates[0]["view_angle_rad"], candidates[0]["angle_deg"]), deferred)
+
+    def test_reachability_map_retries_deferred_view_when_endpoint_pool_is_empty(self):
+        baseline, _, _ = self.build_spherical_candidates(observation_first=True)
+        deferred = {angle_key(baseline[0]["view_angle_rad"], baseline[0]["angle_deg"])}
+        candidates, rank_hook, _ = self.build_spherical_candidates(
+            observation_first=True, deferred=deferred, regular_has_ik=False,
+        )
+        self.assertEqual(rank_hook.call_count, 3)
+        eligible = [(angle_key(row["view_angle_rad"], row["angle_deg"]))
+                    for row in candidates if row["reason"] == "ok"]
+        self.assertEqual(set(eligible), deferred)
+
+    def test_reachability_map_retries_deferred_view_to_find_separated_second_side(self):
+        baseline, _, _ = self.build_spherical_candidates(observation_first=True)
+        first = angle_key(baseline[0]["view_angle_rad"], baseline[0]["angle_deg"])
+        opposite = ((first[0] + 180.0) % 360.0, first[1])
+        candidates, rank_hook, _ = self.build_spherical_candidates(
+            observation_first=True, deferred={opposite}, side_count=2,
+        )
+        self.assertEqual(rank_hook.call_count, 2)
+        self.assertEqual(
+            {angle_key(row["view_angle_rad"], row["angle_deg"])
+             for row in candidates if row["reason"] == "ok"},
+            {first, opposite},
+        )
 
     def test_unreachable_minimum_rotation_roll_falls_back(self):
         records = [

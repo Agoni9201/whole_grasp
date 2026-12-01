@@ -1,0 +1,13 @@
+{
+  "device": "cpu",
+  "genx_imported": false,
+  "training_targets": 48,
+  "output_shape": [
+    4,
+    6
+  ],
+  "max_abs_error": 2.384185791015625e-07,
+  "nonzero_output": true,
+  "atol": 1e-05,
+  "rtol": 1e-05
+}

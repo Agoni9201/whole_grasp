@@ -1,0 +1,22 @@
+# Fine-tune only the historical full-48 M1 Adapter. AdamW state starts fresh.
+whole_grasp: whole-grasp
+genx_root: whole-grasp/third_party/GraspGenX
+data: genx_adapter/outputs/clean_20261124/manifest.json
+audit: genx_adapter/outputs/clean_20261124/A_clean_targets.jsonl
+init_weights: genx_adapter/outputs/m1/adapter.pt
+device: cuda
+stage: experiment
+training:
+  seed: 42
+  batch_size: 8
+  epochs: 300
+  lr: 0.0001
+  weight_decay: 0.0001
+  grad_clip: 1.0
+  position_weight: 1.0
+  rotation_weight: 1.0
+  early_stopping_patience: 30
+  lr_scheduler: plateau
+  lr_patience: 10
+  lr_factor: 0.5
+  min_lr: 0.000001

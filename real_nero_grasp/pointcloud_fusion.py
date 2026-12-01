@@ -1,6 +1,7 @@
 """Point-cloud merging, registration, diagnostics, and active-view previews."""
 
 import copy
+import hashlib
 import json
 import os
 from datetime import datetime
@@ -11,6 +12,7 @@ from scipy.spatial.transform import Rotation
 
 from real_nero_grasp.types import DynamicEnvironmentMap, SafetyStopTriggered, ControlledMotionStopTriggered
 from real_nero_grasp.visualization import draw_open3d_preview, get_o3d
+from .table_workspace import bounds as table_workspace_bounds, crop_points as crop_table_points, enabled as table_workspace_enabled
 
 
 __all__ = [
@@ -38,6 +40,9 @@ __all__ = [
     "preview_fused_cloud",
     "_make_cloud_from_points_colors",
     "small_isolated_component_keep_mask",
+    "filter_active_motion_noise",
+    "filter_active_scene_cloud",
+    "compact_component_options",
 ]
 
 
@@ -65,6 +70,13 @@ def small_isolated_component_keep_mask(
     *,
     connection_radius=0.020,
     max_component_size=8,
+    max_extent=None,
+    protected_mask=None,
+    protected_points=None,
+    protection_radius=0.015,
+    return_details=False,
+    preserve_linear_extent=None,
+    preserve_linear_thickness=0.010,
 ):
     """Return a mask that drops only small disconnected 3D components.
 
@@ -77,6 +89,10 @@ def small_isolated_component_keep_mask(
     keep = np.ones(count, dtype=bool)
     radius = max(float(connection_radius), 0.0)
     maximum = max(int(max_component_size), 0)
+    if max_extent is not None and (not np.isfinite(float(max_extent)) or float(max_extent) <= 0):
+        raise ValueError("Component max_extent must be finite and positive")
+    if not np.isfinite(float(protection_radius)) or float(protection_radius) < 0:
+        raise ValueError("Component protection_radius must be finite and non-negative")
     if count == 0 or radius <= 0.0 or maximum <= 0:
         return keep, {"removed_points": 0, "removed_components": 0}
 
@@ -84,6 +100,10 @@ def small_isolated_component_keep_mask(
     neighbours = tree.query_ball_point(points, radius)
     visited = np.zeros(count, dtype=bool)
     removed_components = 0
+    protected = np.zeros(count, dtype=bool) if protected_mask is None else np.asarray(protected_mask, dtype=bool).reshape(count)
+    target = np.asarray(protected_points if protected_points is not None else [], dtype=float).reshape(-1, 3)
+    target_tree = cKDTree(target) if len(target) else None
+    details = []
     for seed in range(count):
         if visited[seed]:
             continue
@@ -99,13 +119,156 @@ def small_isolated_component_keep_mask(
                     visited[neighbour] = True
                     stack.append(neighbour)
         if len(component) <= maximum:
-            keep[np.asarray(component, dtype=np.int64)] = False
+            indices = np.asarray(component, dtype=np.int64)
+            patch = points[indices]
+            extent = float(np.linalg.norm(np.ptp(patch, axis=0)))
+            reason = None
+            if max_extent is not None and extent > float(max_extent):
+                reason = "extended_structure"
+            elif np.any(protected[indices]):
+                reason = "multiple_view_support"
+            elif target_tree is not None and np.any(target_tree.query(patch)[0] <= float(protection_radius)):
+                reason = "near_target"
+            elif preserve_linear_extent is not None and extent >= float(preserve_linear_extent) and len(patch) >= 3:
+                centered = patch.astype(float) - np.mean(patch, axis=0)
+                axis = np.linalg.svd(centered, full_matrices=False)[2][0]
+                transverse = centered - (centered @ axis)[:, None] * axis
+                if 2.0 * np.max(np.linalg.norm(transverse, axis=1)) <= float(preserve_linear_thickness):
+                    reason = "continuous_thin_structure"
+            if return_details:
+                details.append(dict(indices=component, points=len(component), extent_m=extent,
+                                    bounds=[patch.min(0).tolist(), patch.max(0).tolist()],
+                                    decision="keep" if reason else "reject", reason=reason or "small_isolated_compact_component"))
+            if reason:
+                continue
+            keep[indices] = False
             removed_components += 1
 
     return keep, {
         "removed_points": int(np.count_nonzero(~keep)),
         "removed_components": int(removed_components),
+        **({"components": details} if return_details else {}),
     }
+
+
+def compact_component_options(args):
+    """Shared observation/final-map policy, including thin-structure protection.
+
+    The 17 November ghosts contain up to 67 voxels and span 80 mm, exceeding
+    the former 30-voxel/50-mm envelope. Targets and independently observed
+    components stay protected inside the wider compact-component envelope.
+    """
+    return dict(
+        connection_radius=float(getattr(args, "motion_small_isolated_component_radius", .020)),
+        max_component_size=int(getattr(args, "motion_compact_noise_max_voxels", 200)),
+        max_extent=float(getattr(args, "motion_compact_noise_max_extent", .180)),
+        protection_radius=float(getattr(args, "motion_compact_noise_target_margin", .015)),
+        preserve_linear_extent=.050,
+        preserve_linear_thickness=.010,
+    )
+
+
+def filter_active_motion_noise(points, target, args, label="active_motion"):
+    """Clean the frozen scene shared by observation planning and monitoring.
+
+    Classify 5-mm occupancy cells rather than raw sample counts, then propagate
+    the mask without moving original points. Each captured view supports a cell
+    once; repeated samples never manufacture multi-view support. Never remove
+    every component from an otherwise unverified scene.
+    """
+    points = np.asarray(points, dtype=np.float32).reshape(-1, 3)
+    if not bool(getattr(args, "motion_compact_noise_filter", False)) or not len(points):
+        return points
+    if (str(getattr(args, "trajectory_executor", "move_j")) == "mit"
+            and not bool(getattr(args, "_planning_worker", False))):
+        from .planning_process import isolated_active_noise
+        return isolated_active_noise(points, target, args, label)
+    if not np.isfinite(points).all():
+        raise ValueError("Active noise filtering requires finite scene points")
+    target = np.asarray(target, dtype=np.float32).reshape(-1, 3)
+    voxel = float(getattr(args, "motion_environment_map_voxel", .005))
+    if not np.isfinite(voxel) or voxel <= 0:
+        raise ValueError("Active noise filtering requires a positive voxel size")
+    options = compact_component_options(args)
+    sources = getattr(args, "active_motion_noise_views", {})
+    if not isinstance(sources, dict):
+        raise ValueError("Active noise view provenance must be a dictionary")
+    # One bounded cache entry; this private cache never crosses worker IPC.
+    digest = hashlib.blake2b(digest_size=16)
+    for array in (points, target):
+        digest.update(str(array.shape).encode()); digest.update(array.tobytes())
+    digest.update(repr(sorted(options.items())).encode())
+    digest.update(str(voxel).encode())
+    digest.update(str(label).encode())
+    digest.update(str(getattr(args, "save_dir", None)).encode())
+    for name, source in sorted(sources.items()):
+        array = np.asarray(source, dtype=np.float32).reshape(-1, 3)
+        digest.update(str(name).encode()); digest.update(array.tobytes())
+    key = digest.digest()
+    cached = getattr(args, "_active_motion_noise_cache", None)
+    if isinstance(cached, tuple) and cached[0] == key:
+        return cached[1].copy()
+    keys, first, inverse = np.unique(np.floor(points.astype(float) / voxel + 1e-5).astype(np.int64),
+                                     axis=0, return_index=True, return_inverse=True)
+    # Voxel centres can pull two measured points >20 mm apart and invent an
+    # isolated fragment in a connected rim/table. Count cells, but classify
+    # connectivity and target distances on actual measured representatives.
+    component_points = points[first]
+    support = np.zeros(len(keys), dtype=np.int32)
+    index = {tuple(k): i for i, k in enumerate(keys)}
+    for source in sources.values():
+        source = np.asarray(source, dtype=np.float32).reshape(-1, 3)
+        source = source[np.isfinite(source).all(axis=1)]
+        source_keys = np.unique(np.floor(source.astype(float) / voxel + 1e-5).astype(np.int64), axis=0)
+        for source_key in source_keys:
+            i = index.get(tuple(source_key))
+            if i is not None:
+                support[i] += 1
+    mask, stats = small_isolated_component_keep_mask(
+        component_points, protected_mask=support >= 2, protected_points=target,
+        return_details=True, **options)
+    if not np.any(mask):
+        mask[:] = True
+        stats.update(all_removal_refused=True, removed_points=0, removed_components=0)
+    keep = mask[inverse]
+    result = points[keep].copy()
+    stats.update(label=str(label), source="active_observation_safety", voxel_size=voxel,
+                 input_points=len(points), retained_points=len(result),
+                 removed_input_points=int((~keep).sum()), options=options)
+    for component in stats.get("components", []):
+        indices = np.asarray(component["indices"], dtype=np.int64)
+        component["voxel_keys"] = keys[indices].tolist()
+        component["view_support"] = support[indices].tolist()
+    save_dir = getattr(args, "save_dir", None)
+    if save_dir:
+        from pathlib import Path
+        folder = Path(save_dir) / "environment_filter"
+        folder.mkdir(parents=True, exist_ok=True)
+        safe_id = "".join(c if c.isalnum() or c in "-_" else "_" for c in str(label))
+        (folder / f"{safe_id}_active_noise.json").write_text(json.dumps(stats, indent=2) + "\n")
+    if stats["removed_input_points"]:
+        print(f"[active][noise] {label} removed={stats['removed_input_points']}/{len(points)} "
+              f"components={stats['removed_components']} target/multiview/thin-structure protection=on")
+    args._active_motion_noise_cache = (key, result.copy())
+    return result
+
+
+def filter_active_scene_cloud(cloud, target_cloud, T_base_camera, args, label):
+    """Apply the same policy to display/legacy clouds without changing RGB/XYZ."""
+    if not bool(getattr(args, "motion_compact_noise_filter", False)):
+        return cloud
+    points = np.asarray(cloud.points, dtype=float).reshape(-1, 3)
+    if not len(points):
+        return cloud
+    T = np.asarray(T_base_camera, dtype=float).reshape(4, 4)
+    base = (points @ T[:3, :3].T + T[:3, 3]).astype(np.float32)
+    target = np.asarray(target_cloud.points, dtype=float).reshape(-1, 3)
+    target = target @ T[:3, :3].T + T[:3, 3]
+    retained = filter_active_motion_noise(base, target, args, label)
+    # The numerical filter returns original float32 representatives. Selecting
+    # their source rows preserves the cloud's original double XYZ and RGB.
+    keep = cKDTree(retained).query(base)[0] == 0.0
+    return cloud.select_by_index(np.flatnonzero(keep).tolist())
 
 
 def _make_cloud_from_points_colors(points, colors=None, *, get_o3d_hook=None):
@@ -713,6 +876,8 @@ def _dynamic_environment_roi_bounds(
     voxel_size,
 ):
     """Resolve a base-frame table/workspace ROI without requiring new CLI args."""
+    if table_workspace_enabled(args):
+        return table_workspace_bounds(args)
     target = np.asarray(target_base, dtype=np.float32).reshape(-1, 3)
     center = None
     if target_center_base is not None:
@@ -924,6 +1089,7 @@ def fuse_dynamic_environment_clouds(
     for cloud in clouds:
         points = _environment_points_base(cloud)
         raw_point_count += int(points.shape[0])
+        points = crop_table_points(points, args)
         if points.shape[0] > 0:
             keep = np.all(
                 (points >= roi_bounds[0].reshape(1, 3))
@@ -1123,15 +1289,46 @@ def fuse_dynamic_environment_clouds(
         provisional_centers = (
             (voxel_keys.astype(np.float64) + 0.5) * float(voxel_size)
         ).astype(np.float32)
+        compact = bool(getattr(args, "motion_compact_noise_filter", False))
+        compact_options = compact_component_options(args) if compact else {}
+        component_points = (
+            np.asarray([representative_by_key[tuple(int(v) for v in key)] for key in voxel_keys],
+                       dtype=np.float32).reshape(-1, 3)
+            if compact else provisional_centers
+        )
         component_keep, component_stats = small_isolated_component_keep_mask(
-            provisional_centers,
+            component_points,
             connection_radius=float(
-                getattr(args, "motion_small_isolated_component_radius", 0.020)
+                compact_options.get("connection_radius", getattr(args, "motion_small_isolated_component_radius", 0.020))
             ),
             max_component_size=int(
+                compact_options["max_component_size"] if compact else
                 getattr(args, "motion_small_isolated_component_max_voxels", 8)
             ),
+            max_extent=compact_options.get("max_extent"),
+            protected_mask=(view_support >= max(min_view_support, 2)) if compact else None,
+            protected_points=target if compact else None,
+            protection_radius=float(getattr(args, "motion_compact_noise_target_margin", .015)),
+            return_details=compact,
+            preserve_linear_extent=compact_options.get("preserve_linear_extent"),
+            preserve_linear_thickness=compact_options.get("preserve_linear_thickness", .010),
         )
+        if compact:
+            # Numerical audit only; the archived RGB-D and original clouds stay intact.
+            from pathlib import Path
+            audit_dir = Path(getattr(args, "save_dir", "logs")) / "environment_filter"
+            audit_dir.mkdir(parents=True, exist_ok=True)
+            safe_id = "".join(c if c.isalnum() or c in "-_" else "_" for c in str(map_id))
+            audit = dict(map_id=str(map_id), generation=generation_int, voxel_size=voxel_size,
+                         options=compact_options,
+                         input_voxels=len(voxel_keys), **component_stats)
+            for component in audit.get("components", []):
+                ix = np.asarray(component["indices"], dtype=np.int64)
+                component["voxel_keys"] = voxel_keys[ix].tolist()
+                component["view_support"] = view_support[ix].tolist()
+            if not np.any(component_keep):
+                audit.update(all_removal_refused=True, removed_points=0, removed_components=0)
+            (audit_dir / f"{safe_id}_g{generation_int}.json").write_text(json.dumps(audit, indent=2) + "\n")
         if np.any(component_keep):
             dropped_small_component_count = int(
                 component_stats["removed_components"]
@@ -2328,6 +2525,7 @@ def register_active_fusion_views(
     out_dir,
     args,
     *,
+    background_transforms=None,
     points_from_cloud_hook=None,
     downsample_points_hook=None,
     nn_stats_hook=None,
@@ -2652,6 +2850,8 @@ def register_active_fusion_views(
             "overlap": overlap_after, "replaced_scene_target_points": replaced_target_points,
             "background_correction_applied": bool(args.active_reg_apply_to_scene),
         })
+        if background_transforms is not None and args.active_reg_apply_to_scene:
+            background_transforms[name] = T_scene.copy()
         corrected_targets.append(corrected_target)
         corrected_scenes.append(corrected_scene)
         keep.append(keep_view)
@@ -3119,7 +3319,6 @@ def preview_fused_cloud(
     )
     scene_vis = copy.deepcopy(scene_cloud)
     target_vis = copy.deepcopy(target_cloud)
-    target_vis.paint_uniform_color([1.0, 0.05, 0.05])
     geoms = [scene_vis, target_vis]
     if args.preview_cloud_frame:
         geoms.append(
@@ -3129,12 +3328,12 @@ def preview_fused_cloud(
         "[active] showing fused point cloud. Close the Open3D window to continue."
     )
     print(
-        "[active] fused target cloud is red; fused scene cloud keeps RGB colors."
+        "[active] fused target and scene clouds retain captured RGB colors."
     )
     try:
         draw_preview(
             geoms,
-            "Fused active-view point cloud: red=target",
+            "Fused active-view point cloud: captured RGB",
             args,
             width=1280,
             height=720,

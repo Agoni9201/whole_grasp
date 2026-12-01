@@ -278,6 +278,7 @@ def test_fusion_cli_is_opt_in_and_rejects_legacy_command_owners():
     with pytest.raises(ValueError, match='ownership'): validate_fusion_args(args)
     args = p.parse_args(['--fusion-handover', 'release', '--target-source', 'mediapipe',
         '--hand-camera-center', '--fusion-global-serial', 'external', '--fusion-receiver-side', 'Left'])
+    args.camera_backend,args.camera_serial='realsense','distinct_wrist'
     with pytest.raises(ValueError, match='model'): validate_fusion_args(args)
 
 

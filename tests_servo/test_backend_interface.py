@@ -350,6 +350,9 @@ def test_force_controller_refuses_unsafe_margin_before_control_takeover(monkeypa
         def connect(self):
             return None
 
+        def get_firmware(self, **kwargs):
+            return {'software_version': '1.11'}
+
         def reset(self):
             raise AssertionError("Startup refusal must not reset the device")
 
@@ -380,6 +383,7 @@ def test_force_controller_refuses_unsafe_margin_before_control_takeover(monkeypa
     ctrl._robot = StartupRobot()
     ctrl._loop = StartupLoop()
     ctrl._channel = "fake"
+    ctrl._firmware = "v111"
     ctrl._zero_gravity_init = True
     ctrl._startup_joint_margin = 0.30
     ctrl._skip_reset = False

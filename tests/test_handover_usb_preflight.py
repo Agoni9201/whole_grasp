@@ -56,5 +56,5 @@ def test_launcher_exits_on_usb_preflight_failure_before_safe_grasp_wrapper(tmp_p
     root = Path(__file__).resolve().parents[1]
     result = subprocess.run(['/bin/bash', str(root/'scripts/collect_handover_shadow.sh'), 'Left'], env=env)
     assert result.returncode == 2
-    assert probe_args.read_text().splitlines() == ['tools/check_handover_usb.py', '--wrist-serial', 'CP0T963000S4']
+    assert probe_args.read_text().splitlines() == ['tools/check_handover_usb.py', '--wrist-serial', 'CP0F4630000K']
     assert not marker.exists()

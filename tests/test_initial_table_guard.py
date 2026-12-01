@@ -112,6 +112,29 @@ class InitialTableGuardTest(unittest.TestCase):
 
         arm.move_j.assert_not_called()
 
+    def test_cartesian_route_checks_finger_clearance_before_mit_takeover(self):
+        args = guard_args()
+        args.initial_joints_deg[-1] = 75.0
+        args.unified_cartesian_control = True
+        args.table_z = -.008
+        args.table_tool_bottom_offset = .005
+        args.motion_path_min_clearance = .005
+        joints = np.deg2rad([-31.888, 67.972, 61.6, 72.578, -68.916, -34.03, 65.501])
+        tcp = runner._tcp_transform_from_joints(joints, args)
+        arm = FakeArm(joints, tcp[2, 3])
+        gripper_vertices_tcp = np.array([-0.011 * tcp[2, :3]])
+
+        with mock.patch("real_nero_grasp.graspgenx_integration.open_gripper_vertices_tcp",
+                        return_value=gripper_vertices_tcp), mock.patch(
+                            "real_nero_grasp.mit_trajectory_executor.get_mit_session",
+                        ) as get_session, self.assertRaisesRegex(
+                            runner.UnsafeMotionTarget, "init gripper CAD/table clearance",
+                        ):
+            runner.move_initial(arm, args, require_confirm=False)
+
+        get_session.assert_not_called()
+        arm.move_j.assert_not_called()
+
 
 if __name__ == "__main__":
     unittest.main()

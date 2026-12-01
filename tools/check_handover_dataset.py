@@ -64,6 +64,7 @@ def inspect_session(directory):
     inner_faults = read_inner_faults(directory)
     return dict(directory=str(directory), collection_group=collection.get('group'),
         split=collection.get('split'), mode=meta.get('mode'), dry_run=meta.get('dry_run'),
+        control_mode=meta.get('control_mode'), collection_only=bool(meta.get('collection_only')),
         sample_rows=sum(counts.values()), phases=dict(counts), unique_motor_snapshots=raw,
         raw_snapshots_before_fault=before_fault, raw_snapshots_at_or_after_fault=after_fault,
         baseline_completed=baseline, label_key_events=dict(labels),
@@ -123,7 +124,7 @@ def inventory(root):
     for meta in sorted(Path(root).rglob('metadata.json')):
         # Pipeline cloud captures also have metadata.json; only inspect fusion.
         data = json.loads(meta.read_text())
-        if data.get('control_mode') == 'mit_cartesian_hold' and 'global_serial' in data:
+        if data.get('control_mode') in ('mit_cartesian_hold', 'observed_static_hold') and 'global_serial' in data:
             sessions.append(inspect_session(meta.parent))
     assignments = defaultdict(set)
     for s in sessions:

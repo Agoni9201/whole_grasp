@@ -9,7 +9,7 @@ from unittest import mock
 import numpy as np
 
 import real_nero_single_grasp_runner as runner
-from real_nero_grasp.types import MotionPreflightRejected
+from real_nero_grasp.types import ActiveCenterObservation, MotionPreflightRejected
 
 
 class FakeArm:
@@ -65,12 +65,18 @@ def active_args():
 
 class ActiveViewControlFlowTest(unittest.TestCase):
     def _run_late_side_rejection(self, *, motion_sent=False, scene_failure=False,
-                                 safety_fault=False, preview_hook=None, archive_enabled=True):
+                                 safety_fault=False, preview_hook=None, archive_enabled=True,
+                                 center_grasp=None, prefer_open=False, observation_first=False,
+                                 first_accepted_capture=1, accept_second=False,
+                                 reject_first_registration=False):
         arm = FakeArm()
         args = active_args()
         args.save_active_raw_views = archive_enabled
         args.active_side_view_count = 2
         args.active_side_max_capture_attempts = 3
+        args.occlusion_guided_grasp = prefer_open
+        args.active_nbv_observation_first = observation_first
+        args.active_nbv_mode = "scene_aware"
         center_q = np.deg2rad([10, 5, 0, 10, 0, 0, 0])
         side_q = center_q + np.deg2rad([5, 5, 5, 5, 0, 0, 0])
         center_pose = np.array([0.0, 0.0, 0.5, 0.0, 0.0, 0.0])
@@ -89,6 +95,7 @@ class ActiveViewControlFlowTest(unittest.TestCase):
                 "planned_joint_target": side_q,
                 "view_angle_rad": angle,
                 "angle_deg": float(np.rad2deg(angle)),
+                "los_count": 3 if index == 1 else 0,
             }
             for index, angle in enumerate((0.5, 2.3, 4.1), start=1)
         ]
@@ -136,12 +143,29 @@ class ActiveViewControlFlowTest(unittest.TestCase):
             np.zeros((2, 2, 3), dtype=np.uint8), cloud, cloud, cloud,
             "/tmp", {"label": "bottle"}, object(),
         )
+
+        def fake_capture(args, _inst, _camera, _target, label):
+            if label == "active_center":
+                args._occlusion_center_observation = ActiveCenterObservation(
+                    capture_result[5], np.ones((2, 2), dtype=bool),
+                )
+            return capture_result
+
         with tempfile.TemporaryDirectory() as out_dir, ExitStack() as stack:
             archive_gate_counts = []
             def fake_overlap(*_a, **_kw):
                 manifest = Path(out_dir) / "multiview_raw" / "manifest.jsonl"
                 archive_gate_counts.append(len(manifest.read_text().splitlines()) if manifest.exists() else 0)
-                return len(archive_gate_counts) == 1
+                return len(archive_gate_counts) == first_accepted_capture or (
+                    accept_second and len(archive_gate_counts) == first_accepted_capture + 1
+                )
+
+            def fake_registration(names, targets, scenes, _pose, directory, _args):
+                keep = [True] * len(names)
+                if reject_first_registration and str(directory).endswith("nbv_after_side1_attempt_1"):
+                    keep[1] = False
+                return targets, scenes, keep
+
             patches = {
                 "_target_center_base_from_cloud": {"return_value": np.zeros(3)},
                 "_target_center_overhead_flange_pose_candidates": {
@@ -156,12 +180,13 @@ class ActiveViewControlFlowTest(unittest.TestCase):
                 },
                 "T_base_camera_from_flange": {"return_value": np.eye(4)},
                 "capture_active_projected_target_cloud": {
-                    "return_value": capture_result,
+                    "side_effect": fake_capture,
                 },
                 "_build_active_view_candidates": {"return_value": candidates},
                 "_active_side_selection_order": {
-                    "side_effect": lambda items, _args: items,
+                    "side_effect": lambda items, _args, **_: items,
                 },
+                "_format_active_view_candidate": {"return_value": "test side candidate"},
                 "_active_side_capture_overlap_ok": {"side_effect": fake_overlap},
                 "_active_motion_scene_points": {
                     "return_value": np.array([[10.0, 10.0, 10.0]]),
@@ -169,8 +194,7 @@ class ActiveViewControlFlowTest(unittest.TestCase):
                 "_active_motion_capture_base": {"side_effect": fake_motion_capture},
                 "transform_cloud": {"side_effect": lambda item, _T: item},
                 "register_active_fusion_views": {
-                    "side_effect": lambda names, targets, scenes, *_: (
-                        targets, scenes, [True] * len(targets)),
+                    "side_effect": fake_registration,
                 },
                 "diagnose_active_fusion": {
                     "side_effect": lambda names, targets, *_: [True] * len(targets),
@@ -183,7 +207,7 @@ class ActiveViewControlFlowTest(unittest.TestCase):
                      for name, kwargs in patches.items()}
             result = runner.run_optional_active_view(
                 arm, args, cloud, cloud, np.eye(4),
-                {"class_label": "bottle"}, out_dir,
+                {"class_label": "bottle"}, out_dir, center_grasp=center_grasp,
             )
             archive = Path(out_dir) / "multiview_raw"
             manifest = archive / "manifest.jsonl"
@@ -196,6 +220,77 @@ class ActiveViewControlFlowTest(unittest.TestCase):
                 for entry in entries)
             mocks["archive_gate_counts"] = archive_gate_counts
         return result, arm, center_q, executed, attempted, mocks
+
+    def test_center_grasp_finishes_before_side_candidates_are_generated(self):
+        center_grasp = mock.Mock(return_value=False)
+        result, arm, center_q, executed, _, mocks = self._run_late_side_rejection(center_grasp=center_grasp)
+        center_grasp.assert_called_once_with(result)
+        self.assertEqual(result.reason, "center_view_only")
+        self.assertTrue(result.restore_ok)
+        self.assertEqual(len(executed), 1)
+        np.testing.assert_allclose(arm.q, center_q)
+        mocks["_build_active_view_candidates"].assert_not_called()
+
+    def test_center_grasp_planning_failure_reuses_center_then_fuses_sides(self):
+        center_grasp = mock.Mock(return_value=True)
+        result, _, _, _, _, mocks = self._run_late_side_rejection(center_grasp=center_grasp)
+        center_grasp.assert_called_once()
+        self.assertEqual(center_grasp.call_args.args[0].kept_view_count, 1)
+        self.assertEqual(result.kept_view_count, 2)
+        self.assertIs(result.center_observation, center_grasp.call_args.args[0].center_observation)
+        mocks["_build_active_view_candidates"].assert_called_once()
+
+    def test_guided_side_order_prefers_measured_open_line_of_sight(self):
+        _, _, _, _, _, mocks = self._run_late_side_rejection(prefer_open=True)
+        selected = [call.args[0] for call in mocks["_format_active_view_candidate"].call_args_list
+                    if call.kwargs.get("prefix", "").startswith("[active] selected")]
+        self.assertEqual(selected[0]["name"], "side_candidate_2")
+
+    def test_observation_first_uses_the_first_accepted_view_for_second_view_order(self):
+        _, _, _, _, _, mocks = self._run_late_side_rejection(prefer_open=True, observation_first=True)
+        selected = [call.args[0] for call in mocks["_format_active_view_candidate"].call_args_list
+                    if call.kwargs.get("prefix", "").startswith("[active] selected")]
+        self.assertEqual(selected[0]["name"], "side_candidate_1")
+        ordering = mocks["_active_side_selection_order"]
+        ordering.assert_called_once()
+        self.assertIs(ordering.call_args.args[0][0], selected[0])
+        np.testing.assert_array_equal(ordering.call_args.kwargs["measured_proxy"]["current_visibility"], 0)
+
+    def test_observation_first_keeps_initial_order_when_first_capture_is_rejected(self):
+        _, _, _, _, _, mocks = self._run_late_side_rejection(
+            observation_first=True, first_accepted_capture=2,
+        )
+        selected = [call.args[0] for call in mocks["_format_active_view_candidate"].call_args_list
+                    if call.kwargs.get("prefix", "").startswith("[active] selected")]
+        self.assertEqual([row["name"] for row in selected[:2]], ["side_candidate_1", "side_candidate_2"])
+        ordering = mocks["_active_side_selection_order"]
+        ordering.assert_called_once()
+        self.assertIs(ordering.call_args.args[0][0], selected[1])
+
+    def test_default_ranks_second_after_pair_fusion_then_fuses_all_three(self):
+        result, _, _, _, _, mocks = self._run_late_side_rejection(accept_second=True)
+        ordering = mocks["_active_side_selection_order"].call_args_list
+        self.assertEqual(len(ordering), 2)
+        self.assertNotIn("measured_proxy", ordering[0].kwargs)
+        self.assertIn("measured_proxy", ordering[1].kwargs)
+        registrations = mocks["register_active_fusion_views"].call_args_list
+        self.assertEqual([call.args[0] for call in registrations],
+                         [["center", "side1"], ["center", "side1", "side2"]])
+        self.assertEqual(result.kept_view_count, 3)
+
+    def test_first_side_rejected_by_registration_is_replaced_without_ranking_from_it(self):
+        result, _, _, _, _, mocks = self._run_late_side_rejection(
+            reject_first_registration=True, accept_second=True,
+        )
+        archives = mocks["archive_records"]
+        self.assertEqual(archives[2]["status"]["reject_reason"], "nbv_first_side_fusion_gate")
+        self.assertFalse(archives[2]["status"]["fusion_used"])
+        self.assertEqual(archives[3]["view_label"], "side1")
+        self.assertTrue(archives[3]["status"]["fusion_used"])
+        self.assertEqual(result.kept_view_count, 2)
+        order = mocks["_active_side_selection_order"]
+        self.assertEqual(sum("measured_proxy" in call.kwargs for call in order.call_args_list), 1)
+        self.assertEqual(order.call_args.args[0][0]["name"], "side_candidate_2")
 
     def test_late_preflight_rejection_preserves_accepted_views_and_raw_scenes(self):
         result, arm, center_q, executed, attempted, mocks = self._run_late_side_rejection()
@@ -217,7 +312,8 @@ class ActiveViewControlFlowTest(unittest.TestCase):
             motion_sent=True,
         )
         self.assertEqual(result.reason, "active_view_unsafe")
-        mocks["register_active_fusion_views"].assert_not_called()
+        mocks["register_active_fusion_views"].assert_called_once()
+        self.assertIn("nbv_after_side1_", mocks["register_active_fusion_views"].call_args.args[4])
 
     def test_every_captured_view_is_archived_before_gate_including_rejected_side(self):
         _result, _arm, _q, _executed, _attempted, mocks = self._run_late_side_rejection()
@@ -242,7 +338,8 @@ class ActiveViewControlFlowTest(unittest.TestCase):
         )
         self.assertEqual(result.reason, "active_view_unsafe")
         self.assertEqual(len(attempted), 5)
-        mocks["register_active_fusion_views"].assert_not_called()
+        mocks["register_active_fusion_views"].assert_called_once()
+        self.assertIn("nbv_after_side1_", mocks["register_active_fusion_views"].call_args.args[4])
 
     def test_runtime_safety_stop_is_not_treated_as_candidate_rejection(self):
         with self.assertRaises(runner.SafetyStopTriggered):

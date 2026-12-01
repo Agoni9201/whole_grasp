@@ -69,6 +69,20 @@ def test_config_whitelist_never_serializes_driver_or_mit_session():
     assert not hasattr(frozen, "move_j")
 
 
+def test_mit_active_noise_runs_in_worker_with_view_provenance(worker, tmp_path, monkeypatch):
+    from real_nero_grasp.pointcloud_fusion import filter_active_motion_noise
+    x,y=np.meshgrid(np.arange(20)*.005,np.arange(20)*.005)
+    table=np.c_[x.ravel(),y.ravel(),np.zeros(x.size)]
+    ghost=np.c_[x[:5,:7].ravel()+.2,y[:5,:7].ravel(),np.full(35,.25)]
+    args=NS(trajectory_executor='mit',motion_compact_noise_filter=True,
+            active_motion_noise_views={'initial':ghost},save_dir=str(tmp_path))
+    monkeypatch.setattr(module,'get_planning_process',lambda:worker)
+    result=filter_active_motion_noise(np.vstack([table,ghost]),np.zeros((0,3)),args,'mit_guard')
+    assert result[:,2].max()<.01
+    assert worker.request('ping',{})['can_forbidden']
+    assert (tmp_path/'environment_filter/mit_guard_active_noise.json').exists()
+
+
 def test_pipeline_joint_hold_config_cli_override_and_disable(monkeypatch):
     from real_nero_grasp.cli import parse_args
     import sys

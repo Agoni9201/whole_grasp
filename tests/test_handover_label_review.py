@@ -135,6 +135,24 @@ def test_locating_sources_keeps_reserved_new_grasp_separate_from_training(projec
     assert found == [(source, 'train', 'grasp01'), (heldout, 'test_candidate', 'new_grasp_2140')]
 
 
+def test_passive_raw_only_video_can_be_reviewed_without_inventing_a_baseline(project,tmp_path):
+    _,source=project
+    data=json.loads((source/'metadata.json').read_text())
+    data.update(control_mode='observed_static_hold',collection_only=True)
+    (source/'metadata.json').write_text(json.dumps(data))
+    rows=[json.loads(x) for x in (source/'samples.jsonl').read_text().splitlines()]
+    for row in rows:row['policy']['baseline_nm']=None
+    (source/'samples.jsonl').write_text(''.join(json.dumps(x)+'\n' for x in rows))
+    found=locate_sources(tmp_path/'train',None)
+    assert found==[(source,'train','grasp01')]
+    review=ReviewProject(found,tmp_path/'raw_only_review')
+    try:
+        assert review.index()['sessions'][0]['frames']==6
+        assert review.details(source.name)['intervals']==[]
+        assert all(row['policy']['baseline_nm'] is None for row in review.session(source.name)['samples'])
+    finally:review.close()
+
+
 def test_old_player_cannot_overwrite_annotations_after_sync_fix(project):
     import io
     review, _ = project

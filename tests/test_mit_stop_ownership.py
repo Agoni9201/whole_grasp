@@ -438,6 +438,127 @@ def test_execute_exception_does_not_replace_already_latched_stop_hold():
     _assert_no_normal_motion(arm)
 
 
+@pytest.mark.parametrize("resume_time", [0.85, float("inf")])
+def test_cartesian_route_slows_for_joint_feedback_without_changing_the_path(resume_time):
+    from real_nero_grasp.types import MotionNotReached
+
+    arm = _bare_arm()
+    clock = _Clock()
+    loop = _Loop([])
+    session = _session(arm, loop, clock)
+    session._cartesian_routes = True
+    session.ensure_started = mock.Mock()
+    session._validate_joint_limit_preflight = mock.Mock()
+    session._kp = np.array([30., 30., 30., 15., 10., 5., 5.])
+    session._kd = np.array([2., 2., 2., 1., .5, .3, .3])
+    session._cartesian_hold = mock.Mock(return_value=SimpleNamespace(
+        hold_joint_error_rad=.03,
+        follow_kp=np.array([2., 2., 2., 2., 1., 1., 1.]),
+        kd_joint=np.array([1., 1., 1., .5, .3, .2, .2]),
+    ))
+    session._pin = SimpleNamespace(fk_and_jacobian=lambda q: (np.zeros(3), np.eye(3), np.eye(6, 7)))
+    session.hold = mock.Mock()
+    loop.set_cartesian_impedance = mock.Mock()
+    goal = np.deg2rad([0, 0, 0, 3, 0, 0, 6])
+    sent_q = measured_q = np.zeros(7)
+    last_stamp = None
+    commands = []
+
+    def read_state():
+        nonlocal last_stamp, measured_q
+        stamp = clock.epoch + int((clock.elapsed + 1e-9) / .01) * .01
+        if stamp != last_stamp:
+            measured_q = sent_q.copy()
+            if clock.elapsed < resume_time:
+                measured_q[6] = 0.0
+            last_stamp = stamp
+        return _state(stamp, measured_q)
+
+    def send_reference(position, rotation, twist, q):
+        nonlocal sent_q
+        sent_q = q.copy()
+        commands.append((clock.elapsed, last_stamp, sent_q, twist.copy(), measured_q.copy()))
+
+    loop.get_joint_state = read_state
+    loop.update_cartesian_route_reference = send_reference
+    arm.get_joint_angles = lambda: measured_q.copy()
+    arm.get_flange_pose = mock.Mock(return_value=np.zeros(6))
+    stage = SimpleNamespace(label="init", joints=goal, flange_pose=np.zeros(6), phase="free_open")
+    args = SimpleNamespace(mit_q_log=False, nbv_arrival_timeout_s=1.0,
+                           mit_max_joint_vel_deg_s=12.0, mit_max_joint_accel_deg_s2=45.0,
+                           _experiment_log_state={})
+    guard = mock.Mock()
+    with mock.patch("real_nero_grasp.mit_trajectory_executor.time", clock):
+        if np.isfinite(resume_time):
+            np.testing.assert_array_equal(
+                session.execute_stages([stage], np.zeros(7), args, "init", runtime_guard=guard),
+                goal,
+            )
+            assert clock.elapsed > resume_time
+        else:
+            with pytest.raises(MotionNotReached, match=r"Cartesian route stalled.*J7 actual=0.00deg"):
+                session.execute_stages([stage], np.zeros(7), args, "init", runtime_guard=guard)
+
+    positions = np.array([q for _, _, q, _, _ in commands])
+    assert np.all(np.diff(positions[:, 6]) >= 0)
+    np.testing.assert_allclose(positions[:, 3], positions[:, 6] / 2)
+    assert len({stamp for _, stamp, _, _, _ in commands}) == len(commands)
+    approaching = [abs(twist[3]) for t, _, _, twist, _ in commands if 0 < t < .75]
+    slowed = [abs(twist[3]) for t, _, _, twist, _ in commands if .55 < t < .75]
+    assert 0 < slowed[-1] < slowed[0] < .25 * max(approaching)
+    assert np.max(np.abs(np.diff(approaching))) < np.deg2rad(1.)
+    assert all(np.max(np.abs(q - measured)) <= .03 for _, _, q, _, measured in commands)
+    route_cfg = loop.set_cartesian_impedance.call_args.args[0]
+    np.testing.assert_array_equal(route_cfg.follow_kp, [2, 2, 2, 2, 10, 5, 5])
+    np.testing.assert_array_equal(route_cfg.kd_joint, [1, 1, 1, .5, .5, .3, .3])
+    assert route_cfg.coulomb_smooth_width == np.deg2rad(.5)
+    assert args._experiment_log_state["cartesian_routes"][0]["slowed_samples"] > 0
+    guard.assert_called()
+    session.hold.assert_called_once()
+    _assert_no_normal_motion(arm)
+
+
+@pytest.mark.parametrize("label,expect_assist", [("active_center_plan_direct", True), ("target", False)])
+def test_cartesian_arrival_assist_keeps_goal_and_respects_pose_gate(label, expect_assist):
+    from real_nero_grasp.types import MotionNotReached
+
+    arm = _bare_arm()
+    clock = _Clock()
+    loop = _Loop([])
+    session = _session(arm, loop, clock)
+    session._cartesian_routes = True
+    session.ensure_started = mock.Mock()
+    session._validate_joint_limit_preflight = mock.Mock()
+    session.hold = mock.Mock()
+    session._cartesian_hold = mock.Mock(return_value=SimpleNamespace(
+        hold_joint_error_rad=.03, follow_kp=np.ones(7), kd_joint=np.ones(7),
+    ))
+    session._pin = SimpleNamespace(fk_and_jacobian=lambda q: (np.zeros(3), np.eye(3), None))
+    loop.set_cartesian_impedance = mock.Mock()
+    loop.get_joint_state = lambda: _state(clock.time())
+    loop.update_cartesian_route_reference = mock.Mock()
+    arm.get_flange_pose = lambda: [0, 0, .0103, 0, 0, 0]
+    stage = SimpleNamespace(label=label, joints=np.zeros(7), flange_pose=np.zeros(6), phase="free_open")
+    args = SimpleNamespace(mit_q_log=False, nbv_arrival_timeout_s=.15, _experiment_log_state={})
+
+    with mock.patch("real_nero_grasp.mit_trajectory_executor.time", clock), \
+         pytest.raises(MotionNotReached, match="flange_pos=10.30mm"):
+        session.execute_stages([stage], stage.joints, args, label, runtime_guard=mock.Mock())
+
+    assists = [call.kwargs["arrival_assist"] for call in loop.update_cartesian_route_reference.call_args_list]
+    if expect_assist:
+        assert 0.0 == assists[0] < assists[-1] == 1.0
+        assert np.all(np.diff(assists) >= 0)
+        for call in loop.update_cartesian_route_reference.call_args_list:
+            np.testing.assert_array_equal(call.args[2], np.zeros(6))
+            np.testing.assert_array_equal(call.args[3], stage.joints)
+    else:
+        assert assists == []
+    summary = args._experiment_log_state["cartesian_routes"][0]
+    assert summary["result"] == "failed"
+    assert summary["last_arrival"]["flange_position_error_mm"] == pytest.approx(10.3)
+
+
 @pytest.mark.parametrize("phase,joint_error_deg,position_mm,start_match_deg,accepted", [
     ("free_open", 1.12, 2.28, 2.0, True),
     ("free_open", 2.01, 2.28, 2.0, False),

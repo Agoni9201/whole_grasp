@@ -83,6 +83,7 @@ class ImpedanceConfig:
     q_follow: np.ndarray = None       # (7,) moving visual joint reference
     follow_kp: np.ndarray = None      # (7,) low firmware Kp for visual feed-forward
     follow_max_error: float = None    # max |q_follow-q| used for firmware command
+    hold_joint_error_rad: float = None  # optional measured drift limit for a planned hold
     joint_hold_kp: np.ndarray = None  # (7,) DIRECT joint position-hold spring kp·(q_rest-q)
                                       # added as torque. Stops drift on joints weakly coupled
                                       # to the TCP task (e.g. joint7 tool-roll, which the pure
@@ -132,3 +133,4 @@ class ImpedanceConfig:
                                       # deadband (see cartesian_impedance.coulomb_compensation).
                                       # None = no friction comp. The fixed-target
                                       # harness uses [0,0.4,0,0.4,0,0,0].
+    route_arrival_assist: float = 0.0   # [0, 1] increases restoring force below the same clamp

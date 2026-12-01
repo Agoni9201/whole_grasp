@@ -1,14 +1,16 @@
 # Orbbec Gemini 330 series replacing the wrist D435.
-# Camera-to-flange calibration from the 2026-11-03 independent offline trial.
+# Camera-to-flange PARK calibration from 2026-11-26.
+# Current Nero queried on 2026-11-11: firmware 1.11; use --nero-firmware V111.
 global_camera:
   enabled: false
 wrist_camera:
   enabled: true
   backend: orbbec
-  serial: "CP0T963000S4"
+  serial: "CP0F4630000K"
   width: 1280
   height: 720
   fps: 30
+  color_exposure: 70  # RGB manual exposure, in 100 us units (7 ms).
   depth_width: 1280
   depth_height: 800
   depth_fps: 30
@@ -18,15 +20,18 @@ wrist_camera:
   laser_power: null  # Do not copy the D435-specific 360 value.
   timeout: 10.0
   warmup: 30
-  # Fixed 100 mm-open silhouette measured on three Orbbec captures, including the 2026-11-05 mismatch frame.
+  # Current 100mm opening: use the saved two-finger outlines and filter black pixels inside.
   self_mask: true
-  self_mask_calibration: orbbec_self_mask_20261105_100mm_threeframe_trial.json
-  grasp_calib_json: orbbec_handeye_20261103_trial.json
+  self_mask_calibration: orbbec_self_mask_20261111_cp0f_100mm_reference.json
+  grasp_calib_json: 2026-11-26_11-11-14_calibration.json
   grasp_convention: flange_camera_xyzw
-  servo_calib_json: orbbec_handeye_20261103_trial.json
+  collision_geometry: gemini_335_boxes
+  servo_calib_json: 2026-11-26_11-11-14_calibration.json
   servo_convention: link7_cam
   servo_mount_frame: feedback_link7
 grasp:
+  table_z: -0.008  # Tabletop height in the Nero base frame, in metres.
+  yolo_weights: ../models/food18_visible_dual_v2_nov25_best.pt
   post_grasp_hold_joints_deg: [-0.002, 0.0, 0.002, 100.6, 0.0, 0.0, 0.0]
 servo:
   target_source: mediapipe

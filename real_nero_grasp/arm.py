@@ -1,15 +1,19 @@
 """Nero arm adapter with guarded motion and gripper contact handling."""
 
+from copy import copy
 import time
 
 import numpy as np
 
 from tools.real_nero_point_test import NeroArm
-from control_backends.force_ctrl.normal_shutdown import defer_sigint, report_shutdown
-from control_backends.force_ctrl.feedback_health import FeedbackHealthMonitor
+from control_backends.force_ctrl.normal_shutdown import MITSettlingCheck, defer_sigint, report_shutdown
+from control_backends.force_ctrl.feedback_health import (
+    FeedbackHealthMonitor, FeedbackNotReady, FeedbackStale,
+)
+from control_backends.force_ctrl.device_feedback import read_device_feedback, verify_nero_firmware
 from control_backends.force_ctrl.mit_loop import NERO_JOINT_LIMITS
 
-from .types import GripperCloseResult, SafetyStopTriggered
+from .types import GripperCloseResult, SafetyStopTriggered, UnsafeMotionTarget
 
 
 __all__ = ["RealNeroGraspArm"]
@@ -22,8 +26,15 @@ class RealNeroGraspArm(NeroArm):
         gripper_enabled=True,
         gripper_max_width=0.100,
         gripper_max_force=0.50,
+        max_joint_acc=None,
         **kwargs,
     ):
+        self._diagnostic_dir = kwargs.pop("diagnostic_dir", None)
+        self._requested_max_joint_acc = (
+            None if max_joint_acc is None else float(max_joint_acc)
+        )
+        self._saved_joint_acc_limits = {}
+        self._sdk_frame_trace = None
         ordinary_stop_settle_timeout = kwargs.pop(
             "ordinary_stop_settle_timeout", None
         )
@@ -52,8 +63,8 @@ class RealNeroGraspArm(NeroArm):
         if self.gripper_enabled:
             self.gripper = self.arm.init_effector(self.arm.OPTIONS.EFFECTOR.AGX_GRIPPER)
 
-    def _send_ordinary_trajectory_terminate(self, frames=3):
-        """Clear any queued controller trajectory without setting e-stop."""
+    def _send_ordinary_trajectory_control(self, track_ctrl, frames=3):
+        """Repeat a Nero trajectory-control frame without setting e-stop."""
         from pyAgxArm.protocols.can_protocol.msgs.nero.default.transmit import (
             ArmMsgMotionCtrl,
         )
@@ -64,101 +75,313 @@ class RealNeroGraspArm(NeroArm):
                 "pyAgxArm driver does not expose the CAN trajectory-control sender"
             )
         count = max(int(frames), 1)
-        terminate_msg = ArmMsgMotionCtrl(
+        control_msg = ArmMsgMotionCtrl(
             emergency_stop=0,
-            track_ctrl=0x06,
+            track_ctrl=int(track_ctrl),
             grag_teach_ctrl=0,
         )
         for index in range(count):
-            sender(terminate_msg)
+            sender(control_msg)
             if index + 1 < count:
                 time.sleep(0.02)
         return count
 
-    def _wait_for_stationary_joints(self, timeout_s=1.5):
-        """Return the latest measured joints after motion has settled."""
-        stable_required = 3
-        stable_count = 0
-        previous = None
-        current = None
-        last_delta_deg = float("inf")
-        deadline = time.time() + float(timeout_s)
-        while time.time() < deadline:
-            time.sleep(0.05)
-            current = np.asarray(self.get_joint_angles(), dtype=float).reshape(7)
-            if not np.all(np.isfinite(current)):
-                raise RuntimeError("Nero returned non-finite startup joint feedback")
-            if previous is not None:
-                last_delta_deg = float(
-                    np.rad2deg(np.max(np.abs(current - previous)))
+    def _send_ordinary_trajectory_terminate(self, frames=3):
+        """Terminate the currently executing trajectory (SDK track_ctrl 0x06)."""
+        return self._send_ordinary_trajectory_control(track_ctrl=0x06, frames=frames)
+
+    def _clear_all_ordinary_trajectories(self, frames=3):
+        """Clear queued trajectories (SDK track_ctrl 0x04), without e-stop."""
+        return self._send_ordinary_trajectory_control(track_ctrl=0x04, frames=frames)
+
+    def _startup_controller_state(self, *, after_wall_time=None):
+        device = read_device_feedback(self.arm)
+        status, drivers = device["status"], device["drivers"]
+        if not status["fresh"] or status["age_ms"] > 100.0 or not all(d["fresh"] for d in drivers):
+            return None
+        if after_wall_time is not None and status["timestamp"] <= after_wall_time:
+            return None
+        if status["arm_status"] != 0 or status["err_code"] != 0 or status["teach_status"] != 0:
+            raise RuntimeError(f"unsafe startup controller status: {status}")
+        enabled = [driver["driver_enable_status"] for driver in drivers]
+        blocked = [driver["joint"] for driver in drivers if any(driver[key] is not False for key in (
+            "driver_error_status", "stall_status", "collision_status", "voltage_too_low",
+            "motor_overheating", "driver_overcurrent", "driver_overheating",
+        ))]
+        if blocked:
+            raise RuntimeError(f"unhealthy startup feedback on joints {blocked}")
+        if all(value is False for value in enabled):
+            return "disabled"
+        if not all(value is True for value in enabled):
+            raise RuntimeError(f"startup requires a consistent seven-axis enable state: {enabled}")
+        mode = (status["ctrl_mode"], status["mode_feedback"])
+        if mode == (3, 1):
+            return "ethernet_holding" if status["motion_status"] == 0 else "ethernet_unsettled"
+        if mode != (1, 1):
+            return "enabled_other_mode"
+        return "holding" if status["motion_status"] == 0 else "moving"
+
+    def _read_startup_feedback(self, monitor):
+        """Read immediately and retry only while required frames are missing or stale."""
+        deadline = time.monotonic() + 0.5
+        while True:
+            try:
+                return self._read_stop_feedback(monitor)
+            except (FeedbackNotReady, FeedbackStale) as exc:
+                remaining = deadline - time.monotonic()
+                if remaining > 0:
+                    time.sleep(min(0.01, remaining))
+                if time.monotonic() >= deadline:
+                    raise RuntimeError(
+                        f"Nero startup feedback not ready within 0.5s: {exc}"
+                    ) from exc
+
+    def _wait_for_startup_hold(
+        self, target, stage, timeout_s=1.5, *, expected_state="holding", after_wall_time=None
+    ):
+        monitor = FeedbackHealthMonitor()
+        settling = MITSettlingCheck(target)
+        deadline = time.monotonic() + timeout_s
+        while time.monotonic() < deadline:
+            sample = self._read_stop_feedback(monitor)
+            delta = np.rad2deg(sample["q"] - target)
+            joint = int(np.argmax(np.abs(delta)))
+            if abs(delta[joint]) > 1.0:
+                raise RuntimeError(
+                    f"{stage}: startup hold drift J{joint + 1}={delta[joint]:+.2f}deg; "
+                    f"per_joint_delta_deg={delta.round(3).tolist()}"
                 )
-                if last_delta_deg <= 0.15:
-                    stable_count += 1
-                else:
-                    stable_count = 0
-                if stable_count >= stable_required:
-                    return current.copy(), last_delta_deg
-            previous = current
-        raise RuntimeError(
-            "joint settling was not confirmed after clearing the controller "
-            f"trajectory; last_delta={last_delta_deg:.3f}deg"
+            fresh_after_command = after_wall_time is None or all(
+                np.all(sample[key] > after_wall_time)
+                for key in ("position_timestamps", "motor_timestamps")
+            )
+            if (
+                fresh_after_command
+                and settling.update(sample)
+                and self._startup_controller_state(after_wall_time=after_wall_time) == expected_state
+            ):
+                return settling.last_delta_deg
+            time.sleep(0.05)
+        raise RuntimeError(f"{stage}: stationary position hold was not confirmed")
+
+    def verify_startup_hold(self, *, consume=False):
+        """Check the startup reference until the first capture or initial move."""
+        target = getattr(self, "_startup_hold_joints", None)
+        if target is None:
+            return False
+        try:
+            self._wait_for_startup_hold(target, "before initial action")
+        except RuntimeError as exc:
+            raise UnsafeMotionTarget(str(exc)) from exc
+        if consume:
+            self._startup_hold_joints = None
+        return True
+
+    def _apply_session_joint_acc_limit(self):
+        target = self._requested_max_joint_acc
+        if target is None or not np.isfinite(target) or target <= 0.0:
+            return
+        getter = getattr(self.arm, "get_joint_acc_limits", None)
+        setter = getattr(self.arm, "set_joint_acc_limits", None)
+        if not callable(getter) or not callable(setter):
+            return
+        saved = {}
+        for joint_index in range(1, 8):
+            try:
+                res = getter(joint_index, timeout=1.0, min_interval=0.0)
+                val = getattr(getattr(res, "msg", None), "max_joint_acc", None)
+                if val is not None and np.isfinite(float(val)) and float(val) > 0.0:
+                    saved[joint_index] = float(val)
+            except Exception:
+                pass
+        self._saved_joint_acc_limits = saved
+        try:
+            ok = bool(setter(255, max_joint_acc=float(target)))
+        except Exception as exc:
+            print(
+                f"[startup][warn] failed to set joint max_joint_acc={target:.2f} rad/s^2: "
+                f"{type(exc).__name__}: {exc}"
+            )
+            return
+        print(
+            f"[startup] joint max_joint_acc={target:.2f} rad/s^2 applied={ok} "
+            f"(saved_original={[saved.get(j) for j in range(1, 8)]})"
         )
 
-    def __enter__(self):
-        """Connect without allowing a stale target to resume on enable.
-
-        Some Nero controller/driver combinations retain the previous ``move_j``
-        target across a process disconnect.  The base adapter enabled the arm
-        and restored normal speed immediately, so that old target could start
-        moving before the new process displayed its initial-pose prompt.
-
-        Clear the trajectory once while disabled and once immediately after
-        enabling at zero speed, then overwrite it with the measured stationary
-        joint position.  Only after that handshake is the configured speed
-        restored.  No configured initial-pose target is sent here.
-        """
-        self.arm.connect()
+    def _restore_session_joint_acc_limit(self):
+        saved = getattr(self, "_saved_joint_acc_limits", None)
+        if not saved:
+            return
+        setter = getattr(self.arm, "set_joint_acc_limits", None)
+        if not callable(setter):
+            return
+        self._saved_joint_acc_limits = {}
+        unique_vals = set(saved.values())
         try:
-            # This pre-enable terminate is the critical anti-resume barrier: it
-            # clears a target left by a previously interrupted Python process
-            # before motor enable can make that target live again.
-            self._send_ordinary_trajectory_terminate(frames=3)
+            if len(unique_vals) == 1 and len(saved) == 7:
+                orig = next(iter(unique_vals))
+                ok = bool(setter(255, max_joint_acc=float(orig)))
+                report_shutdown(
+                    f"[shutdown] restored 7-axis max_joint_acc={orig:.2f} rad/s^2 ok={ok}"
+                )
+            else:
+                ok_all = True
+                for joint_index, orig in sorted(saved.items()):
+                    ok_all = bool(setter(joint_index, max_joint_acc=float(orig))) and ok_all
+                report_shutdown(
+                    f"[shutdown] restored per-joint max_joint_acc ok={ok_all}"
+                )
+        except Exception as exc:
+            report_shutdown(
+                f"[shutdown][warn] failed to restore max_joint_acc: {type(exc).__name__}: {exc}"
+            )
 
-            deadline = time.time() + self.enable_timeout_s
-            while True:
-                if bool(self.arm.enable()):
-                    break
-                if time.time() > deadline:
-                    raise TimeoutError("Timed out waiting for Nero enable()")
+    def __enter__(self):
+        """Preserve a verified CAN hold or establish one at the measured pose."""
+        self.arm.connect()
+        needs_startup_cleanup = False
+        try:
+            if getattr(self, "_diagnostic_dir", None):
+                from pathlib import Path
+                from control_backends.force_ctrl.diagnostic_trace import SDKFrameTrace
+                self._sdk_frame_trace = SDKFrameTrace(
+                    self.arm, Path(self._diagnostic_dir) / "sdk_can_trace.jsonl")
+                print(f"[mit-log] encoded SDK TX/RX log={self._sdk_frame_trace.path}")
+            self._device_firmware_version = verify_nero_firmware(
+                self.arm, self.firmware
+            )["software_version"]
+            deadline = time.monotonic() + min(self.enable_timeout_s, 0.5)
+            state = self._startup_controller_state()
+            while state is None and time.monotonic() < deadline:
+                time.sleep(0.03)
+                state = self._startup_controller_state()
+            if state == "holding":
+                hold = self._read_startup_feedback(FeedbackHealthMonitor())["q"].copy()
+                self._wait_for_startup_hold(hold, "reconnect")
+                print(f"[startup] preserving existing position hold q_deg={np.rad2deg(hold).round(3).tolist()}")
+                if self.speed_percent is not None:
+                    needs_startup_cleanup = True
+                    self.arm.set_speed_percent(int(self.speed_percent))
+                last_delta_deg = self._wait_for_startup_hold(hold, "after restoring run speed")
+                self._startup_hold_joints = hold
+                print(f"[startup] existing position hold verified at run speed (last_delta={last_delta_deg:.3f}deg)")
+                self._apply_session_joint_acc_limit()
+                return self
+            if state not in {"disabled", "ethernet_holding", "ethernet_unsettled", "moving"}:
+                raise RuntimeError(f"Nero startup could not verify an idle hold or seven disabled axes: {state}")
+
+            if state in {"ethernet_holding", "ethernet_unsettled", "moving"}:
+                monitor = FeedbackHealthMonitor()
+                anchor = self._read_startup_feedback(monitor)["q"].copy()
+                pre_delta_deg = self._wait_for_startup_hold(
+                    anchor, f"before {state} takeover", expected_state=state
+                )
+                if state in {"ethernet_unsettled", "moving"}:
+                    if pre_delta_deg > 0.05:
+                        raise RuntimeError(
+                            f"Controller reports motion_status=1 ({state}) and joints are not stationary "
+                            f"(last_delta={pre_delta_deg:.3f}deg); takeover refused"
+                        )
+                    print(
+                        f"[startup] {state} reports motion_status=1 but joints are physically "
+                        f"stationary (last_delta={pre_delta_deg:.3f}deg); clearing stale target at zero speed"
+                    )
+                # The speed frame selects CAN control. Keep the drives enabled
+                # and clear queued points without terminating an idle hold.
+                needs_startup_cleanup = True
+                takeover_requested_at = time.time()
+                self.arm.set_speed_percent(0)
+                deadline = time.monotonic() + 0.5
+                while self._startup_controller_state(
+                    after_wall_time=takeover_requested_at
+                ) not in {"holding", "moving"}:
+                    if time.monotonic() >= deadline:
+                        raise RuntimeError("CAN takeover was not acknowledged at zero speed")
+                    time.sleep(0.03)
+                if state in {"ethernet_unsettled", "moving"}:
+                    self._send_ordinary_trajectory_terminate(frames=3)
+                self._clear_all_ordinary_trajectories(frames=3)
+                hold_joints = self._read_startup_feedback(monitor)["q"].copy()
+                drift_deg = float(np.rad2deg(np.max(np.abs(hold_joints - anchor))))
+                if drift_deg > 0.15:
+                    raise RuntimeError(f"CAN takeover drifted {drift_deg:.3f}deg before hold")
+            else:
+                # Zero speed before enable prevents a retained target resuming
+                # at the previous session's speed. Clear active and queued motion.
+                self.arm.set_speed_percent(0)
+                self._send_ordinary_trajectory_terminate(frames=3)
+                self._clear_all_ordinary_trajectories(frames=3)
+
+                deadline = time.time() + self.enable_timeout_s
+                needs_startup_cleanup = True
+                while not self.arm.enable():
+                    if time.time() > deadline:
+                        raise TimeoutError("Timed out waiting for Nero enable()")
+                    time.sleep(0.05)
+
+                # Replace any resumed target with the measured pose promptly.
+                self._send_ordinary_trajectory_terminate(frames=3)
+                self._clear_all_ordinary_trajectories(frames=3)
+                self.arm.set_speed_percent(0)
                 time.sleep(0.05)
-
-            # Do not restore execution speed until the post-enable controller
-            # queue is empty and measured feedback is stationary.
-            self.arm.set_speed_percent(0)
-            self._send_ordinary_trajectory_terminate(frames=3)
-            hold_joints, last_delta_deg = self._wait_for_stationary_joints()
+                hold_joints = self._read_startup_feedback(FeedbackHealthMonitor())["q"].copy()
+            print(
+                "[startup] overwriting controller target with measured joint hold "
+                f"at speed=0 q_deg={np.round(np.rad2deg(hold_joints), 3).tolist()}"
+            )
             self.arm.move_j([float(value) for value in hold_joints])
-            self._startup_hold_joints = hold_joints.copy()
+            hold_sent_at = time.time()
+            self._wait_for_startup_hold(
+                hold_joints, "after commanding current-position hold",
+                after_wall_time=hold_sent_at,
+            )
 
             if self.speed_percent is not None:
                 self.arm.set_speed_percent(int(self.speed_percent))
+            last_delta_deg = self._wait_for_startup_hold(hold_joints, "after restoring run speed")
+            self._startup_hold_joints = hold_joints
+            if state in {"ethernet_holding", "ethernet_unsettled"}:
+                print("[startup] Ethernet-to-CAN takeover verified at the measured joint pose")
             print(
                 "[startup] stale trajectory cleared; current joint hold verified "
                 f"(last_delta={last_delta_deg:.3f}deg). No initial-pose motion "
                 "has been commanded."
             )
+            self._apply_session_joint_acc_limit()
             return self
-        except Exception:
+        except Exception as exc:
+            if needs_startup_cleanup:
+                self.stop_for_program_exit(
+                    f"startup failed during enable/settling ({type(exc).__name__})"
+                )
             try:
                 self.arm.disconnect()
             except Exception:
                 pass
+            self._close_sdk_frame_trace()
             raise
         except KeyboardInterrupt:
             with defer_sigint():
-                self.stop_for_program_exit("Ctrl+C during arm initialization")
+                if needs_startup_cleanup:
+                    self.stop_for_program_exit("Ctrl+C during arm initialization")
                 self.arm.disconnect()
+                self._close_sdk_frame_trace()
             raise
+
+    def _close_sdk_frame_trace(self):
+        trace = getattr(self, "_sdk_frame_trace", None)
+        if trace is None:
+            return
+        # This runs only after disconnect, never before the holding sender has
+        # been stopped. Diagnostic failures cannot override a physical stop.
+        try:
+            import json
+            status = trace.close()
+            trace.path.with_name("sdk_can_trace_status.json").write_text(
+                json.dumps(status, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            report_shutdown(f"[mit-log] SDK trace status={status}")
+        except Exception as exc:
+            report_shutdown(f"[mit-log][warn] SDK trace close failed: {type(exc).__name__}: {exc}")
 
     def _assert_motion_not_latched(self, command):
         if bool(getattr(self, "_safety_stop_latched", False)):
@@ -283,7 +506,7 @@ class RealNeroGraspArm(NeroArm):
             return True
         return None
 
-    def _confirm_idle_for_program_exit(self, first_joints=None):
+    def _confirm_idle_for_program_exit(self, first_joints=None, *, feedback_wait_s=0.0):
         """Confirm an idle controller without sending any motion command.
 
         ``track_ctrl=0x06`` terminates a controller trajectory, but on the real
@@ -292,34 +515,44 @@ class RealNeroGraspArm(NeroArm):
         no trajectory to terminate, so sending it can create the visible
         down-then-up twitch reported on Ctrl+C.
         """
-        reported_active = self._controller_motion_active()
-        if reported_active is not False:
-            return None
-        try:
-            monitor = FeedbackHealthMonitor()
-            first = self._read_stop_feedback(monitor)
-            time.sleep(0.06)
-            second = self._read_stop_feedback(monitor)
-            dt = second["position_timestamps"] - first["position_timestamps"]
-            if not np.all(dt > 0) or not np.all(second["motor_timestamps"] > first["motor_timestamps"]):
+        deadline = time.monotonic() + feedback_wait_s
+        monitor = FeedbackHealthMonitor()
+        while True:
+            reported_active = self._controller_motion_active()
+            if reported_active is True:
                 return None
-            delta = np.abs(second["q"] - first["q"])
-            if np.any(delta / dt > np.deg2rad(1.0)):
+            if reported_active is False:
+                try:
+                    first = self._read_stop_feedback(monitor)
+                    time.sleep(0.06)
+                    second = self._read_stop_feedback(monitor)
+                except FeedbackStale:
+                    pass
+                except Exception:
+                    return None
+                else:
+                    reported_active = self._controller_motion_active()
+                    if reported_active is True:
+                        return None
+                    dt = second["position_timestamps"] - first["position_timestamps"]
+                    motors_advanced = np.all(second["motor_timestamps"] > first["motor_timestamps"])
+                    if reported_active is False and np.all(dt > 0) and motors_advanced:
+                        delta = np.abs(second["q"] - first["q"])
+                        delta_deg = float(np.rad2deg(np.max(delta)))
+                        if delta_deg > 0.15 or np.any(delta / dt > np.deg2rad(1.0)):
+                            return None
+                        self._safety_stop_latched = True
+                        self._controlled_stop_request_confirmed = True
+                        return {
+                            "confirmed": True,
+                            "method": "controller_idle_no_command",
+                            "motion_status": "idle",
+                            "last_joint_delta_deg": delta_deg,
+                        }
+            remaining = deadline - time.monotonic()
+            if remaining <= 0.0:
                 return None
-        except Exception:
-            return None
-        delta_deg = float(np.rad2deg(np.max(delta)))
-        if delta_deg > 0.15:
-            return None
-
-        self._safety_stop_latched = True
-        self._controlled_stop_request_confirmed = True
-        return {
-            "confirmed": True,
-            "method": "controller_idle_no_command",
-            "motion_status": "idle" if reported_active is False else "unavailable",
-            "last_joint_delta_deg": delta_deg,
-        }
+            time.sleep(min(0.03, remaining))
 
     def _read_stop_feedback(self, monitor):
         sample = monitor.read(self.arm, time.time(), time.monotonic())
@@ -363,7 +596,13 @@ class RealNeroGraspArm(NeroArm):
                 response = self.terminate_motion(fallback_joints=fallback)
                 owner.shutdown()
             else:
-                response = self._confirm_idle_for_program_exit(first_joints=fallback)
+                # A completed workflow may be exiting after CPU-only planning.
+                # Give transiently stale CAN feedback time to update before
+                # sending a terminate frame to a potentially idle controller.
+                idle_wait_s = 0.5 if reason == "program workflow finished" else 0.0
+                response = self._confirm_idle_for_program_exit(
+                    first_joints=fallback, feedback_wait_s=idle_wait_s
+                )
             if response is None:
                 report_shutdown("[shutdown] live/uncertain motion detected; requesting ordinary trajectory termination")
                 response = self.terminate_motion(fallback_joints=fallback)
@@ -440,8 +679,11 @@ class RealNeroGraspArm(NeroArm):
                 raise RuntimeError(
                     "MIT sender shutdown was not confirmed; refusing driver disconnect"
                 ) from exc
+        self._restore_session_joint_acc_limit()
         self._run_pre_disconnect_callbacks()
-        return super().__exit__(exc_type, exc_value, traceback)
+        result = super().__exit__(exc_type, exc_value, traceback)
+        self._close_sdk_frame_trace()
+        return result
 
     def terminate_motion(self, fallback_joints=None):
         """Terminate the current trajectory without setting the e-stop bit.
@@ -553,10 +795,12 @@ class RealNeroGraspArm(NeroArm):
         return float(limited)
 
     def _send_gripper_command(self, width, force):
+        sent_at = time.time()
         response = self.gripper.move_gripper_m(value=float(width), force=float(force))
         # Preserve the actual loaded command for grasp->servo ownership handoff.
         # Measured contact width can be wider and must not replace it silently.
         self._last_gripper_command = dict(width=float(width), force=float(force))
+        self._last_gripper_command_at = sent_at
         return response
 
     def open_gripper(self, width, force, settle_s=0.8):
@@ -570,7 +814,34 @@ class RealNeroGraspArm(NeroArm):
         resp = self._send_gripper_command(width, force)
         print("[gripper] open response =", resp)
         time.sleep(float(settle_s))
-        self.print_gripper_status()
+        msg = self.print_gripper_status()
+        sender = getattr(self.gripper, "_send_msg", None)
+        for attempt in range(1, 3):
+            if msg is None or getattr(msg, "status_code", None) != 0:
+                break
+            print(
+                f"[gripper][recover] status_code=0 (disabled) after open; "
+                f"attempt {attempt}/2: sending 0x00 -> 0x03 edge-enable + resend open"
+            )
+            if callable(sender):
+                try:
+                    from pyAgxArm.protocols.can_protocol.msgs.effector.agx_gripper.default.transmit import (
+                        ArmMsgGripperCtrl,
+                    )
+                    cur_um = round(float(getattr(msg, "value", width)) * 1e6)
+                    force_mn = round(float(force) * 1e3)
+                    sender(ArmMsgGripperCtrl(value=cur_um, force=force_mn, status_code=0x00))
+                    time.sleep(0.15)
+                    sender(ArmMsgGripperCtrl(value=cur_um, force=force_mn, status_code=0x03))
+                    time.sleep(0.20)
+                except Exception as exc:
+                    print(
+                        f"[gripper][recover][warn] 0x00->0x03 enable failed: "
+                        f"{type(exc).__name__}: {exc}"
+                    )
+            self._send_gripper_command(width, force)
+            time.sleep(max(float(settle_s), 0.4))
+            msg = self.print_gripper_status()
 
     def open_gripper_nowait(self, width, force):
         self._assert_motion_not_latched("gripper-open")
@@ -959,7 +1230,28 @@ class RealNeroGraspArm(NeroArm):
             status = self.gripper.get_gripper_status()
             msg = None if status is None else status.msg
             if msg is not None:
-                print(f"[gripper] status value={msg.value} force={msg.force} mode={msg.mode}")
+                stamp = getattr(status, "timestamp", None)
+                age_s = None if stamp is None else time.time() - float(stamp)
+                age = "unknown" if age_s is None else f"{age_s * 1000:.1f}ms"
+                status_code = getattr(msg, "status_code", None)
+                candidate_log = ""
+                # V111/1.11 CAN traces preserve the position word at the 100 mm
+                # opening when the arm enters MIT, but flip the last byte to 1.
+                # Expose the width interpretation only to full-open confirmation.
+                if (msg.mode == "angle"
+                        and getattr(self, "_device_firmware_version", None) == "1.11"
+                        and getattr(self, "_last_gripper_command", {}).get("width") == 0.100
+                        and status_code is not None and (status_code & 0x7F) == 0x40
+                        and age_s is not None and 0.0 <= age_s <= 0.1
+                        and float(stamp) > self._last_gripper_command_at):
+                    owner = self._mit_control_owner()
+                    width_m = float(msg.value) * 1e-3
+                    if owner is not None and owner.running and 0.0 <= width_m <= 0.100:
+                        msg = copy(msg)
+                        msg.v111_mit_open_candidate = (width_m, float(stamp))
+                        candidate_log = f" v111_mit_open_candidate_m={width_m:.6f}"
+                print(f"[gripper] status value={msg.value} force={msg.force} mode={msg.mode} "
+                      f"feedback_age={age} timestamp={stamp} status_code={status_code}{candidate_log}")
             return msg
         except Exception as exc:
             print(f"[gripper] failed to read status: {type(exc).__name__}: {exc}")

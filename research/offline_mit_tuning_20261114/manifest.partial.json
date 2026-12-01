@@ -1,0 +1,1677 @@
+[
+  {
+    "path": "logs/active_grasp_feedback_20261109/banana_orbbec_sept_joint/2026-11-10_14-37-00_460531_p589453/mit_control_cycles.jsonl.gz",
+    "kind": "cycles",
+    "session_date": "2026-11-10",
+    "bytes": 15005387,
+    "sha256": "a4c5ceee41d8dab9af46b2074cb19058d9b46d45973c174560efd06619cf8819",
+    "rows_by_type": {
+      "metadata": 1,
+      "cycle": 41762,
+      "control_event": 57,
+      "summary": 1
+    },
+    "cycles_in_date_window": 41762,
+    "usable_cycles": 41762,
+    "invalid_cycle_vectors": 0,
+    "observed_gains": {
+      "((30.0, 30.0, 30.0, 15.0, 10.0, 5.0, 5.0), (2.0, 2.0, 2.0, 1.0, 0.5, 0.3, 0.3))": 41762
+    },
+    "fault_events": [],
+    "numeric_cache": "arrays/7fe7acf8d87a.npz",
+    "status": "processed"
+  },
+  {
+    "path": "logs/active_grasp_feedback_20261109/banana_orbbec_sept_joint/2026-11-10_14-37-00_460531_p589453/mit_trajectory_active_center_plan_direct.jsonl",
+    "kind": "trajectory",
+    "session_date": "2026-11-10",
+    "bytes": 434879,
+    "sha256": "fedcbef2ef414b4711f0216636910e61e7523b07188991405f28e89158572b97",
+    "rows": 465,
+    "usable_rows": 465,
+    "invalid_rows": 0,
+    "status": "processed"
+  },
+  {
+    "path": "logs/active_grasp_feedback_20261109/banana_orbbec_sept_joint/2026-11-10_14-37-00_460531_p589453/mit_trajectory_active_side1_outbound_direct.jsonl",
+    "kind": "trajectory",
+    "session_date": "2026-11-10",
+    "bytes": 416320,
+    "sha256": "42a381256115f52f9a3cc0b280821520e3e79748121e7c4e4d3d65443cdd8bd9",
+    "rows": 453,
+    "usable_rows": 453,
+    "invalid_rows": 0,
+    "status": "processed"
+  },
+  {
+    "path": "logs/active_grasp_feedback_20261109/banana_orbbec_sept_joint/2026-11-10_14-37-00_460531_p589453/mit_trajectory_active_side1_return_center_reverse_edge1.jsonl",
+    "kind": "trajectory",
+    "session_date": "2026-11-10",
+    "bytes": 521001,
+    "sha256": "36ea9a1c46e56902d296072fbf513667c9e95a037e6d5883b3e76c042d9ecc25",
+    "rows": 543,
+    "usable_rows": 543,
+    "invalid_rows": 0,
+    "status": "processed"
+  },
+  {
+    "path": "logs/grasp_park_20261111/banana/2026-11-11_10-59-14_971283_p23768/mit_control_cycles.jsonl",
+    "kind": "cycles",
+    "session_date": "2026-11-11",
+    "bytes": 111996,
+    "sha256": "ef86b731ee48ae98a85f7aedcae7cf4f1189e61a0796797fafcb5389d73d830b",
+    "rows_by_type": {
+      "metadata": 1,
+      "cycle": 35,
+      "fault": 1,
+      "summary": 1
+    },
+    "cycles_in_date_window": 35,
+    "usable_cycles": 35,
+    "invalid_cycle_vectors": 0,
+    "observed_gains": {
+      "((30.0, 30.0, 30.0, 15.0, 10.0, 5.0, 5.0), (2.0, 2.0, 2.0, 1.0, 0.5, 0.3, 0.3))": 35
+    },
+    "fault_events": [
+      {
+        "type": "fault",
+        "reason": "Control loop error: FeedbackStale: MIT feedback stale/future: motor_joint1 age=108.6ms; limit=100.0ms",
+        "phase": "trajectory:active_center_plan_direct",
+        "wall_time": 1794366030.0508502
+      }
+    ],
+    "numeric_cache": "arrays/b7c9e086f4a2.npz",
+    "status": "processed"
+  },
+  {
+    "path": "logs/grasp_park_20261111/banana/2026-11-11_11-31-01_839635_p29455/mit_control_cycles.jsonl",
+    "kind": "cycles",
+    "session_date": "2026-11-11",
+    "bytes": 6347683,
+    "sha256": "bd0cfceb38caaa234cea628c968528e6aad7a3245e125c6f8067fc6ea8827a1c",
+    "rows_by_type": {
+      "metadata": 1,
+      "cycle": 1940,
+      "hold_recovery": 6,
+      "fault": 1,
+      "summary": 1
+    },
+    "cycles_in_date_window": 1940,
+    "usable_cycles": 1940,
+    "invalid_cycle_vectors": 0,
+    "observed_gains": {
+      "((30.0, 30.0, 30.0, 15.0, 10.0, 5.0, 5.0), (2.0, 2.0, 2.0, 1.0, 0.5, 0.3, 0.3))": 1940
+    },
+    "fault_events": [
+      {
+        "type": "hold_recovery",
+        "reason": "MIT feedback stale/future: motor_joint4 age=108.6ms; limit=100.0ms",
+        "phase": null,
+        "wall_time": 1794367904.6981747
+      },
+      {
+        "type": "hold_recovery",
+        "reason": "MIT feedback stale/future: motor_joint1 age=100.2ms; limit=100.0ms",
+        "phase": null,
+        "wall_time": 1794367904.949638
+      },
+      {
+        "type": "hold_recovery",
+        "reason": "MIT feedback stale/future: motor_joint1 age=100.8ms; limit=100.0ms",
+        "phase": null,
+        "wall_time": 1794367905.1022832
+      },
+      {
+        "type": "hold_recovery",
+        "reason": "MIT feedback stale/future: position_joint1 age=104.0ms; limit=100.0ms",
+        "phase": null,
+        "wall_time": 1794367905.234405
+      },
+      {
+        "type": "hold_recovery",
+        "reason": "MIT feedback stale/future: motor_joint1 age=100.6ms; limit=100.0ms",
+        "phase": null,
+        "wall_time": 1794367905.3880947
+      },
+      {
+        "type": "hold_recovery",
+        "reason": "MIT feedback stale/future: motor_joint1 age=100.7ms; limit=100.0ms",
+        "phase": null,
+        "wall_time": 1794367906.0596278
+      },
+      {
+        "type": "fault",
+        "reason": "Control loop error: RuntimeError: MIT fixed-hold recovery failed within 0.500s; fresh, stable feedback was not confirmed",
+        "phase": "hold",
+        "wall_time": 1794367906.6110945
+      }
+    ],
+    "numeric_cache": "arrays/fe301f2a095f.npz",
+    "status": "processed"
+  },
+  {
+    "path": "logs/grasp_park_20261111/banana/2026-11-11_11-31-01_839635_p29455/mit_trajectory_active_center_plan_direct.jsonl",
+    "kind": "trajectory",
+    "session_date": "2026-11-11",
+    "bytes": 853425,
+    "sha256": "eeba130daf2777aa737c1f2ee48e4782323735a99c3ab5502a63053c1b837d46",
+    "rows": 913,
+    "usable_rows": 913,
+    "invalid_rows": 0,
+    "status": "processed"
+  },
+  {
+    "path": "logs/grasp_park_20261112_v111_mit_single/banana/2026-11-12_21-11-29_878343_p218169/mit_control_cycles.jsonl",
+    "kind": "cycles",
+    "session_date": "2026-11-12",
+    "bytes": 768703,
+    "sha256": "c162b83d3f37379df711b38cc57613329b70a51b36b26c5d80ce6f42cfc712f7",
+    "rows_by_type": {
+      "metadata": 1,
+      "cycle": 217,
+      "control_event": 57,
+      "summary": 1
+    },
+    "cycles_in_date_window": 217,
+    "usable_cycles": 217,
+    "invalid_cycle_vectors": 0,
+    "observed_gains": {
+      "((30.0, 30.0, 30.0, 15.0, 10.0, 5.0, 5.0), (2.0, 2.0, 2.0, 1.0, 0.5, 0.3, 0.3))": 217
+    },
+    "fault_events": [],
+    "numeric_cache": "arrays/cb256d9b8438.npz",
+    "status": "processed"
+  },
+  {
+    "path": "logs/grasp_park_20261112_v111_mit_single/banana/2026-11-12_21-11-29_878343_p218169/mit_trajectory_active_center_plan_direct.jsonl",
+    "kind": "trajectory",
+    "session_date": "2026-11-12",
+    "bytes": 33557,
+    "sha256": "4a44b9ef9f6a573441e62a2b801e62550a6de4dffb25e50aa0e0a0a38a71525d",
+    "rows": 39,
+    "usable_rows": 39,
+    "invalid_rows": 0,
+    "status": "processed"
+  },
+  {
+    "path": "logs/grasp_park_20261112_v111_mit_single/banana/2026-11-12_21-12-11_271157_p218695/mit_control_cycles.jsonl",
+    "kind": "cycles",
+    "session_date": "2026-11-12",
+    "bytes": 35643489,
+    "sha256": "da34e5e644b06e351cb3965dcf229049948128be0526a41d928c57acac433236",
+    "rows_by_type": {
+      "metadata": 1,
+      "cycle": 11680,
+      "control_event": 1,
+      "fault": 1,
+      "summary": 1
+    },
+    "cycles_in_date_window": 11680,
+    "usable_cycles": 11680,
+    "invalid_cycle_vectors": 0,
+    "observed_gains": {
+      "((30.0, 30.0, 30.0, 15.0, 10.0, 5.0, 5.0), (2.0, 2.0, 2.0, 1.0, 0.5, 0.3, 0.3))": 11680
+    },
+    "fault_events": [
+      {
+        "type": "fault",
+        "reason": "MIT session emergency stop",
+        "phase": "controlled_stop_hold",
+        "wall_time": 1794489205.965973
+      }
+    ],
+    "numeric_cache": "arrays/4dbe230b7a4b.npz",
+    "status": "processed"
+  },
+  {
+    "path": "logs/grasp_park_20261112_v111_mit_single/banana/2026-11-12_21-12-11_271157_p218695/mit_trajectory_active_center_plan_direct.jsonl",
+    "kind": "trajectory",
+    "session_date": "2026-11-12",
+    "bytes": 307988,
+    "sha256": "0d9659973ef831d796a2dd8eb2a245a8073cd2bd11bbd5aa00db5b5d1efd7f9c",
+    "rows": 329,
+    "usable_rows": 329,
+    "invalid_rows": 0,
+    "status": "processed"
+  },
+  {
+    "path": "logs/grasp_park_20261112_v111_mit_single/banana/2026-11-12_21-14-20_890045_p220957/mit_control_cycles.jsonl",
+    "kind": "cycles",
+    "session_date": "2026-11-12",
+    "bytes": 1066244,
+    "sha256": "392c03bcee105645e74d6cc5692fd08e114bded1d16204f90279f8ffe852c3a2",
+    "rows_by_type": {
+      "metadata": 1,
+      "cycle": 321,
+      "control_event": 57,
+      "summary": 1
+    },
+    "cycles_in_date_window": 321,
+    "usable_cycles": 321,
+    "invalid_cycle_vectors": 0,
+    "observed_gains": {
+      "((30.0, 30.0, 30.0, 15.0, 10.0, 5.0, 5.0), (2.0, 2.0, 2.0, 1.0, 0.5, 0.3, 0.3))": 321
+    },
+    "fault_events": [],
+    "numeric_cache": "arrays/4d3db13fb887.npz",
+    "status": "processed"
+  },
+  {
+    "path": "logs/grasp_park_20261112_v111_mit_single/banana/2026-11-12_21-14-20_890045_p220957/mit_trajectory_active_center_plan_direct.jsonl",
+    "kind": "trajectory",
+    "session_date": "2026-11-12",
+    "bytes": 16491,
+    "sha256": "7f48bdbcb323f14225a59d12a91bb5a62c4d126390e86c794383ac7528b3c728",
+    "rows": 19,
+    "usable_rows": 19,
+    "invalid_rows": 0,
+    "status": "processed"
+  },
+  {
+    "path": "logs/grasp_park_20261112_v111_mit_single/banana/2026-11-12_21-36-33_069087_p226226/mit_control_cycles.jsonl",
+    "kind": "cycles",
+    "session_date": "2026-11-12",
+    "bytes": 10628041,
+    "sha256": "69f945aa00f90ccc847ea4d3fb01b5d79ba7695a6680944ebe6c445631060e01",
+    "rows_by_type": {
+      "metadata": 1,
+      "cycle": 3354,
+      "control_event": 55,
+      "summary": 1
+    },
+    "cycles_in_date_window": 3354,
+    "usable_cycles": 3354,
+    "invalid_cycle_vectors": 0,
+    "observed_gains": {
+      "((30.0, 30.0, 30.0, 15.0, 10.0, 5.0, 5.0), (2.0, 2.0, 2.0, 1.0, 0.5, 0.3, 0.3))": 3354
+    },
+    "fault_events": [],
+    "numeric_cache": "arrays/a6cff837cc8a.npz",
+    "status": "processed"
+  },
+  {
+    "path": "logs/grasp_park_20261112_v111_mit_single/banana/2026-11-12_21-36-33_069087_p226226/mit_trajectory_active_center_plan_direct.jsonl",
+    "kind": "trajectory",
+    "session_date": "2026-11-12",
+    "bytes": 342700,
+    "sha256": "0f6a90da4b1a10b0fdaca4fb7bb3c7c2febd10c32578d49147806c9c91e5d946",
+    "rows": 369,
+    "usable_rows": 369,
+    "invalid_rows": 0,
+    "status": "processed"
+  },
+  {
+    "path": "logs/handover_fusion_20261109/orbbec_d457_shadow/2026-11-11_13-58-58_695240_p40109/mit_control_cycles.jsonl",
+    "kind": "cycles",
+    "session_date": "2026-11-11",
+    "bytes": 1233302,
+    "sha256": "b9d149e5cf6a40f2e0106967aa242edbdfefd0323725eab5d8aa303550ea37f2",
+    "rows_by_type": {
+      "metadata": 1,
+      "cycle": 372,
+      "control_event": 57,
+      "summary": 1
+    },
+    "cycles_in_date_window": 372,
+    "usable_cycles": 372,
+    "invalid_cycle_vectors": 0,
+    "observed_gains": {
+      "((30.0, 30.0, 30.0, 15.0, 10.0, 5.0, 5.0), (2.0, 2.0, 2.0, 1.0, 0.5, 0.3, 0.3))": 372
+    },
+    "fault_events": [],
+    "numeric_cache": "arrays/7f2fad4d77eb.npz",
+    "status": "processed"
+  },
+  {
+    "path": "logs/handover_fusion_20261109/orbbec_d457_shadow/2026-11-11_13-58-58_695240_p40109/mit_trajectory_active_center_plan_direct.jsonl",
+    "kind": "trajectory",
+    "session_date": "2026-11-11",
+    "bytes": 36947,
+    "sha256": "228e6c992428099d471d1b9eb8f9cf45218c4927481450490e7c191fa7d7e9aa",
+    "rows": 42,
+    "usable_rows": 42,
+    "invalid_rows": 0,
+    "status": "processed"
+  },
+  {
+    "path": "logs/mit_multiview_diag/run_20261114_184336_bWVv3N/can_raw.jsonl",
+    "kind": "passive_can",
+    "session_date": "2026-11-14",
+    "bytes": 57631065,
+    "sha256": "4d04250461cde407bf58463015323d4f60ce04b1589fbb833caf43403b164334",
+    "rows_by_type": {
+      "metadata": 1,
+      "frame": 210007,
+      "host_sample": 101,
+      "summary": 1
+    },
+    "ids": {
+      "0x2a9": 12749,
+      "0x251": 12600,
+      "0x252": 12600,
+      "0x253": 12600,
+      "0x254": 12600,
+      "0x255": 12600,
+      "0x256": 12600,
+      "0x257": 12600,
+      "0x2a1": 20017,
+      "0x2a8": 12818,
+      "0x2a5": 12748,
+      "0x2a6": 12748,
+      "0x2a7": 12748,
+      "0x2a2": 5044,
+      "0x2a3": 5043,
+      "0x2a4": 5043,
+      "0x261": 3264,
+      "0x262": 3264,
+      "0x263": 3264,
+      "0x264": 3264,
+      "0x265": 3264,
+      "0x266": 3264,
+      "0x267": 3264,
+      "0x4af": 1
+    },
+    "error_records": 0,
+    "first_observed_wall": 1794653016.965556,
+    "last_observed_wall": 1794653117.852684,
+    "heartbeat_clock_offset_range_ms": 0.055789947509765625,
+    "metadata_fields": {
+      "schema_version": 2,
+      "capture_program_transmits": false,
+      "driver": null,
+      "sdk_version": null
+    },
+    "status": "processed"
+  },
+  {
+    "path": "logs/mit_multiview_diag/run_20261114_184336_bWVv3N/workflow/2026-11-14_18-43-38_123755_p368635/mit_control_cycles.jsonl",
+    "kind": "cycles",
+    "session_date": "2026-11-14",
+    "bytes": 2369217,
+    "sha256": "3d21601cb5ccb106e638f9bfa1d12966defd1329f8879f9d624c037ca64183e4",
+    "rows_by_type": {
+      "metadata": 1,
+      "device_cache": 23,
+      "cycle": 463,
+      "control_event": 57,
+      "summary": 1
+    },
+    "cycles_in_date_window": 463,
+    "usable_cycles": 463,
+    "invalid_cycle_vectors": 0,
+    "observed_gains": {
+      "((30.0, 30.0, 30.0, 15.0, 10.0, 5.0, 5.0), (2.0, 2.0, 2.0, 1.0, 0.5, 0.3, 0.3))": 463
+    },
+    "fault_events": [],
+    "numeric_cache": "arrays/50bc4c906242.npz",
+    "status": "processed"
+  },
+  {
+    "path": "logs/mit_multiview_diag/run_20261114_184336_bWVv3N/workflow/2026-11-14_18-43-38_123755_p368635/mit_trajectory_active_center_fallback_t15_a315_r1_direct.jsonl",
+    "kind": "trajectory",
+    "session_date": "2026-11-14",
+    "bytes": 167261,
+    "sha256": "9254f288c95245b133162f64ef8039be90a2c4a3c5e54aea60ee88aaab3e4ed6",
+    "rows": 186,
+    "usable_rows": 186,
+    "invalid_rows": 0,
+    "status": "processed"
+  },
+  {
+    "path": "logs/mit_multiview_diag/run_20261114_184336_bWVv3N/workflow/2026-11-14_18-43-38_123755_p368635/sdk_can_trace.jsonl",
+    "kind": "sdk_trace",
+    "session_date": "2026-11-14",
+    "bytes": 48900478,
+    "sha256": "f1b16ca740fc8bc7a78ecdbea1cc618a79ec05a4b992ca0f3bfa337462ac2b97",
+    "rows_by_type": {
+      "metadata": 1,
+      "sdk_tx": 3275,
+      "sdk_rx_dispatch": 163187,
+      "summary": 1
+    },
+    "ids": {
+      "0x4af": 2,
+      "0x2a1": 15551,
+      "0x150": 12,
+      "0x251": 9779,
+      "0x252": 9776,
+      "0x253": 9775,
+      "0x254": 9775,
+      "0x255": 9775,
+      "0x256": 9775,
+      "0x257": 9775,
+      "0x2a2": 3918,
+      "0x2a3": 3917,
+      "0x2a4": 3917,
+      "0x2a5": 9935,
+      "0x2a6": 9933,
+      "0x2a7": 9933,
+      "0x2a9": 9932,
+      "0x2a8": 9954,
+      "0x261": 2538,
+      "0x262": 2538,
+      "0x263": 2538,
+      "0x264": 2538,
+      "0x265": 2538,
+      "0x266": 2538,
+      "0x267": 2538,
+      "0x471": 1,
+      "0x151": 7,
+      "0x155": 3,
+      "0x156": 3,
+      "0x157": 3,
+      "0x170": 3,
+      "0x159": 1,
+      "0x15a": 463,
+      "0x15b": 463,
+      "0x15c": 463,
+      "0x15d": 463,
+      "0x15e": 463,
+      "0x15f": 463,
+      "0x160": 463
+    },
+    "error_records": 0,
+    "first_observed_wall": 1794653021.6938837,
+    "last_observed_wall": 1794653100.0991757,
+    "heartbeat_clock_offset_range_ms": null,
+    "metadata_fields": {
+      "schema_version": 1,
+      "capture_program_transmits": null,
+      "driver": "pyAgxArm.protocols.can_protocol.drivers.nero.versions.v111.driver.Driver",
+      "sdk_version": "1.0.0"
+    },
+    "status": "processed"
+  },
+  {
+    "path": "logs/mit_multiview_diag/run_20261114_185600_tByEAp/can_raw.jsonl",
+    "kind": "passive_can",
+    "session_date": "2026-11-14",
+    "bytes": 25169296,
+    "sha256": "db1b73be63e607a073e474f7cb5bd524b48d0f23de06456b1a6842a98b1ea1c6",
+    "rows_by_type": {
+      "metadata": 1,
+      "frame": 91712,
+      "host_sample": 45,
+      "summary": 1
+    },
+    "ids": {
+      "0x251": 5472,
+      "0x252": 5472,
+      "0x253": 5472,
+      "0x254": 5472,
+      "0x255": 5472,
+      "0x256": 5472,
+      "0x257": 5472,
+      "0x2a2": 2202,
+      "0x2a3": 2202,
+      "0x2a4": 2202,
+      "0x2a8": 5596,
+      "0x2a5": 5608,
+      "0x2a6": 5608,
+      "0x2a7": 5608,
+      "0x2a9": 5608,
+      "0x2a1": 8735,
+      "0x261": 1434,
+      "0x262": 1434,
+      "0x263": 1434,
+      "0x264": 1434,
+      "0x265": 1434,
+      "0x266": 1434,
+      "0x267": 1434,
+      "0x4af": 1
+    },
+    "error_records": 0,
+    "first_observed_wall": 1794653760.1699107,
+    "last_observed_wall": 1794653804.2187395,
+    "heartbeat_clock_offset_range_ms": 0.10180473327636719,
+    "metadata_fields": {
+      "schema_version": 2,
+      "capture_program_transmits": false,
+      "driver": null,
+      "sdk_version": null
+    },
+    "status": "processed"
+  },
+  {
+    "path": "logs/mit_multiview_diag/run_20261114_185600_tByEAp/workflow/2026-11-14_18-56-00_670425_p371906/mit_control_cycles.jsonl",
+    "kind": "cycles",
+    "session_date": "2026-11-14",
+    "bytes": 7393898,
+    "sha256": "f187b2821d717df77d34ffa092f59258858fefe0bfcbd68021aba31704da41aa",
+    "rows_by_type": {
+      "metadata": 1,
+      "device_cache": 71,
+      "cycle": 1456,
+      "control_event": 57,
+      "summary": 1
+    },
+    "cycles_in_date_window": 1456,
+    "usable_cycles": 1456,
+    "invalid_cycle_vectors": 0,
+    "observed_gains": {
+      "((30.0, 30.0, 30.0, 15.0, 10.0, 5.0, 5.0), (2.0, 2.0, 2.0, 1.0, 0.5, 0.3, 0.3))": 1456
+    },
+    "fault_events": [],
+    "numeric_cache": "arrays/776d7283f810.npz",
+    "status": "processed"
+  },
+  {
+    "path": "logs/mit_multiview_diag/run_20261114_185600_tByEAp/workflow/2026-11-14_18-56-00_670425_p371906/mit_trajectory_active_center_fallback_t15_a315_r1_direct.jsonl",
+    "kind": "trajectory",
+    "session_date": "2026-11-14",
+    "bytes": 816426,
+    "sha256": "b9cfdfe22e71d44c3b40accf374ee400a46b1cf88b69fcf68dfc25b48bb1e162",
+    "rows": 857,
+    "usable_rows": 857,
+    "invalid_rows": 0,
+    "status": "processed"
+  },
+  {
+    "path": "logs/mit_multiview_diag/run_20261114_185600_tByEAp/workflow/2026-11-14_18-56-00_670425_p371906/sdk_can_trace.jsonl",
+    "kind": "sdk_trace",
+    "session_date": "2026-11-14",
+    "bytes": 17278620,
+    "sha256": "6ce07a2334d947af2414cc1aec3f01aca86a0bce9fe0c16757122dbb814fffe4",
+    "rows_by_type": {
+      "metadata": 1,
+      "sdk_rx_dispatch": 46384,
+      "sdk_tx": 10226,
+      "summary": 1
+    },
+    "ids": {
+      "0x2a7": 2836,
+      "0x4af": 2,
+      "0x2a9": 2836,
+      "0x150": 12,
+      "0x2a1": 4424,
+      "0x2a8": 2834,
+      "0x251": 2761,
+      "0x252": 2761,
+      "0x253": 2761,
+      "0x254": 2761,
+      "0x255": 2761,
+      "0x256": 2761,
+      "0x257": 2761,
+      "0x2a2": 1116,
+      "0x2a3": 1116,
+      "0x2a4": 1116,
+      "0x2a5": 2834,
+      "0x2a6": 2834,
+      "0x261": 730,
+      "0x262": 730,
+      "0x263": 730,
+      "0x264": 730,
+      "0x265": 730,
+      "0x266": 730,
+      "0x267": 730,
+      "0x471": 1,
+      "0x151": 7,
+      "0x155": 3,
+      "0x156": 3,
+      "0x157": 3,
+      "0x170": 3,
+      "0x159": 1,
+      "0x15a": 1456,
+      "0x15b": 1456,
+      "0x15c": 1456,
+      "0x15d": 1456,
+      "0x15e": 1456,
+      "0x15f": 1456,
+      "0x160": 1456
+    },
+    "error_records": 0,
+    "first_observed_wall": 1794653764.1851654,
+    "last_observed_wall": 1794653786.5109448,
+    "heartbeat_clock_offset_range_ms": null,
+    "metadata_fields": {
+      "schema_version": 1,
+      "capture_program_transmits": null,
+      "driver": "pyAgxArm.protocols.can_protocol.drivers.nero.versions.v111.driver.Driver",
+      "sdk_version": "1.0.0"
+    },
+    "status": "processed"
+  },
+  {
+    "path": "logs/mit_multiview_diag/run_20261114_185752_n8tNPR/can_raw.jsonl",
+    "kind": "passive_can",
+    "session_date": "2026-11-14",
+    "bytes": 73688268,
+    "sha256": "69bed20895ad6e5c41c42d30fb7fff1c7bfd7090fe1cbd2436adde5425cec9b0",
+    "rows_by_type": {
+      "metadata": 1,
+      "frame": 268516,
+      "host_sample": 131,
+      "summary": 1
+    },
+    "ids": {
+      "0x251": 15984,
+      "0x252": 15984,
+      "0x253": 15984,
+      "0x254": 15984,
+      "0x255": 15984,
+      "0x256": 15984,
+      "0x257": 15984,
+      "0x2a1": 25914,
+      "0x2a5": 16255,
+      "0x2a6": 16255,
+      "0x2a7": 16255,
+      "0x2a9": 16255,
+      "0x2a2": 6529,
+      "0x2a3": 6529,
+      "0x2a4": 6529,
+      "0x2a8": 16328,
+      "0x261": 4254,
+      "0x262": 4254,
+      "0x263": 4254,
+      "0x264": 4254,
+      "0x265": 4254,
+      "0x266": 4254,
+      "0x267": 4254,
+      "0x4af": 1
+    },
+    "error_records": 0,
+    "first_observed_wall": 1794653872.5988042,
+    "last_observed_wall": 1794654003.2024891,
+    "heartbeat_clock_offset_range_ms": 0.05459785461425781,
+    "metadata_fields": {
+      "schema_version": 2,
+      "capture_program_transmits": false,
+      "driver": null,
+      "sdk_version": null
+    },
+    "status": "processed"
+  },
+  {
+    "path": "logs/mit_multiview_diag/run_20261114_185752_n8tNPR/workflow/2026-11-14_18-57-53_789304_p373121/mit_control_cycles.jsonl",
+    "kind": "cycles",
+    "session_date": "2026-11-14",
+    "bytes": 85063380,
+    "sha256": "bf36d7b8d9902aa3816394d5cda520b7d34fd9fe7d87f4ec5f0a2ec0e84f2260",
+    "rows_by_type": {
+      "metadata": 1,
+      "device_cache": 879,
+      "cycle": 17996,
+      "control_event": 57,
+      "summary": 1
+    },
+    "cycles_in_date_window": 17996,
+    "usable_cycles": 17996,
+    "invalid_cycle_vectors": 0,
+    "observed_gains": {
+      "((30.0, 30.0, 30.0, 15.0, 10.0, 5.0, 5.0), (2.0, 2.0, 2.0, 1.0, 0.5, 0.3, 0.3))": 17996
+    },
+    "fault_events": [],
+    "numeric_cache": "arrays/b25e5accc6a7.npz",
+    "status": "processed"
+  },
+  {
+    "path": "logs/mit_multiview_diag/run_20261114_185752_n8tNPR/workflow/2026-11-14_18-57-53_789304_p373121/mit_trajectory_active_center_fallback_t15_a315_r1_direct.jsonl",
+    "kind": "trajectory",
+    "session_date": "2026-11-14",
+    "bytes": 849528,
+    "sha256": "249ebe16529e018bf096794148ea813afbe48ba43e5a06f4b837bd759d1f3332",
+    "rows": 892,
+    "usable_rows": 892,
+    "invalid_rows": 0,
+    "status": "processed"
+  },
+  {
+    "path": "logs/mit_multiview_diag/run_20261114_185752_n8tNPR/workflow/2026-11-14_18-57-53_789304_p373121/mit_trajectory_active_side1_outbound_direct.jsonl",
+    "kind": "trajectory",
+    "session_date": "2026-11-14",
+    "bytes": 1020244,
+    "sha256": "9ec663c2f41ecdaa3466cc8dddfdd509b8f065e531dcbf39589c22b764af0719",
+    "rows": 1103,
+    "usable_rows": 1103,
+    "invalid_rows": 0,
+    "status": "processed"
+  },
+  {
+    "path": "logs/mit_multiview_diag/run_20261114_185752_n8tNPR/workflow/2026-11-14_18-57-53_789304_p373121/sdk_can_trace.jsonl",
+    "kind": "sdk_trace",
+    "session_date": "2026-11-14",
+    "bytes": 110581011,
+    "sha256": "31e167c765f21dce816d06f01939f47b5b045c7c6fd3e1b462ca42f700e49f05",
+    "rows_by_type": {
+      "metadata": 1,
+      "sdk_tx": 126006,
+      "sdk_rx_dispatch": 221608,
+      "summary": 1
+    },
+    "ids": {
+      "0x4af": 2,
+      "0x150": 12,
+      "0x251": 13205,
+      "0x252": 13205,
+      "0x253": 13204,
+      "0x254": 13204,
+      "0x255": 13203,
+      "0x256": 13203,
+      "0x257": 13203,
+      "0x2a1": 21439,
+      "0x2a2": 5404,
+      "0x2a3": 5403,
+      "0x2a4": 5403,
+      "0x2a8": 13438,
+      "0x261": 3532,
+      "0x262": 3532,
+      "0x263": 3532,
+      "0x264": 3532,
+      "0x265": 3532,
+      "0x266": 3532,
+      "0x267": 3531,
+      "0x2a5": 13343,
+      "0x2a6": 13342,
+      "0x2a7": 13343,
+      "0x2a9": 13342,
+      "0x471": 1,
+      "0x151": 7,
+      "0x155": 3,
+      "0x156": 3,
+      "0x157": 3,
+      "0x170": 3,
+      "0x159": 1,
+      "0x15a": 17996,
+      "0x15b": 17996,
+      "0x15c": 17996,
+      "0x15d": 17996,
+      "0x15e": 17996,
+      "0x15f": 17996,
+      "0x160": 17996
+    },
+    "error_records": 0,
+    "first_observed_wall": 1794653877.3636665,
+    "last_observed_wall": 1794653985.4746447,
+    "heartbeat_clock_offset_range_ms": null,
+    "metadata_fields": {
+      "schema_version": 1,
+      "capture_program_transmits": null,
+      "driver": "pyAgxArm.protocols.can_protocol.drivers.nero.versions.v111.driver.Driver",
+      "sdk_version": "1.0.0"
+    },
+    "status": "processed"
+  },
+  {
+    "path": "logs/mit_multiview_diag/run_20261114_190205_acITMO/can_raw.jsonl",
+    "kind": "passive_can",
+    "session_date": "2026-11-14",
+    "bytes": 140470883,
+    "sha256": "1effe87ed07b51ebcb998e5043e682bad3fdb54b85f64a4669b79e8ca335917e",
+    "rows_by_type": {
+      "metadata": 1,
+      "frame": 511876,
+      "host_sample": 246,
+      "summary": 1
+    },
+    "ids": {
+      "0x254": 30675,
+      "0x255": 30675,
+      "0x256": 30675,
+      "0x257": 30675,
+      "0x2a2": 12276,
+      "0x2a3": 12276,
+      "0x2a4": 12276,
+      "0x2a1": 48748,
+      "0x2a8": 31282,
+      "0x2a5": 31240,
+      "0x2a6": 31240,
+      "0x2a7": 31240,
+      "0x2a9": 31240,
+      "0x261": 7905,
+      "0x262": 7905,
+      "0x263": 7905,
+      "0x264": 7905,
+      "0x265": 7905,
+      "0x266": 7905,
+      "0x267": 7905,
+      "0x251": 30674,
+      "0x252": 30674,
+      "0x253": 30674,
+      "0x4af": 1
+    },
+    "error_records": 0,
+    "first_observed_wall": 1794654125.162705,
+    "last_observed_wall": 1794654370.7093673,
+    "heartbeat_clock_offset_range_ms": 32.531023025512695,
+    "metadata_fields": {
+      "schema_version": 2,
+      "capture_program_transmits": false,
+      "driver": null,
+      "sdk_version": null
+    },
+    "status": "processed"
+  },
+  {
+    "path": "logs/mit_multiview_diag/run_20261114_190205_acITMO/workflow/2026-11-14_19-02-05_646199_p379515/mit_control_cycles.jsonl",
+    "kind": "cycles",
+    "session_date": "2026-11-14",
+    "bytes": 7892200,
+    "sha256": "d06dd3a1721f41c4e32097f5dda236d9ff328bcf5d9e1884c6afda089e8adbe5",
+    "rows_by_type": {
+      "metadata": 1,
+      "device_cache": 73,
+      "cycle": 1497,
+      "control_event": 205,
+      "fault": 1,
+      "summary": 1
+    },
+    "cycles_in_date_window": 1497,
+    "usable_cycles": 1497,
+    "invalid_cycle_vectors": 0,
+    "observed_gains": {
+      "((30.0, 30.0, 30.0, 15.0, 10.0, 5.0, 5.0), (2.0, 2.0, 2.0, 1.0, 0.5, 0.3, 0.3))": 1497
+    },
+    "fault_events": [
+      {
+        "type": "fault",
+        "reason": "MIT session emergency stop",
+        "phase": "controlled_stop_confirmed",
+        "wall_time": 1794654352.9671218
+      }
+    ],
+    "numeric_cache": "arrays/dbe51f42da12.npz",
+    "status": "processed"
+  },
+  {
+    "path": "logs/mit_multiview_diag/run_20261114_190205_acITMO/workflow/2026-11-14_19-02-05_646199_p379515/mit_trajectory_active_center_fallback_t15_a315_r1_direct.jsonl",
+    "kind": "trajectory",
+    "session_date": "2026-11-14",
+    "bytes": 785452,
+    "sha256": "ef65a2fcb2acda8ecc112bb6e7e9a3140a995168e116f4561e2fbcc359431ffa",
+    "rows": 825,
+    "usable_rows": 825,
+    "invalid_rows": 0,
+    "status": "processed"
+  },
+  {
+    "path": "logs/mit_multiview_diag/run_20261114_190205_acITMO/workflow/2026-11-14_19-02-05_646199_p379515/sdk_can_trace.jsonl",
+    "kind": "sdk_trace",
+    "session_date": "2026-11-14",
+    "bytes": 147390814,
+    "sha256": "68470413c0cefe3da693f69ffa573b04de0ff81f1fb91cccdf59c7f7a2b9a564",
+    "rows_by_type": {
+      "metadata": 1,
+      "sdk_tx": 10514,
+      "sdk_rx_dispatch": 491068
+    },
+    "ids": {
+      "0x4af": 2,
+      "0x251": 29422,
+      "0x252": 29423,
+      "0x253": 29424,
+      "0x254": 29422,
+      "0x255": 29421,
+      "0x256": 29421,
+      "0x257": 29418,
+      "0x150": 13,
+      "0x2a2": 11780,
+      "0x2a3": 11781,
+      "0x2a4": 11781,
+      "0x2a1": 46778,
+      "0x2a5": 29980,
+      "0x2a6": 29974,
+      "0x2a7": 29976,
+      "0x2a9": 29974,
+      "0x2a8": 30009,
+      "0x261": 7583,
+      "0x262": 7583,
+      "0x263": 7583,
+      "0x264": 7583,
+      "0x265": 7583,
+      "0x266": 7584,
+      "0x267": 7584,
+      "0x471": 1,
+      "0x151": 7,
+      "0x155": 3,
+      "0x156": 3,
+      "0x157": 3,
+      "0x170": 3,
+      "0x159": 1,
+      "0x15a": 1497,
+      "0x15b": 1497,
+      "0x15c": 1497,
+      "0x15d": 1497,
+      "0x15e": 1497,
+      "0x15f": 1497,
+      "0x160": 1497
+    },
+    "error_records": 0,
+    "first_observed_wall": 1794654129.3568578,
+    "last_observed_wall": 1794654365.0341368,
+    "heartbeat_clock_offset_range_ms": null,
+    "metadata_fields": {
+      "schema_version": 1,
+      "capture_program_transmits": null,
+      "driver": "pyAgxArm.protocols.can_protocol.drivers.nero.versions.v111.driver.Driver",
+      "sdk_version": "1.0.0"
+    },
+    "status": "processed"
+  },
+  {
+    "path": "logs/mit_multiview_diag/run_20261114_190612_Ub6k5E/can_raw.jsonl",
+    "kind": "passive_can",
+    "session_date": "2026-11-14",
+    "bytes": 2272165,
+    "sha256": "bef71f9c62f39a86e996a3c4501a9db8b3d7274559e0211cffd33809da1d90df",
+    "rows_by_type": {
+      "metadata": 1,
+      "frame": 8276,
+      "host_sample": 4,
+      "summary": 1
+    },
+    "ids": {
+      "0x261": 128,
+      "0x262": 128,
+      "0x263": 128,
+      "0x264": 128,
+      "0x265": 128,
+      "0x266": 128,
+      "0x267": 128,
+      "0x2a1": 780,
+      "0x2a5": 508,
+      "0x2a6": 508,
+      "0x2a7": 508,
+      "0x2a9": 508,
+      "0x251": 496,
+      "0x252": 495,
+      "0x253": 495,
+      "0x254": 495,
+      "0x255": 495,
+      "0x256": 495,
+      "0x257": 495,
+      "0x2a8": 511,
+      "0x2a2": 197,
+      "0x2a3": 197,
+      "0x2a4": 197
+    },
+    "error_records": 0,
+    "first_observed_wall": 1794654372.6234596,
+    "last_observed_wall": 1794654376.5750654,
+    "heartbeat_clock_offset_range_ms": 0.008821487426757812,
+    "metadata_fields": {
+      "schema_version": 2,
+      "capture_program_transmits": false,
+      "driver": null,
+      "sdk_version": null
+    },
+    "status": "processed"
+  },
+  {
+    "path": "logs/mit_multiview_diag/run_20261114_190647_ur8ykb/can_raw.jsonl",
+    "kind": "passive_can",
+    "session_date": "2026-11-14",
+    "bytes": 321364252,
+    "sha256": "b718e606e2f79a9379f7bc6cc91c0b280f2598f5b7a2477e860cac15b92e347c",
+    "rows_by_type": {
+      "metadata": 1,
+      "frame": 1171057,
+      "host_sample": 562,
+      "summary": 1
+    },
+    "ids": {
+      "0x2a7": 71161,
+      "0x2a9": 71161,
+      "0x2a8": 71567,
+      "0x2a1": 111393,
+      "0x251": 70322,
+      "0x252": 70321,
+      "0x253": 70321,
+      "0x254": 70321,
+      "0x255": 70321,
+      "0x256": 70321,
+      "0x257": 70321,
+      "0x2a5": 71160,
+      "0x2a6": 71160,
+      "0x2a2": 28059,
+      "0x2a3": 28059,
+      "0x2a4": 28059,
+      "0x261": 18147,
+      "0x262": 18147,
+      "0x263": 18147,
+      "0x264": 18147,
+      "0x265": 18147,
+      "0x266": 18147,
+      "0x267": 18147,
+      "0x4af": 1
+    },
+    "error_records": 0,
+    "first_observed_wall": 1794654407.5287259,
+    "last_observed_wall": 1794654968.7945046,
+    "heartbeat_clock_offset_range_ms": 0.14853477478027344,
+    "metadata_fields": {
+      "schema_version": 2,
+      "capture_program_transmits": false,
+      "driver": null,
+      "sdk_version": null
+    },
+    "status": "processed"
+  },
+  {
+    "path": "logs/mit_multiview_diag/run_20261114_190647_ur8ykb/workflow/2026-11-14_19-06-48_015873_p381632/sdk_can_trace.jsonl",
+    "kind": "sdk_trace",
+    "session_date": "2026-11-14",
+    "bytes": 339712394,
+    "sha256": "7236921a7c06662095eff627749958a23d3532515fe88d70820f938f6a085dec",
+    "rows_by_type": {
+      "metadata": 1,
+      "sdk_tx": 15,
+      "sdk_rx_dispatch": 1161945,
+      "summary": 1
+    },
+    "ids": {
+      "0x4af": 2,
+      "0x254": 69780,
+      "0x255": 69780,
+      "0x256": 69780,
+      "0x257": 69780,
+      "0x2a2": 27839,
+      "0x2a3": 27839,
+      "0x2a4": 27839,
+      "0x2a5": 70605,
+      "0x2a6": 70605,
+      "0x2a7": 70605,
+      "0x2a9": 70605,
+      "0x2a8": 70998,
+      "0x2a1": 110516,
+      "0x150": 6,
+      "0x251": 69780,
+      "0x252": 69779,
+      "0x253": 69779,
+      "0x261": 18005,
+      "0x262": 18005,
+      "0x263": 18005,
+      "0x264": 18005,
+      "0x265": 18005,
+      "0x266": 18005,
+      "0x267": 18005,
+      "0x471": 1,
+      "0x151": 3,
+      "0x155": 1,
+      "0x156": 1,
+      "0x157": 1,
+      "0x170": 1
+    },
+    "error_records": 0,
+    "first_observed_wall": 1794654411.6854734,
+    "last_observed_wall": 1794654968.5383155,
+    "heartbeat_clock_offset_range_ms": null,
+    "metadata_fields": {
+      "schema_version": 1,
+      "capture_program_transmits": null,
+      "driver": "pyAgxArm.protocols.can_protocol.drivers.nero.versions.v111.driver.Driver",
+      "sdk_version": "1.0.0"
+    },
+    "status": "processed"
+  },
+  {
+    "path": "logs/mit_multiview_diag/run_20261114_191622_tVsV7M/can_raw.jsonl",
+    "kind": "passive_can",
+    "session_date": "2026-11-14",
+    "bytes": 60157604,
+    "sha256": "0017fa82154d08377a443eab419e5ae3669722792390b060fe8919006a238432",
+    "rows_by_type": {
+      "metadata": 1,
+      "frame": 219211,
+      "host_sample": 106,
+      "summary": 1
+    },
+    "ids": {
+      "0x251": 13122,
+      "0x252": 13122,
+      "0x253": 13122,
+      "0x254": 13122,
+      "0x255": 13122,
+      "0x256": 13122,
+      "0x257": 13122,
+      "0x2a2": 5291,
+      "0x2a3": 5291,
+      "0x2a4": 5291,
+      "0x2a1": 21006,
+      "0x2a5": 13243,
+      "0x2a6": 13243,
+      "0x2a7": 13243,
+      "0x2a9": 13243,
+      "0x2a8": 13319,
+      "0x261": 3456,
+      "0x262": 3455,
+      "0x263": 3455,
+      "0x264": 3455,
+      "0x265": 3455,
+      "0x266": 3455,
+      "0x267": 3455,
+      "0x4af": 1
+    },
+    "error_records": 0,
+    "first_observed_wall": 1794654982.3830228,
+    "last_observed_wall": 1794655088.209106,
+    "heartbeat_clock_offset_range_ms": 0.030755996704101562,
+    "metadata_fields": {
+      "schema_version": 2,
+      "capture_program_transmits": false,
+      "driver": null,
+      "sdk_version": null
+    },
+    "status": "processed"
+  },
+  {
+    "path": "logs/mit_multiview_diag/run_20261114_191622_tVsV7M/workflow/2026-11-14_19-16-22_871055_p388135/mit_control_cycles.jsonl",
+    "kind": "cycles",
+    "session_date": "2026-11-14",
+    "bytes": 50163976,
+    "sha256": "5acce8efdc70dc129828fc6ea2a01468b92a1999b6cbe64ffb5b2c44447594b9",
+    "rows_by_type": {
+      "metadata": 1,
+      "device_cache": 516,
+      "cycle": 10563,
+      "control_event": 1,
+      "fault": 1,
+      "summary": 1
+    },
+    "cycles_in_date_window": 10563,
+    "usable_cycles": 10563,
+    "invalid_cycle_vectors": 0,
+    "observed_gains": {
+      "((30.0, 30.0, 30.0, 15.0, 10.0, 5.0, 5.0), (2.0, 2.0, 2.0, 1.0, 0.5, 0.3, 0.3))": 10563
+    },
+    "fault_events": [
+      {
+        "type": "fault",
+        "reason": "MIT session emergency stop",
+        "phase": "controlled_stop_hold",
+        "wall_time": 1794655071.4128623
+      }
+    ],
+    "numeric_cache": "arrays/159964026135.npz",
+    "status": "processed"
+  },
+  {
+    "path": "logs/mit_multiview_diag/run_20261114_191622_tVsV7M/workflow/2026-11-14_19-16-22_871055_p388135/mit_trajectory_active_center_fallback_t15_a315_r1_direct.jsonl",
+    "kind": "trajectory",
+    "session_date": "2026-11-14",
+    "bytes": 853289,
+    "sha256": "cfab56c148f5b502fc4da76cbeb7ec3b80a07f429dee4203d79ba40c019a7607",
+    "rows": 895,
+    "usable_rows": 895,
+    "invalid_rows": 0,
+    "status": "processed"
+  },
+  {
+    "path": "logs/mit_multiview_diag/run_20261114_191622_tVsV7M/workflow/2026-11-14_19-16-22_871055_p388135/sdk_can_trace.jsonl",
+    "kind": "sdk_trace",
+    "session_date": "2026-11-14",
+    "bytes": 78255033,
+    "sha256": "40ad7d00d40baca4e1bb1b331fab1d79f417f042b37f65ec2edd5cdee157e2ec",
+    "rows_by_type": {
+      "metadata": 1,
+      "sdk_rx_dispatch": 175721,
+      "sdk_tx": 73967,
+      "summary": 1
+    },
+    "ids": {
+      "0x255": 10514,
+      "0x4af": 2,
+      "0x256": 10514,
+      "0x257": 10514,
+      "0x2a5": 10589,
+      "0x2a6": 10588,
+      "0x2a7": 10588,
+      "0x2a9": 10588,
+      "0x2a8": 10634,
+      "0x2a1": 16871,
+      "0x150": 10,
+      "0x251": 10513,
+      "0x252": 10512,
+      "0x253": 10513,
+      "0x254": 10513,
+      "0x2a2": 4249,
+      "0x2a3": 4249,
+      "0x2a4": 4249,
+      "0x261": 2789,
+      "0x262": 2789,
+      "0x263": 2789,
+      "0x264": 2789,
+      "0x265": 2789,
+      "0x266": 2789,
+      "0x267": 2788,
+      "0x471": 1,
+      "0x151": 5,
+      "0x155": 2,
+      "0x156": 2,
+      "0x157": 2,
+      "0x170": 2,
+      "0x159": 1,
+      "0x15a": 10563,
+      "0x15b": 10563,
+      "0x15c": 10563,
+      "0x15d": 10563,
+      "0x15e": 10563,
+      "0x15f": 10563,
+      "0x160": 10563
+    },
+    "error_records": 0,
+    "first_observed_wall": 1794654986.4717138,
+    "last_observed_wall": 1794655071.4642284,
+    "heartbeat_clock_offset_range_ms": null,
+    "metadata_fields": {
+      "schema_version": 1,
+      "capture_program_transmits": null,
+      "driver": "pyAgxArm.protocols.can_protocol.drivers.nero.versions.v111.driver.Driver",
+      "sdk_version": "1.0.0"
+    },
+    "status": "processed"
+  },
+  {
+    "path": "logs/mit_multiview_diag/run_20261114_191841_ytPgdP/can_raw.jsonl",
+    "kind": "passive_can",
+    "session_date": "2026-11-14",
+    "bytes": 75654610,
+    "sha256": "62fccf628c00f17f595adc7c02f36583a9d08efc52b87ff8e720bbd37c5b735f",
+    "rows_by_type": {
+      "metadata": 1,
+      "frame": 275683,
+      "host_sample": 134,
+      "summary": 1
+    },
+    "ids": {
+      "0x2a2": 6663,
+      "0x2a3": 6663,
+      "0x2a4": 6663,
+      "0x2a8": 16774,
+      "0x2a1": 26452,
+      "0x251": 16539,
+      "0x252": 16539,
+      "0x253": 16539,
+      "0x254": 16539,
+      "0x255": 16539,
+      "0x256": 16539,
+      "0x257": 16539,
+      "0x2a5": 16617,
+      "0x2a6": 16617,
+      "0x2a7": 16617,
+      "0x2a9": 16617,
+      "0x261": 4318,
+      "0x262": 4318,
+      "0x263": 4318,
+      "0x264": 4318,
+      "0x265": 4318,
+      "0x266": 4318,
+      "0x267": 4318,
+      "0x4af": 1
+    },
+    "error_records": 0,
+    "first_observed_wall": 1794655122.0863013,
+    "last_observed_wall": 1794655255.353321,
+    "heartbeat_clock_offset_range_ms": 0.051021575927734375,
+    "metadata_fields": {
+      "schema_version": 2,
+      "capture_program_transmits": false,
+      "driver": null,
+      "sdk_version": null
+    },
+    "status": "processed"
+  },
+  {
+    "path": "logs/mit_multiview_diag/run_20261114_191841_ytPgdP/workflow/2026-11-14_19-18-42_627977_p393260/mit_control_cycles.jsonl",
+    "kind": "cycles",
+    "session_date": "2026-11-14",
+    "bytes": 56677224,
+    "sha256": "05c8714f08e2658250bd35b4900a8ee1c4d2d692c2a7cdb3df4cce0d4066a92c",
+    "rows_by_type": {
+      "metadata": 1,
+      "device_cache": 586,
+      "cycle": 11999,
+      "control_event": 57,
+      "summary": 1
+    },
+    "cycles_in_date_window": 11999,
+    "usable_cycles": 11999,
+    "invalid_cycle_vectors": 0,
+    "observed_gains": {
+      "((30.0, 30.0, 30.0, 15.0, 10.0, 5.0, 5.0), (2.0, 2.0, 2.0, 1.0, 0.5, 0.3, 0.3))": 11999
+    },
+    "fault_events": [],
+    "numeric_cache": "arrays/74ad416322e3.npz",
+    "status": "processed"
+  },
+  {
+    "path": "logs/mit_multiview_diag/run_20261114_191841_ytPgdP/workflow/2026-11-14_19-18-42_627977_p393260/mit_trajectory_active_center_fallback_t15_a270_r1_direct.jsonl",
+    "kind": "trajectory",
+    "session_date": "2026-11-14",
+    "bytes": 656078,
+    "sha256": "e5dc9e166f0554a0c58757c2046068d81985c6052b9742200692e72697a358bd",
+    "rows": 691,
+    "usable_rows": 691,
+    "invalid_rows": 0,
+    "status": "processed"
+  },
+  {
+    "path": "logs/mit_multiview_diag/run_20261114_191841_ytPgdP/workflow/2026-11-14_19-18-42_627977_p393260/mit_trajectory_active_side1_outbound_direct.jsonl",
+    "kind": "trajectory",
+    "session_date": "2026-11-14",
+    "bytes": 747522,
+    "sha256": "8307ab470e88bc233c065354b5653eaa98dfbc9e2437f8b84aa691488e3351a9",
+    "rows": 810,
+    "usable_rows": 810,
+    "invalid_rows": 0,
+    "status": "processed"
+  },
+  {
+    "path": "logs/mit_multiview_diag/run_20261114_191841_ytPgdP/workflow/2026-11-14_19-18-42_627977_p393260/sdk_can_trace.jsonl",
+    "kind": "sdk_trace",
+    "session_date": "2026-11-14",
+    "bytes": 97868146,
+    "sha256": "e34abf2f0bca9248b9713c755221dbb856d27586efc43f5adb85743c7adb0ebd",
+    "rows_by_type": {
+      "metadata": 1,
+      "sdk_tx": 84027,
+      "sdk_rx_dispatch": 230304,
+      "summary": 1
+    },
+    "ids": {
+      "0x4af": 2,
+      "0x252": 13816,
+      "0x253": 13816,
+      "0x254": 13818,
+      "0x255": 13816,
+      "0x256": 13816,
+      "0x257": 13816,
+      "0x2a2": 5573,
+      "0x2a3": 5574,
+      "0x2a4": 5574,
+      "0x2a8": 13973,
+      "0x2a5": 13853,
+      "0x2a6": 13853,
+      "0x2a7": 13853,
+      "0x2a9": 13853,
+      "0x2a1": 22130,
+      "0x150": 12,
+      "0x261": 3622,
+      "0x262": 3622,
+      "0x263": 3622,
+      "0x264": 3622,
+      "0x265": 3621,
+      "0x266": 3622,
+      "0x267": 3621,
+      "0x251": 13817,
+      "0x471": 1,
+      "0x151": 7,
+      "0x155": 3,
+      "0x156": 3,
+      "0x157": 3,
+      "0x170": 3,
+      "0x159": 1,
+      "0x15a": 11999,
+      "0x15b": 11999,
+      "0x15c": 11999,
+      "0x15d": 11999,
+      "0x15e": 11999,
+      "0x15f": 11999,
+      "0x160": 11999
+    },
+    "error_records": 0,
+    "first_observed_wall": 1794655126.1067743,
+    "last_observed_wall": 1794655237.6293635,
+    "heartbeat_clock_offset_range_ms": null,
+    "metadata_fields": {
+      "schema_version": 1,
+      "capture_program_transmits": null,
+      "driver": "pyAgxArm.protocols.can_protocol.drivers.nero.versions.v111.driver.Driver",
+      "sdk_version": "1.0.0"
+    },
+    "status": "processed"
+  },
+  {
+    "path": "logs/mit_multiview_diag_20261114/run01/can_raw.jsonl",
+    "kind": "passive_can",
+    "session_date": "2026-11-14",
+    "bytes": 733924482,
+    "sha256": "29513b9974a17d584e1a0d548e61b5b94378b661fd4c28d360bf8fae25986aaa",
+    "rows_by_type": {
+      "metadata": 1,
+      "frame": 2675053,
+      "summary": 1
+    },
+    "ids": {
+      "0x2a1": 254981,
+      "0x251": 160281,
+      "0x252": 160281,
+      "0x253": 160281,
+      "0x254": 160281,
+      "0x255": 160281,
+      "0x256": 160281,
+      "0x257": 160281,
+      "0x2a8": 163317,
+      "0x2a5": 162731,
+      "0x2a6": 162731,
+      "0x2a7": 162731,
+      "0x2a9": 162731,
+      "0x2a2": 64214,
+      "0x2a3": 64214,
+      "0x2a4": 64214,
+      "0x261": 41603,
+      "0x262": 41603,
+      "0x263": 41603,
+      "0x264": 41603,
+      "0x265": 41603,
+      "0x266": 41603,
+      "0x267": 41603,
+      "0x4af": 1
+    },
+    "error_records": 0,
+    "first_observed_wall": 1794643493.095311,
+    "last_observed_wall": 1794644777.1226983,
+    "heartbeat_clock_offset_range_ms": null,
+    "metadata_fields": {
+      "schema_version": null,
+      "capture_program_transmits": false,
+      "driver": null,
+      "sdk_version": null
+    },
+    "status": "processed"
+  },
+  {
+    "path": "logs/mit_multiview_diag_20261114/run01/workflow/2026-11-14_16-05-05_181958_p331770/mit_control_cycles.jsonl",
+    "kind": "cycles",
+    "session_date": "2026-11-14",
+    "bytes": 113783040,
+    "sha256": "ebef4bcf4f9bfef23bfa7ae5e18a2679a75ba958ebe84e89ecd8275ccfb297be",
+    "rows_by_type": {
+      "metadata": 1,
+      "cycle": 38275,
+      "hold_recovery": 1,
+      "fault": 1,
+      "summary": 1
+    },
+    "cycles_in_date_window": 38275,
+    "usable_cycles": 38275,
+    "invalid_cycle_vectors": 0,
+    "observed_gains": {
+      "((30.0, 30.0, 30.0, 15.0, 10.0, 5.0, 5.0), (2.0, 2.0, 2.0, 1.0, 0.5, 0.3, 0.3))": 38275
+    },
+    "fault_events": [
+      {
+        "type": "hold_recovery",
+        "reason": "MIT feedback stale/future: motor_joint1 age=100.4ms; limit=100.0ms",
+        "phase": null,
+        "wall_time": 1794643781.7153301
+      },
+      {
+        "type": "fault",
+        "reason": "Control loop error: FeedbackStale: MIT feedback stale/future: position_joint5 age=102.6ms; limit=100.0ms",
+        "phase": "hold",
+        "wall_time": 1794643781.7168295
+      }
+    ],
+    "numeric_cache": "arrays/478089c979fa.npz",
+    "status": "processed"
+  },
+  {
+    "path": "logs/mit_multiview_diag_20261114/run01/workflow/2026-11-14_16-05-05_181958_p331770/mit_trajectory_active_center_plan_direct.jsonl",
+    "kind": "trajectory",
+    "session_date": "2026-11-14",
+    "bytes": 921157,
+    "sha256": "da32559f0bb1819dc0e601714aced107424764a6ecee077c06c4ced7ebd7c4c7",
+    "rows": 995,
+    "usable_rows": 995,
+    "invalid_rows": 0,
+    "status": "processed"
+  },
+  {
+    "path": "logs/mit_multiview_diag_20261114/run01/workflow/2026-11-14_16-05-05_181958_p331770/mit_trajectory_active_side1_outbound_direct.jsonl",
+    "kind": "trajectory",
+    "session_date": "2026-11-14",
+    "bytes": 1138396,
+    "sha256": "117b9b3cabe50690f0fb243d6c7ff7ea8b2ba9fd06bf0f00e7f8479fbefa1bf4",
+    "rows": 1235,
+    "usable_rows": 1235,
+    "invalid_rows": 0,
+    "status": "processed"
+  },
+  {
+    "path": "logs/mit_multiview_diag_20261114/run01/workflow/2026-11-14_16-31-43_292711_p338626/mit_control_cycles.jsonl",
+    "kind": "cycles",
+    "session_date": "2026-11-14",
+    "bytes": 48284467,
+    "sha256": "be51e2efffaa1bb029cb25f05450eb23fd6aaa7b249f3751d43bb2708d364dce",
+    "rows_by_type": {
+      "metadata": 1,
+      "cycle": 16230,
+      "fault": 1,
+      "summary": 1
+    },
+    "cycles_in_date_window": 16230,
+    "usable_cycles": 16230,
+    "invalid_cycle_vectors": 0,
+    "observed_gains": {
+      "((30.0, 30.0, 30.0, 15.0, 10.0, 5.0, 5.0), (2.0, 2.0, 2.0, 1.0, 0.5, 0.3, 0.3))": 16230
+    },
+    "fault_events": [
+      {
+        "type": "fault",
+        "reason": "Control loop error: RuntimeError: MIT wall clock changed by -400.9ms; CAN feedback age is untrusted. Stabilize host time synchronization before restarting the arm session",
+        "phase": "hold",
+        "wall_time": 1794645221.3295739
+      }
+    ],
+    "numeric_cache": "arrays/731c1a838700.npz",
+    "status": "processed"
+  },
+  {
+    "path": "logs/mit_multiview_diag_20261114/run01/workflow/2026-11-14_16-31-43_292711_p338626/mit_trajectory_active_center_fallback_t15_a315_r1_direct.jsonl",
+    "kind": "trajectory",
+    "session_date": "2026-11-14",
+    "bytes": 423963,
+    "sha256": "4758519860a67a98c2756d6d1c5fb121899e15efcd5fae1ee9bd7a64066f454a",
+    "rows": 445,
+    "usable_rows": 445,
+    "invalid_rows": 0,
+    "status": "processed"
+  },
+  {
+    "path": "logs/mit_multiview_diag_20261114/run01/workflow/2026-11-14_17-06-01_672718_p355148/mit_control_cycles.jsonl",
+    "kind": "cycles",
+    "session_date": "2026-11-14",
+    "bytes": 63426797,
+    "sha256": "65f919ec12ea95289a70424ce04a97d3b24e33fa536ef540692db67711378273",
+    "rows_by_type": {
+      "metadata": 1,
+      "cycle": 20174,
+      "control_event": 57,
+      "summary": 1
+    },
+    "cycles_in_date_window": 20174,
+    "usable_cycles": 20174,
+    "invalid_cycle_vectors": 0,
+    "observed_gains": {
+      "((30.0, 30.0, 30.0, 15.0, 10.0, 5.0, 5.0), (2.0, 2.0, 2.0, 1.0, 0.5, 0.3, 0.3))": 20174
+    },
+    "fault_events": [],
+    "numeric_cache": "arrays/bef8a9c71821.npz",
+    "status": "processed"
+  },
+  {
+    "path": "logs/mit_multiview_diag_20261114/run01/workflow/2026-11-14_17-06-01_672718_p355148/mit_trajectory_active_center_fallback_t15_a315_r1_direct.jsonl",
+    "kind": "trajectory",
+    "session_date": "2026-11-14",
+    "bytes": 904032,
+    "sha256": "b9b99e99c6de0631fbe821798bd6b22d8e8d490b2237b1cbb11271c2fa5c37f3",
+    "rows": 948,
+    "usable_rows": 948,
+    "invalid_rows": 0,
+    "status": "processed"
+  },
+  {
+    "path": "logs/mit_multiview_diag_20261114/run01/workflow/2026-11-14_17-06-01_672718_p355148/mit_trajectory_active_side1_outbound_direct.jsonl",
+    "kind": "trajectory",
+    "session_date": "2026-11-14",
+    "bytes": 1233809,
+    "sha256": "d9436121f6884b700024c36c410166c6612f3302c22da49de821adac1de43ce5",
+    "rows": 1333,
+    "usable_rows": 1333,
+    "invalid_rows": 0,
+    "status": "processed"
+  },
+  {
+    "path": "logs/mit_multiview_diag_20261114/run01/workflow/2026-11-14_17-06-01_672718_p355148/mit_trajectory_active_side1_return_center_reverse_edge1.jsonl",
+    "kind": "trajectory",
+    "session_date": "2026-11-14",
+    "bytes": 1175716,
+    "sha256": "3961eb53daffaed83041cd262d64d8c5652ab0d161afcf40bb9c3fcd10fbe88f",
+    "rows": 1225,
+    "usable_rows": 1225,
+    "invalid_rows": 0,
+    "status": "processed"
+  },
+  {
+    "path": "logs/mit_multiview_diag_20261114/run01/workflow/2026-11-14_17-06-01_672718_p355148/mit_trajectory_active_side2_outbound_direct.jsonl",
+    "kind": "trajectory",
+    "session_date": "2026-11-14",
+    "bytes": 894026,
+    "sha256": "a24d525e218520622fc3fa5da9283647bdbcceaea3409ae944b1711c984295b8",
+    "rows": 956,
+    "usable_rows": 956,
+    "invalid_rows": 0,
+    "status": "processed"
+  },
+  {
+    "path": "logs/mit_multiview_diag_20261114/run01/workflow/2026-11-14_17-06-01_672718_p355148/mit_trajectory_active_side2_return_center_reverse_edge1.jsonl",
+    "kind": "trajectory",
+    "session_date": "2026-11-14",
+    "bytes": 11784,
+    "sha256": "f80b66699826e6026785f0d71bf889fd616f58ae18b6bab8659eae1e40c5ec63",
+    "rows": 12,
+    "usable_rows": 12,
+    "invalid_rows": 0,
+    "status": "processed"
+  },
+  {
+    "path": "logs/orbbec_handeye_trial/full_grasp_follow_all_dat/2026-11-11_13-54-14_471637_p39068/mit_control_cycles.jsonl",
+    "kind": "cycles",
+    "session_date": "2026-11-11",
+    "bytes": 1394785,
+    "sha256": "eabdd1f8867c93c334d4c6aa427347f9975091517ac696a83784f0e0e1d6ff3d",
+    "rows_by_type": {
+      "metadata": 1,
+      "cycle": 472,
+      "control_event": 1,
+      "fault": 1,
+      "summary": 1
+    },
+    "cycles_in_date_window": 472,
+    "usable_cycles": 472,
+    "invalid_cycle_vectors": 0,
+    "observed_gains": {
+      "((30.0, 30.0, 30.0, 15.0, 10.0, 5.0, 5.0), (2.0, 2.0, 2.0, 1.0, 0.5, 0.3, 0.3))": 472
+    },
+    "fault_events": [
+      {
+        "type": "fault",
+        "reason": "MIT session emergency stop",
+        "phase": "controlled_stop_hold",
+        "wall_time": 1794376486.121065
+      }
+    ],
+    "numeric_cache": "arrays/b3a9218380d5.npz",
+    "status": "processed"
+  }
+]

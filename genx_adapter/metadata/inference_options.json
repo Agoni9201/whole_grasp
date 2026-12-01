@@ -1,0 +1,16 @@
+{
+  "trial_strength_by_method": {
+    "GenX": 0.0,
+    "E1": 0.75,
+    "E2": 0.75,
+    "E3": 0.75
+  },
+  "inference_steps": 20,
+  "candidates": 128,
+  "sampler_passes": 2,
+  "per_pass_candidates": 64,
+  "original_pool_policy": "Top-20 per pass, combined 40 candidates; no learned reranker",
+  "live_worker_integrated": false,
+  "robot_motion_tested": false,
+  "note": "Offline trial settings only. Build conditions from current live observations and generation-start joints."
+}

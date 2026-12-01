@@ -69,6 +69,8 @@ def geometry_variants(row, target, camera, args):
     mapping = graspnet_rotation_to_tcp_rotation(np.eye(3), args)
     vertices, margin = open_gripper_vertices_tcp(args), grasp_mesh_table_margin(args)
     proposals, fallbacks, samples = [], [], 0
+    from .genx_training_log import capture_enabled
+    training_attempts = [] if capture_enabled(args) else None
     # Preserve GenX's validated 0..15 mm native offset envelope. GraspNet uses
     # the 0..30 mm total advance grid evaluated in the offline comparison.
     for family, rotation, angle in orientation_variants(base_tcp):
@@ -89,12 +91,18 @@ def geometry_variants(row, target, camera, args):
                 [probe_row], target, camera, None, args, verbose=False)[0]
             samples += 1
             if not probe['physical_aperture_ok']:
+                if training_attempts is not None:
+                    from .genx_training_log import geometry_trace
+                    training_attempts.append(geometry_trace(probe, camera, args, family, advance, False))
                 continue
             variant = next(item for item in probe['physical_aperture_variants'] if item['ok'])
             pre, contact, _ = grasp_to_tcp_poses(altered, camera, args,
                 width_sign=variant['width_sign'], width_shift=variant['tcp_width_shift'])
             clearance = min(float(np.min(vertices @ pose[2, :3]) + pose[2, 3])
                 for pose in (_make_T_from_pose(pre), _make_T_from_pose(contact))) - args.table_z
+            if training_attempts is not None:
+                from .genx_training_log import geometry_trace
+                training_attempts.append(geometry_trace(probe, camera, args, family, advance, True, clearance))
             if clearance < margin:
                 continue
             solution = dict(grasp=pack_grasp(altered), family=family,
@@ -119,7 +127,10 @@ def geometry_variants(row, target, camera, args):
             if preferred is not None and preferred['advance_m'] != first_valid['advance_m']:
                 fallbacks.append(first_valid)
     proposals.extend(fallbacks)
-    return dict(idx=row['idx'], proposals=proposals, samples=samples)
+    result = dict(idx=row['idx'], proposals=proposals, samples=samples)
+    if training_attempts is not None:
+        result['training_attempts'] = training_attempts
+    return result
 
 
 def qualify_hold(row, args, label):
@@ -154,6 +165,8 @@ def refine_failed_candidates(rows, arm, args, target, scene, camera, current_tcp
     for row in rows:
         if qualify_hold(row, args, f'{label}_native{row["idx"]}'):
             report['native_full_routes'] += 1
+        from .genx_training_log import emit
+        emit(args, "route", row)
     if report['native_full_routes']:
         print(f'[nero-refine] native full routes={report["native_full_routes"]}; reuse original candidates')
     else:
@@ -163,6 +176,8 @@ def refine_failed_candidates(rows, arm, args, target, scene, camera, current_tcp
                         grasp=pack_grasp(row['grasp'])) for row in budgeted]
         groups = checked_request('nero_grasp_geometry', dict(config=config_snapshot(args), rows=payload,
             target_points=np.asarray(target.points).copy(), T_base_camera=np.asarray(camera)), args)
+        from .genx_training_log import emit as training_emit
+        training_emit(args, "geometry_groups", groups, budgeted)
         report['geometry_samples'] = sum(group['samples'] for group in groups)
         target_valid = max(int(args.grasp_target_valid_plans), 1)
         for original, group in zip(budgeted, groups):
@@ -196,11 +211,20 @@ def refine_failed_candidates(rows, arm, args, target, scene, camera, current_tcp
                         genx_refined_table_clearance_m=proposal['cad_table_clearance_m'])
                 local = copy.copy(args)
                 local.grasp_preflight_max_candidates = local.grasp_target_valid_plans = 1
-                probes = aperture([altered], target, camera, current_tcp, local)
-                probes = reachability(probes, camera, current_tcp, local, arm=arm)
-                probes = preflight(probes, arm, local, target, scene, camera, current_tcp,
-                    f'{label}_refine{original["idx"]}_{number}', **preflight_options)
-                accepted = qualify_hold(probes[0], local, f'{label}_refine{original["idx"]}_{number}')
+                probes = [altered]
+                try:
+                    probes = aperture(probes, target, camera, current_tcp, local)
+                    probes = reachability(probes, camera, current_tcp, local, arm=arm)
+                    probes = preflight(probes, arm, local, target, scene, camera, current_tcp,
+                        f'{label}_refine{original["idx"]}_{number}', **preflight_options)
+                    accepted = qualify_hold(probes[0], local, f'{label}_refine{original["idx"]}_{number}')
+                except BaseException as exc:
+                    probes[0]['_training_path_status'] = 'error'
+                    training_emit(args, "route", probes[0], proposal['family'],
+                                  {"failure_reason": f"{type(exc).__name__}: {exc}"})
+                    raise
+                training_emit(args, "route", probes[0], proposal['family'],
+                    {"advance_m": proposal['advance_m'], "table_clearance_m": proposal['cad_table_clearance_m']})
                 planning_health_check(args, label)
                 report['route_attempts'] += 1
                 report['attempts'].append(dict(idx=int(original['idx']), family=proposal['family'],
@@ -218,6 +242,8 @@ def refine_failed_candidates(rows, arm, args, target, scene, camera, current_tcp
             if report['stopped_by_budget'] or report['refined_full_routes'] >= target_valid:
                 break
         report['seconds'] = time.monotonic() - started
+    from .genx_training_log import emit
+    emit(args, "search_finished", report)
     Path(out_dir, 'nero_refinement.json').write_text(json.dumps(report, indent=2) + '\n')
     print(f'[nero-refine] native={report["native_full_routes"]} refined={report["refined_full_routes"]} '
           f'route_attempts={report["route_attempts"]} budget_stop={report["stopped_by_budget"]}')

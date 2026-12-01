@@ -7,6 +7,7 @@ runtime behavior.
 
 from dataclasses import dataclass
 from enum import Enum
+from typing import Optional
 
 import numpy as np
 
@@ -113,6 +114,7 @@ class GraspAttemptStatus(str, Enum):
     PLANNING_FAILED = "planning_failed"
     PLANNED_ONLY = "planned_only"
     CONTACT_CHECKED = "contact_checked"
+    MANUAL_COLLECTED = "manual_collected"
     DECLINED = "declined"
     EXECUTION_FAILED = "execution_failed"
 
@@ -163,6 +165,7 @@ class DynamicEnvironmentMap:
     map_id: str = "dynamic_environment"
     generation: int = 0
     voxel_size: float = 0.005
+    movable_contact_base: object = None
 
     def __post_init__(self):
         hard = _readonly_array(
@@ -242,6 +245,15 @@ class DynamicEnvironmentMap:
         object.__setattr__(self, "map_id", str(self.map_id))
         object.__setattr__(self, "generation", generation)
         object.__setattr__(self, "voxel_size", voxel_size)
+        if self.movable_contact_base is not None:
+            object.__setattr__(self, "movable_contact_base", _readonly_array(
+                self.movable_contact_base, np.float32, (-1, 3)))
+
+
+@dataclass(frozen=True)
+class ActiveCenterObservation:
+    instance: object
+    target_mask: object
 
 
 @dataclass(frozen=True)
@@ -263,6 +275,7 @@ class ActiveViewResult:
     # Canonical base-frame occupancy shared by planning and execution.  Kept at
     # the end to preserve every historical positional constructor.
     motion_environment_map: object = None
+    center_observation: Optional[ActiveCenterObservation] = None
 
 
 @dataclass(frozen=True)
@@ -286,6 +299,7 @@ class MotionSafetyScene:
     # Appended fields keep historical positional construction compatible.
     environment_map: object = None
     generation: int = 0
+    finger_approach_environment_base: object = None
 
 
 @dataclass(frozen=True)

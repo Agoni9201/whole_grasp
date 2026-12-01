@@ -141,7 +141,7 @@ class ActiveGraspFeedback:
                 'generator', 'raw_score', 'generator_score', 'generator_index', 'priority', 'width_source',
                 'genx_refinement_only', 'genx_native_table_safe', 'genx_table_clearance_m',
                 'nero_refinement_applied', 'genx_contact_advance_mode', 'genx_contact_advance_m',
-                'feedback_memory_id', 'feedback_parent_id') if key in old}
+                'feedback_memory_id', 'feedback_parent_id', 'training_candidate_id') if key in old}
             row.update(idx=len(rows), grasp=grasp, translation=grasp.translation.copy(),
                        genx_tcp_pose_camera=np.asarray(grasp.nero_tcp_pose_camera).tolist())
             rows.append(row)

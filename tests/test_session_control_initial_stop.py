@@ -10,6 +10,27 @@ from real_nero_grasp.session_control import (
 from real_nero_grasp.types import SafetyStopTriggered
 
 
+def test_runtime_reports_gripper_confirmation_failure_without_internal_error(monkeypatch, capsys):
+    from real_nero_grasp import runtime
+    from real_nero_grasp.types import GraspNotDetected
+    import cameras.preflight
+    args = SimpleNamespace(phase='grasp', _experiment_log_state={})
+    recorded = {}
+    monkeypatch.setattr(runtime, 'parse_args', lambda: args)
+    monkeypatch.setattr(runtime, 'initialize_experiment_log', lambda *a: None)
+    monkeypatch.setattr(runtime, 'mark_experiment_stage', lambda *a: None)
+    monkeypatch.setattr(cameras.preflight, 'grasp_preflight', lambda *a: None)
+    def reject(_):
+        raise GraspNotDetected('gripper failed to open before capture')
+    monkeypatch.setattr(runtime, 'run_single_grasp', reject)
+    monkeypatch.setattr(runtime, 'finalize_experiment_log', lambda *a, **kw: recorded.update(kw))
+    assert runtime.main() == 2
+    assert recorded['terminal_status'] == 'grasp_not_detected'
+    assert isinstance(recorded['exception'], GraspNotDetected)
+    output = capsys.readouterr().out
+    assert '[gripper][abort]' in output and 'Traceback' not in output
+
+
 class InitialPoseTimeoutStopTest(unittest.TestCase):
     def _args(self):
         return SimpleNamespace(

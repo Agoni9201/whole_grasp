@@ -6,6 +6,7 @@ provided explicitly through :class:`WorkflowHooks`.
 """
 
 from dataclasses import dataclass
+import os
 from typing import Any, Callable, Optional
 
 import numpy as np
@@ -18,6 +19,7 @@ from .experiment_log import (
 from .types import (
     GraspAttemptResult,
     GraspAttemptStatus,
+    TargetIdentityNotVerified,
     UnsafeMotionTarget,
 )
 
@@ -68,6 +70,54 @@ def with_workflow_motion(args, result):
         result.empty_grasp_recovered_to_initial,
     )
 
+
+def _initial_clear_assessment(clear, arm, args, captured):
+    while True:
+        previous_clears = getattr(args, "_occlusion_clears_done", 0)
+        updated = clear(arm, args, captured)
+        if updated is None or getattr(args, "_occlusion_clears_done", 0) == previous_clears:
+            return updated
+        captured = updated
+
+
+def _plan_observed_target(plan, arm, args, result, bgr, intr, out_dir, inst, label):
+    environment_map = getattr(result, "motion_environment_map", None)
+    return plan(
+        arm, args, result.target_cloud, result.scene_cloud, result.T_base_camera,
+        bgr, intr, out_dir, inst, plan_label=label, place_xyz_override=None,
+        confirmation_word="GRASP",
+        motion_scene_cloud=(result.motion_scene_cloud if result.motion_scene_cloud is not None else result.scene_cloud),
+        motion_environment_cloud=(result.motion_environment_cloud if result.motion_environment_cloud is not None else getattr(args, "_last_obstacle_cloud", None)),
+        **({"motion_environment_map": environment_map} if environment_map is not None else {}),
+    )
+
+
+def _can_retry_planning(result):
+    return result.status is GraspAttemptStatus.PLANNING_FAILED and not result.motion_sent
+
+
+def _clear_from_verified_center(hooks, arm, args, active_result):
+    from .pointcloud_fusion import transform_cloud
+
+    center = active_result.center_observation
+    captured = hooks.recapture_original_target_after_clear(args, center.target_mask, center.instance)
+    if captured is None:
+        return None, False
+    # Plan the clear object's released return and any empty recovery back to
+    # the same measured camera configuration used to identify the original.
+    recovery = np.asarray(arm.get_joint_angles(), dtype=float).reshape(7).copy()
+    args._empty_grasp_recovery_joints = recovery
+    args.initial_joints_deg = np.rad2deg(recovery).tolist()
+    safety = active_result.motion_scene_cloud
+    if safety is not None:
+        T_base_camera = hooks.T_base_camera_from_flange(arm, args)
+        safety = transform_cloud(safety, np.linalg.inv(T_base_camera) @ active_result.T_base_camera)
+    updated = hooks.maybe_clear_obstacles_before_active(
+        arm, args, captured, after_observation=True, observation_safety_cloud=safety,
+    )
+    return updated, updated is not None and updated is not captured
+
+
 def run_single_grasp(args, *, hooks):
     if not isinstance(hooks, WorkflowHooks):
         raise TypeError("run_single_grasp requires a WorkflowHooks instance")
@@ -90,8 +140,13 @@ def run_single_grasp(args, *, hooks):
     args._force_active_multiview = False
     args._force_active_center_relocalize = False
     args._last_clear_failure_detail = None
+    guided = bool(getattr(args, "occlusion_guided_grasp", False))
+    if guided:
+        args._occlusion_clears_done = 0
+        args._occlusion_band = "unknown"
     mark_experiment_stage(args, "arm_setup")
-    configure_amodal_clear_model(args)
+    if args.gripper_test is None or args.ik_test_current:
+        configure_amodal_clear_model(args)
     with RealNeroGraspArm(
         args.nero_interface,
         args.nero_channel,
@@ -102,12 +157,14 @@ def run_single_grasp(args, *, hooks):
         gripper_enabled=not args.disable_gripper,
         gripper_max_width=args.gripper_hardware_max_width,
         gripper_max_force=args.gripper_hardware_max_force,
+        max_joint_acc=getattr(args, "nero_max_joint_acc", None),
         ordinary_stop_settle_timeout=getattr(
             args, "ordinary_stop_settle_timeout", 3.0
         ),
         ordinary_stop_trend_extension=getattr(
             args, "ordinary_stop_trend_extension", 2.0
         ),
+        **({"diagnostic_dir": args.save_dir} if getattr(args, "mit_wire_log", False) else {}),
     ) as arm:
         arm.set_tcp_offset(args.tcp_offset)
         arm._stop_confirm_timeout = float(
@@ -119,8 +176,18 @@ def run_single_grasp(args, *, hooks):
             return GraspAttemptResult(GraspAttemptStatus.SUCCESS, False, "ik_test_complete")
         if args.gripper_test is not None:
             if args.gripper_test == "open":
+                from .session_control import wait_until_gripper_open
+
+                if arm.gripper is None:
+                    return GraspAttemptResult(
+                        GraspAttemptStatus.CONFIGURATION_FAILED, False, "gripper is disabled",
+                    )
                 arm.open_gripper(args.gripper_open_width, args.gripper_force, args.gripper_settle)
                 record_workflow_motion(args, True)
+                if not wait_until_gripper_open(arm, args):
+                    return GraspAttemptResult(
+                        GraspAttemptStatus.EXECUTION_FAILED, True, "gripper_open_unconfirmed",
+                    )
             elif args.gripper_test == "close":
                 arm.close_gripper(args.gripper_close_width, args.gripper_force, args.gripper_settle)
                 record_workflow_motion(args, True)
@@ -134,7 +201,7 @@ def run_single_grasp(args, *, hooks):
         try:
             prepare_initial_pose_for_capture(arm, args)
         except UnsafeMotionTarget as exc:
-            detail = f"initial motion table preflight failed: {exc}"
+            detail = f"initial motion preflight failed: {exc}"
             print(f"[init][abort] {detail}")
             print("[init][abort] No initial motion command was sent.")
             return GraspAttemptResult(
@@ -153,7 +220,12 @@ def run_single_grasp(args, *, hooks):
         )
 
         mark_experiment_stage(args, "initial_capture")
-        captured = capture_target_cloud_with_retries(args)
+        try:
+            captured = capture_target_cloud_with_retries(args)
+        except TargetIdentityNotVerified as exc:
+            if not guided:
+                raise
+            return with_workflow_motion(args, GraspAttemptResult(GraspAttemptStatus.CAPTURE_FAILED, False, str(exc)))
         if captured is None:
             return with_workflow_motion(
                 args,
@@ -166,9 +238,8 @@ def run_single_grasp(args, *, hooks):
             target_label=inst.get("label", "unknown"),
         )
         preview_reconstructed_cloud(target_cloud, scene_cloud, args)
-        T_base_camera = T_base_camera_from_flange(arm, args)
         mark_experiment_stage(args, "clear_policy")
-        captured = maybe_clear_obstacles_before_active(arm, args, captured)
+        captured = _initial_clear_assessment(maybe_clear_obstacles_before_active, arm, args, captured)
         if captured is None:
             clear_failure_detail = str(
                 getattr(args, "_last_clear_failure_detail", None)
@@ -183,6 +254,8 @@ def run_single_grasp(args, *, hooks):
                 ),
             )
         bgr, target_cloud, scene_cloud, out_dir, inst, intr = captured
+        if guided:
+            set_experiment_session(args, out_dir, target_label=inst.get("label", "unknown"))
         reference_mask = getattr(args, "_last_target_mask", None)
         if reference_mask is not None:
             reference_mask = np.asarray(reference_mask).copy()
@@ -198,6 +271,29 @@ def run_single_grasp(args, *, hooks):
                 from .active_grasp_feedback import ActiveGraspFeedback
                 args._active_feedback_session = ActiveGraspFeedback(args, plan_and_maybe_execute_grasp)
             mark_experiment_stage(args, "active_view")
+            centered_grasp = None
+            retry_suffix = "" if target_empty_retries_used == 0 else f"_retry{target_empty_retries_used}"
+
+            def try_center_grasp(center_result):
+                nonlocal centered_grasp
+                if center_result.kept_view_count != 1 or center_result.center_observation is None:
+                    return True
+                record_experiment_views(args, center_result)
+                record_workflow_motion(args, center_result.motion_sent)
+                centered_grasp = _plan_observed_target(
+                    plan_and_maybe_execute_grasp, arm, args, center_result,
+                    bgr, intr, os.path.join(out_dir, "occlusion_single_view"), inst,
+                    f"target{retry_suffix}_single",
+                )
+                retry = _can_retry_planning(centered_grasp)
+                print(f"[decision] centered grasp status={centered_grasp.status.value} continue_to_side={retry}")
+                if retry:
+                    mark_experiment_stage(args, "active_view")
+                return retry
+
+            active_options = {}
+            if guided and args._occlusion_band == "light":
+                active_options["center_grasp"] = try_center_grasp
             active_result = run_optional_active_view(
                 arm,
                 args,
@@ -206,9 +302,14 @@ def run_single_grasp(args, *, hooks):
                 T_base_camera,
                 inst,
                 out_dir,
+                **active_options,
             )
             record_experiment_views(args, active_result)
             record_workflow_motion(args, active_result.motion_sent)
+            if guided and active_result.reason == "view_declined":
+                return with_workflow_motion(args, GraspAttemptResult(
+                    GraspAttemptStatus.DECLINED, False, "observation declined"
+                ))
             if bool(getattr(args, 'active_grasp_feedback', False)):
                 feedback = args._active_feedback_session
                 feedback.write_summary(out_dir)
@@ -296,47 +397,38 @@ def run_single_grasp(args, *, hooks):
                 return with_workflow_motion(
                     args, GraspAttemptResult(GraspAttemptStatus.CAPTURE_FAILED, False, detail)
                 )
-            planned_target_cloud = active_result.target_cloud
-            planned_scene_cloud = active_result.scene_cloud
-            target_plan_kwargs = {}
-            active_environment_map = getattr(
-                active_result, "motion_environment_map", None
-            )
-            if active_environment_map is not None:
-                target_plan_kwargs["motion_environment_map"] = (
-                    active_environment_map
+            if guided and active_result.reason not in {"center_view_only", "fused", "execute_disabled"}:
+                return with_workflow_motion(args, GraspAttemptResult(
+                    GraspAttemptStatus.CAPTURE_FAILED, False,
+                    f"target center observation unavailable: {active_result.reason}",
+                ))
+            target_result = centered_grasp
+            if centered_grasp is None or (_can_retry_planning(centered_grasp) and active_result.used_multiview):
+                mark_experiment_stage(args, "grasp_planning")
+                target_result = _plan_observed_target(
+                    plan_and_maybe_execute_grasp, arm, args, active_result, bgr, intr,
+                    out_dir, inst, f"target{retry_suffix}",
                 )
-            retry_suffix = (
-                ""
-                if target_empty_retries_used == 0
-                else f"_retry{target_empty_retries_used}"
-            )
-            mark_experiment_stage(args, "grasp_planning")
-            target_result = plan_and_maybe_execute_grasp(
-                arm,
-                args,
-                planned_target_cloud,
-                planned_scene_cloud,
-                active_result.T_base_camera,
-                bgr,
-                intr,
-                out_dir,
-                inst,
-                plan_label=f"target{retry_suffix}",
-                place_xyz_override=None,
-                confirmation_word="GRASP",
-                motion_scene_cloud=(
-                    active_result.motion_scene_cloud
-                    if active_result.motion_scene_cloud is not None
-                    else active_result.scene_cloud
-                ),
-                motion_environment_cloud=(
-                    active_result.motion_environment_cloud
-                    if active_result.motion_environment_cloud is not None
-                    else getattr(args, "_last_obstacle_cloud", None)
-                ),
-                **target_plan_kwargs,
-            )
+            if (guided and _can_retry_planning(target_result) and active_result.center_observation is not None
+                    and active_result.restore_ok and args._occlusion_clears_done < args.clear_max_rounds):
+                mark_experiment_stage(args, "clear_policy")
+                recaptured, cleared = _clear_from_verified_center(hooks, arm, args, active_result)
+                if recaptured is None:
+                    return with_workflow_motion(args, GraspAttemptResult(
+                        GraspAttemptStatus.CLEAR_FAILED, False,
+                        str(args._last_clear_failure_detail or "target grasp failed and clearing did not complete"),
+                    ))
+                if cleared:
+                    recaptured = _initial_clear_assessment(maybe_clear_obstacles_before_active, arm, args, recaptured)
+                    if recaptured is None:
+                        return with_workflow_motion(args, GraspAttemptResult(
+                            GraspAttemptStatus.CLEAR_FAILED, False, "original target was not recovered after clearing",
+                        ))
+                    bgr, target_cloud, scene_cloud, out_dir, inst, intr = recaptured
+                    set_experiment_session(args, out_dir, target_label=inst.get("label", "unknown"))
+                    reference_mask = np.asarray(args._last_target_mask).copy()
+                    reference_inst = dict(inst)
+                    continue
             target_result = with_workflow_motion(args, target_result)
             print(
                 f"[result] target={inst.get('label', 'unknown')} "
@@ -360,11 +452,21 @@ def run_single_grasp(args, *, hooks):
                         "post-lift object retention unconfirmed; visual servo not started",
                     )
                 try:
-                    hooks.after_grasp_lifted(arm, args)
+                    handoff_result = hooks.after_grasp_lifted(arm, args)
+                    if handoff_result not in (None, 0):
+                        raise RuntimeError(
+                            f"visual servo returned status {handoff_result}"
+                        )
                 except Exception as exc:
                     print(
-                        "[handoff][warn] visual servo after successful lift "
+                        "[handoff][failed] visual servo after successful lift "
                         f"failed: {type(exc).__name__}: {exc}"
+                    )
+                    return GraspAttemptResult(
+                        GraspAttemptStatus.EXECUTION_FAILED,
+                        target_result.motion_sent,
+                        f"grasp and lift succeeded, but visual servo handoff failed: "
+                        f"{type(exc).__name__}: {exc}",
                     )
             if not (
                 target_result.status is GraspAttemptStatus.EXECUTION_FAILED
@@ -403,4 +505,12 @@ def run_single_grasp(args, *, hooks):
                     "strictly re-identified; no further motion is allowed"
                 )
                 return target_result
+            if guided:
+                recaptured = _initial_clear_assessment(maybe_clear_obstacles_before_active, arm, args, recaptured)
+                if recaptured is None:
+                    return with_workflow_motion(args, GraspAttemptResult(
+                        GraspAttemptStatus.CLEAR_FAILED, False, "clear/observation assessment after empty grasp failed",
+                    ))
+                reference_mask = np.asarray(args._last_target_mask).copy()
+                reference_inst = dict(recaptured[4])
             bgr, target_cloud, scene_cloud, out_dir, inst, intr = recaptured

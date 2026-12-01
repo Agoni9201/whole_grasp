@@ -8,7 +8,7 @@ from unittest import mock
 
 import numpy as np
 
-from real_nero_grasp.multiview_archive import save_unfused_view, update_unfused_view
+from real_nero_grasp.multiview_archive import record_fusion_stages, save_unfused_view, update_unfused_view
 
 
 def cloud(points, colors=None):
@@ -141,6 +141,50 @@ class MultiviewArchiveTest(unittest.TestCase):
     def test_disabled_creates_no_archive(self):
         self.assertIsNone(self.save(args=SimpleNamespace(save_active_raw_views=False)))
         self.assertEqual(list(self.root.iterdir()), [])
+
+    def test_pointcloud_evidence_survives_compact_cleanup_and_mask_rejection(self):
+        from real_nero_grasp.experiment_log import initialize_experiment_log
+        from real_nero_grasp.perception import capture_rgbd_xyz_frame
+
+        args = SimpleNamespace(save_dir=self.root, grasp_generator="graspgenx", phase="grasp",
+                               genx_training_log_mode="compact", record_pointcloud_stages=True,
+                               use_registered_points=False, min_depth=.05, max_depth=1.5)
+        initialize_experiment_log(args, ["main.py"])
+        workspace = Path(args.save_dir)
+        intr = SimpleNamespace(fx=4, fy=4, cx=1, cy=1)
+        depth = np.full((2, 3), .4, np.float32)
+
+        def capture(_):
+            path = workspace / args._pointcloud_view_label
+            path.mkdir()
+            (path / "color.png").write_bytes(b"original RGB")
+            np.save(path / "depth_m.npy", depth)
+            return np.zeros((2, 3, 3), dtype=np.uint8), depth, intr, str(path)
+
+        def mask(xyz, *unused):
+            xyz[0, 1] = np.nan
+            return xyz
+
+        args._pointcloud_view_label = "initial"
+        capture_rgbd_xyz_frame(args, capture_rgbd_hook=capture, apply_camera_self_occlusion_mask_hook=mask)
+        args._pointcloud_view_label = "active_center"
+        with self.assertRaisesRegex(ValueError, "rejected"):
+            capture_rgbd_xyz_frame(args, capture_rgbd_hook=capture,
+                                   apply_camera_self_occlusion_mask_hook=mock.Mock(side_effect=ValueError("rejected")))
+        record_fusion_stages(args, workspace / "initial", before=self.target, denoised=self.target,
+                             final=self.target, environment=None, views=["center", "side1"])
+        args._genx_training_run.finish({})
+        self.assertFalse(workspace.exists())
+        root = args._pointcloud_diagnostic_dir
+        self.assertEqual((root / "views/active_center/color.png").read_bytes(), b"original RGB")
+        failed = root / "views/active_center"
+        self.assertFalse(json.loads((failed / "view.json").read_text())["camera_mask_completed"])
+        self.assertFalse((failed / "after_gripper.npz").exists())
+        with np.load(root / "views/initial/after_gripper.npz") as result:
+            np.testing.assert_array_equal(np.unpackbits(result["valid"], count=depth.size), [1, 0, 1, 1, 1, 1])
+        fusion = root / "fusion/initial"
+        self.assertEqual(json.loads((fusion / "fusion.json").read_text())["used_views"], ["center", "side1"])
+        self.assertEqual(len(read_ply(fusion / "final_scene.ply")[1]), 2)
 
     def test_rejected_view_is_preserved_with_status(self):
         record = self.save()

@@ -9,10 +9,11 @@ from scipy.spatial.transform import Rotation
 from real_nero_grasp.grasp_candidates import annotate_grasp_candidate_physical_aperture
 
 
-def evaluate(left_along, right_along, *, advance=0.0, transform=None, extra=None):
+def evaluate(left_along, right_along, *, advance=0.0, transform=None, extra=None, minimum_inset=0.010,
+             guided=False, sample_count=200):
     args = SimpleNamespace(
         gripper_open_width=0.100, gripper_hardware_max_width=0.100,
-        grasp_physical_min_contact_inset=0.010,
+        grasp_physical_min_contact_inset=minimum_inset,
         motion_path_open_finger_front=0.005,
         motion_path_open_finger_back=0.065,
         motion_path_open_finger_radius=0.007,
@@ -21,14 +22,15 @@ def evaluate(left_along, right_along, *, advance=0.0, transform=None, extra=None
         tool_approach_axis="x", tcp_gripper_width_axis="y",
         use_graspnet_depth_advance=False, grasp_advance=advance,
         min_grasp_z=None, pregrasp_offset=0.10, lift_height=0.07,
+        occlusion_guided_grasp=guided,
     )
     grasp = SimpleNamespace(
         width=0.080, height=0.020, depth=0.030,
         rotation_matrix=np.eye(3), translation=np.zeros(3),
     )
-    across = np.linspace(-0.030, 0.030, 200)
+    across = np.linspace(-0.030, 0.030, sample_count)
     points = np.column_stack([
-        np.where(across < 0, left_along, right_along), across, np.zeros(200)
+        np.where(across < 0, left_along, right_along), across, np.zeros(sample_count)
     ])
     if extra is not None:
         points = np.vstack([points, extra])
@@ -48,6 +50,26 @@ def test_tip_only_support_on_either_side_is_rejected(left, right):
 
 def test_sufficient_depth_on_both_sides_is_accepted():
     assert evaluate(-0.015, -0.015)["physical_aperture_ok"]
+
+
+def test_guided_grasp_requires_measured_support_on_both_jaw_bands():
+    sparse = evaluate(-0.015, -0.015, guided=True)
+    assert not sparse["physical_aperture_ok_signs"]
+    assert "measured bilateral support" in sparse["physical_aperture_reason"]
+    assert evaluate(-0.015, -0.015, guided=True, sample_count=400)["physical_aperture_ok"]
+
+
+def test_disabling_depth_veto_retains_asymmetric_support_and_finger_guard():
+    # With the fingertip 5 mm ahead of the TCP, these lands are 12 and 8 mm deep.
+    row = evaluate(-0.007, -0.003, minimum_inset=0.0)
+    assert row["physical_aperture_ok"]
+    variant = row["physical_aperture_variants"][0]
+    assert variant["left_contact_inset"] == pytest.approx(0.012)
+    assert variant["right_contact_inset"] == pytest.approx(0.008)
+
+    blocked = evaluate(-0.007, -0.003, minimum_inset=0.0, extra=[[-0.007, 0.0565, 0.0]])
+    assert not blocked["physical_aperture_ok"]
+    assert "penetrates an open finger capsule" in blocked["physical_aperture_reason"]
 
 
 def test_advancing_requires_contact_and_open_finger_checks_again():

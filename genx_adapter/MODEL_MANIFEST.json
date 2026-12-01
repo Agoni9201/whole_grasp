@@ -1,0 +1,52 @@
+{
+  "format": "genx-adapter-transfer-v1",
+  "created_date": "2026-11-25",
+  "models": {
+    "E1": {
+      "file": "weights/E1/adapter.pt",
+      "sha256": "a891d395198eda4353877da88d56d84eb311ee0de33a16fbe85d0b6b6df54dda",
+      "bytes": 2795331,
+      "epoch": 40,
+      "selection": "legacy_full48_final_fit; no independent validation-best checkpoint",
+      "training_target_count": 48,
+      "parameters": 694662,
+      "probe": "probes/E1/load_probe.pt",
+      "source_file": "genx_adapter/outputs/m1/adapter.pt"
+    },
+    "E2": {
+      "file": "weights/E2/validation_best.pt",
+      "sha256": "91b82373479bf5c2c60eeff95ac728db622414e7678b51af4e398600dfbd9bc0",
+      "bytes": 2798821,
+      "epoch": 109,
+      "selection": "minimum_validation_loss",
+      "training_target_count": 63,
+      "parameters": 694662,
+      "probe": "probes/E2/load_probe.pt",
+      "source_file": "genx_adapter/outputs/round2/E2/validation_best.pt"
+    },
+    "E3": {
+      "file": "weights/E3/validation_best.pt",
+      "sha256": "9ce3b5aeb2c978b2b5129c1c8ff65a622bdf2941e1ea7cf8ec0d1dd3e1de746f",
+      "bytes": 2798885,
+      "epoch": 68,
+      "selection": "minimum_validation_loss",
+      "training_target_count": 63,
+      "parameters": 694662,
+      "probe": "probes/E3/load_probe.pt",
+      "source_file": "genx_adapter/outputs/round2/E3/validation_best.pt"
+    }
+  },
+  "shared_architecture": {
+    "hidden_dim": 256,
+    "condition_dim": 128,
+    "num_blocks": 3,
+    "scene_dim": 551,
+    "time_dim": 64,
+    "pose_dim": 6
+  },
+  "shared_code": "genx_adapter/model.py",
+  "external_genx_required": true,
+  "live_worker_integrated": false,
+  "existing_live_worker_path": "whole-grasp/tools/run_graspgenx_worker.py (missing from this local snapshot)",
+  "preserve_target_robot_safety_pipeline": true
+}

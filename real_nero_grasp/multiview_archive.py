@@ -23,7 +23,76 @@ _OPTIONAL_CAPTURE_FILES = (
     "camera_self_mask_overlay.png", "camera_self_mask_report.json",
     "depth_sdk_m.npy", "depth_raw_valid_count.npy",
     "depth_support_rejected.png", "depth_support_report.json",
+    "movable_contact_mask.png",
+    "active_target_appearance_report.json",
 )
+
+
+def record_capture_stages(args, capture_dir, intrinsics, filtered_xyz):
+    """Preserve sensor evidence even when a later capture gate rejects the view."""
+    root = getattr(args, "_pointcloud_diagnostic_dir", None)
+    if root is None or capture_dir is None:
+        return
+    source = Path(capture_dir)
+    destination = root / "views" / source.name
+    try:
+        destination.mkdir(parents=True, exist_ok=True)
+        for name in (*_CAPTURE_FILES, *_OPTIONAL_CAPTURE_FILES,
+                     "camera_self_mask_mismatch.png", "camera_self_edge_island_mask.png"):
+            original = source / name
+            if original.is_file():
+                try:
+                    (destination / name).hardlink_to(original)
+                except OSError:
+                    shutil.copyfile(original, destination / name)
+        if filtered_xyz is not None:
+            z = np.asarray(filtered_xyz)[..., 2]
+            valid = np.isfinite(z)
+            np.savez(destination / "after_gripper.npz", shape=z.shape,
+                     valid=np.packbits(valid), depth_m=z[valid].astype(np.float32))
+        _write_json(destination / "view.json", {
+            "label": getattr(args, "_pointcloud_view_label", "initial"),
+            "intrinsics": intrinsics,
+            "T_base_camera": getattr(args, "_pointcloud_view_transform", None),
+            "camera_mask_completed": filtered_xyz is not None,
+            "min_depth": args.min_depth, "max_depth": args.max_depth,
+        })
+        print(f"[cloud][diagnostics] view saved: {destination}")
+    except OSError as exc:
+        print(f"[cloud][diagnostics][warn] could not save {destination}: {exc}")
+
+
+def record_fusion_stages(args, out_dir, *, before, denoised, final, environment, views):
+    """Preserve the actual display and environment clouds in camera0."""
+    root = getattr(args, "_pointcloud_diagnostic_dir", None)
+    if root is None:
+        return
+    destination = root / "fusion" / Path(out_dir).name
+    clouds = {"before_fusion_filters": before, "after_environment_denoise": denoised,
+              "final_scene": final, "planning_environment": environment}
+    try:
+        destination.mkdir(parents=True, exist_ok=True)
+        counts = {}
+        for name, cloud in clouds.items():
+            if cloud is None:
+                continue
+            points, colors = _cloud_arrays(cloud, name)
+            # When one or both filters are off, reuse the same already written cloud.
+            identical = next((info["file"] for other, info in counts.items() if clouds[other] is cloud), None)
+            filename = f"{name}.ply"
+            if identical is None:
+                _write_binary_ply(destination / filename, points, colors,
+                                  comment=f"{name}; camera0, metres")
+            else:
+                (destination / filename).hardlink_to(destination / identical)
+            counts[name] = {"file": filename, "points": len(points)}
+        _write_json(destination / "fusion.json", {
+            "frame": "camera0", "used_views": list(views), "clouds": counts,
+            "before_fusion_filters_note": "Inputs already passed per-view filtering and applicable tabletop cropping.",
+        })
+        print(f"[cloud][diagnostics] fusion stages saved: {destination}")
+    except OSError as exc:
+        print(f"[cloud][diagnostics][warn] could not save {destination}: {exc}")
 _INSTANCE_SCALAR_FIELDS = (
     "id", "class_id", "label", "class_label", "score", "confidence",
     "observed_label", "requested_target_class", "is_box_only", "source",
@@ -38,6 +107,7 @@ _PROCESSING_FIELDS = (
     "camera_self_mask_calibration",
     "camera_self_edge_island_filter", "camera_near_field_ghost_filter",
     "camera_near_field_ghost_seed_depth", "camera_near_field_ghost_grow_depth",
+    "table_workspace_crop", "table_workspace_margin",
 )
 
 
@@ -141,7 +211,7 @@ def _cloud_arrays(cloud, name):
     return points, colors
 
 
-def _write_binary_ply(path, points, colors):
+def _write_binary_ply(path, points, colors, *, comment="unfused single-view input; points in metres"):
     has_colors = len(colors) == len(points) and len(colors) > 0
     fields = [(axis, "<f8") for axis in ("x", "y", "z")]
     if has_colors:
@@ -156,7 +226,7 @@ def _write_binary_ply(path, points, colors):
             vertices[color] = values
     header = (
         "ply\nformat binary_little_endian 1.0\n"
-        "comment unfused single-view input; points in metres\n"
+        f"comment {comment}\n"
         f"element vertex {len(points)}\n"
         "property double x\nproperty double y\nproperty double z\n"
     )
@@ -179,6 +249,16 @@ def save_unfused_view(
     apply only ``T_base_camera``.  These clouds have already undergone the
     single-view perception pipeline; they are not untouched sensor samples.
     """
+    root = getattr(args, "_pointcloud_diagnostic_dir", None)
+    if root is not None and capture_dir is not None:
+        destination = root / "views" / Path(capture_dir).name
+        try:
+            _write_json(destination / "pose.json", {
+                "label": view_label, "T_base_camera": T_base_camera,
+                "capture_joints": capture_joints, "pose_timing": pose_timing,
+            })
+        except OSError as exc:
+            print(f"[cloud][diagnostics][warn] could not save pose in {destination}: {exc}")
     if not bool(getattr(args, "save_active_raw_views", True)):
         return None
     view_dir = None

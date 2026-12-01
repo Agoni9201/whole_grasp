@@ -66,6 +66,24 @@ class OrbbecCamera(RealSenseCamera):
         self._pending = deque(maxlen=1)
         self._arrival = threading.Condition()
         self._maps = None
+        self._saved_color_exposure = None
+
+    def _configure_color_exposure(self, device, ob):
+        auto = ob.OBPropertyID.OB_PROP_COLOR_AUTO_EXPOSURE_BOOL
+        exposure = ob.OBPropertyID.OB_PROP_COLOR_EXPOSURE_INT
+        bounds = device.get_int_property_range(exposure)
+        if not bounds.min <= self.color_exposure <= bounds.max:
+            raise ValueError(f'Orbbec RGB exposure {self.color_exposure} is outside '
+                             f'device range {bounds.min}..{bounds.max}')
+        self._saved_color_exposure = (device, auto, exposure,
+                                      device.get_bool_property(auto), device.get_int_property(exposure))
+        device.set_bool_property(auto, False)
+        device.set_int_property(exposure, self.color_exposure)
+        actual = device.get_int_property(exposure)
+        if device.get_bool_property(auto) or actual != self.color_exposure:
+            raise RuntimeError(f'Orbbec RGB manual exposure read-back mismatch: '
+                               f'requested={self.color_exposure}, actual={actual}')
+        print(f'[camera] Orbbec RGB manual exposure={actual} (SDK units)')
 
     def _on_frame(self, frames):
         with self._arrival:
@@ -80,10 +98,11 @@ class OrbbecCamera(RealSenseCamera):
             self._ob = ob
             self._context = ob.Context()
             devices = self._context.query_devices()
-            selected = [i for i in range(devices.get_count())
-                        if not self.serial or devices.get_device_serial_number_by_index(i) == self.serial]
+            serials = [devices.get_device_serial_number_by_index(i) for i in range(devices.get_count())]
+            selected = [i for i, serial in enumerate(serials) if not self.serial or serial == self.serial]
             if len(selected) != 1:
-                raise RuntimeError(f'Expected one selected Orbbec camera; found {len(selected)}')
+                raise RuntimeError(f'Expected one selected Orbbec camera; found {len(selected)}; '
+                                   f'requested serial={self.serial!r}, detected serials={serials}')
             device = devices.get_device_by_index(selected[0])
             info = device.get_device_info()
             self.serial = info.get_serial_number()
@@ -131,6 +150,10 @@ class OrbbecCamera(RealSenseCamera):
             self.pipeline = pipe
             try:
                 pipe.start(config, self._on_frame)
+                if self.color_exposure is not None:
+                    self._configure_color_exposure(device, ob)
+                    with self._arrival:
+                        self._pending.clear()
                 for _ in range(self.warmup):
                     self.read()
             except BaseException:
@@ -190,6 +213,18 @@ class OrbbecCamera(RealSenseCamera):
     def close(self):
         with self.lock:
             pipe, self.pipeline = self.pipeline, None
+            saved, self._saved_color_exposure = self._saved_color_exposure, None
+            if saved is not None:
+                device, auto, exposure, was_auto, previous = saved
+                try:
+                    device.set_int_property(exposure, previous)
+                except Exception as exc:
+                    print(f'[camera][warn] RGB exposure restore failed: {exc}')
+                finally:
+                    try:
+                        device.set_bool_property(auto, was_auto)
+                    except Exception as exc:
+                        print(f'[camera][warn] RGB auto-exposure restore failed: {exc}')
             if pipe is not None:
                 pipe.stop()
             self._pending.clear()

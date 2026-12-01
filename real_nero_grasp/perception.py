@@ -25,11 +25,14 @@ from .depth_processing import (
     refine_xyz_inside_visible_mask,
 )
 from .paths import DEFAULT_YOLO_WEIGHTS, PROJECT_ROOT
+from .target_appearance import match_target
 from .types import TargetIdentityNotVerified
 from .visualization import get_o3d
 
 
 ROOT_DIR = str(PROJECT_ROOT)
+MOVABLE_CONTACT_REVIEW_CONF = 0.20
+MOVABLE_CONTACT_CONF = 0.25
 
 __all__ = [
     "draw_instances",
@@ -132,9 +135,12 @@ def infer_yolo_instances(
         if classes:
             model.set_classes(classes)
 
+    target_conf = float(args.yolo_conf)
+    movable_classes = getattr(args, "grasp_movable_contact_classes", ())
+    save_movable_mask = bool(movable_classes and output_vis_path)
     results = model.predict(
         bgr,
-        conf=float(args.yolo_conf),
+        conf=min(target_conf, MOVABLE_CONTACT_REVIEW_CONF) if save_movable_mask else target_conf,
         imgsz=int(args.yolo_imgsz),
         verbose=False,
     )
@@ -156,17 +162,20 @@ def infer_yolo_instances(
     names = getattr(result, "names", {}) or {}
     height, width = bgr.shape[:2]
     instances = []
+    movable_mask = np.zeros((height, width), dtype=np.uint8) if save_movable_mask else None
     for i, box in enumerate(boxes):
         conf = float(box.conf.item())
         cls_id = int(box.cls.item()) if hasattr(box, "cls") else -1
         label = str(names.get(cls_id, cls_id))
-        if conf < float(args.yolo_conf) or not class_matches_fn(
-            label, args.target_class
-        ):
+        matches_target = conf >= target_conf and class_matches_fn(label, args.target_class)
+        has_mask = masks_np is not None and i < len(masks_np)
+        movable = (save_movable_mask and has_mask and conf >= MOVABLE_CONTACT_REVIEW_CONF
+                   and label.strip().lower() in movable_classes)
+        if not (matches_target or movable):
             continue
         xyxy = box.xyxy[0].detach().cpu().numpy().astype(np.float32)
         is_box_only = True
-        if masks_np is not None and i < len(masks_np):
+        if has_mask:
             mask = resize_mask_fn(masks_np[i], width, height)
             is_box_only = False
         else:
@@ -176,7 +185,10 @@ def infer_yolo_instances(
             mask = np.zeros((height, width), dtype=np.uint8)
             if x2 > x1 and y2 > y1:
                 mask[y1 : y2 + 1, x1 : x2 + 1] = 1
-        if int(np.count_nonzero(mask)) == 0:
+        if movable:
+            level = 255 if conf >= MOVABLE_CONTACT_CONF else 127
+            movable_mask[mask > 0] = np.maximum(movable_mask[mask > 0], level)
+        if not matches_target or int(np.count_nonzero(mask)) == 0:
             continue
         instances.append(
             {
@@ -188,6 +200,10 @@ def infer_yolo_instances(
                 "is_box_only": bool(is_box_only),
             }
         )
+    if movable_mask is not None and movable_mask.any():
+        # Keep the contour's uncertain edge in the obstacle map.
+        interior = cv2.erode(movable_mask, np.ones((3, 3), dtype=np.uint8))
+        cv2.imwrite(os.path.join(os.path.dirname(output_vis_path), "movable_contact_mask.png"), interior)
     instances.sort(
         key=lambda x: (
             float(x["score"]),
@@ -257,12 +273,17 @@ def reidentify_instance_from_reference_mask(
         return None, None, "reference mask is empty"
 
     label = str(reference_label or "").strip()
+    observed_label = getattr(args, "_post_clear_observed_label", None)
     label_is_specific = label.lower() not in {"", "manual", "unknown", "target"}
     reference_center = mask_center_fn(reference)
     image_diag = float(np.hypot(reference.shape[0], reference.shape[1]))
     rows = []
     for inst in instances:
-        if label_is_specific and not class_matches_fn(inst.get("label", ""), label):
+        detected_label = inst.get("label", "")
+        if label_is_specific and not (
+            class_matches_fn(detected_label, label)
+            or (observed_label and class_matches_fn(detected_label, observed_label))
+        ):
             continue
         try:
             mask = np.asarray(mask_for_instance_fn(inst, xyz_img, args)) > 0
@@ -348,6 +369,22 @@ def reidentify_instance_from_reference_mask(
         f"center_distance_norm={best['center_distance_norm']:.3f}"
     )
     return best["mask"], best["inst"], detail
+
+
+def _appearance_observed_label(inst):
+    if isinstance(inst, dict) and inst.get("post_clear_appearance_match"):
+        return inst.get("observed_label") or None
+    return None
+
+
+def _with_recovered_target_identity(inst, reference_label):
+    return dict(
+        inst,
+        label=reference_label,
+        class_label=reference_label,
+        observed_label=inst.get("observed_label", inst.get("label", "unknown")),
+        post_clear_appearance_match=True,
+    )
 
 
 def click_point(image, title):
@@ -510,6 +547,9 @@ def largest_visible_clear_instance(
     min_points = max(int(args.clear_min_points), int(args.min_target_points))
     candidates = []
     for source_idx, source_inst in enumerate(instances):
+        if (getattr(args, "occlusion_guided_grasp", False) and exclude is None
+                and args.target_class and _class_matches(source_inst.get("label", ""), args.target_class)):
+            continue
         raw_mask = np.asarray(source_inst.get("mask", 0)) > 0
         if raw_mask.ndim != 2 or int(np.count_nonzero(raw_mask)) == 0:
             continue
@@ -624,9 +664,10 @@ def select_target_mask(
 
     reference_mask = getattr(args, "_post_clear_reference_mask", None)
     reference_label = getattr(args, "_post_clear_reference_label", None)
-    reference_requested = reference_mask is not None
-    if len(instances) > 0:
-        if reference_requested:
+    if reference_mask is not None:
+        mask, tracked_inst = None, None
+        detail = "the fresh observation contains no matching YOLO instance"
+        if instances:
             mask, tracked_inst, detail = reidentify_fn(
                 instances,
                 xyz_img,
@@ -634,22 +675,39 @@ def select_target_mask(
                 reference_label,
                 args,
             )
+        if mask is not None and tracked_inst is not None:
+            if getattr(args, "_post_clear_observed_label", None):
+                tracked_inst = _with_recovered_target_identity(tracked_inst, reference_label)
+            print(f"[select][reidentify] original target tracked automatically: {detail}")
+            save_fn(bgr, mask, tracked_inst, out_dir)
+            return mask, tracked_inst
+
+        appearance = getattr(args, "_post_clear_reference_appearance", None)
+        if appearance is not None:
+            all_args = copy.copy(args)
+            all_args.target_class = None
+            all_args.yolo_conf = min(float(args.yolo_conf), float(getattr(args, "active_yolo_conf", 0.05)))
+            path = os.path.join(out_dir, "post_clear_appearance_instances.png")
+            proposals, _ = infer_fn(bgr, all_args, output_vis_path=path)
+            mask, tracked_inst, scores, appearance_detail = match_target(
+                appearance, bgr, xyz_img, proposals, args, mask_fn,
+            )
+            with open(os.path.join(out_dir, "post_clear_appearance_report.json"), "w", encoding="utf-8") as stream:
+                json.dump({"target": reference_label, "semantic_result": detail,
+                           "appearance_result": appearance_detail, "candidates": scores}, stream, indent=2)
             if mask is not None and tracked_inst is not None:
-                print(
-                    f"[select][reidentify] original target tracked automatically: {detail}"
-                )
+                tracked_inst = _with_recovered_target_identity(tracked_inst, reference_label)
+                print(f"[select][reidentify] original target recovered by appearance: {appearance_detail} "
+                      f"(YOLO={tracked_inst['observed_label']!r})")
                 save_fn(bgr, mask, tracked_inst, out_dir)
                 return mask, tracked_inst
-            print(
-                f"[select][reidentify][warn] {detail}; "
-                "automatic reassociation is forbidden"
-            )
-            raise TargetIdentityNotVerified(
-                f"original target {str(reference_label or 'unknown')!r} "
-                f"could not be re-identified: {detail}"
-            )
+            detail = appearance_detail
+        raise TargetIdentityNotVerified(
+            f"original target {str(reference_label or 'unknown')!r} could not be re-identified: {detail}"
+        )
 
-        if args.target_index is not None and not reference_requested:
+    if len(instances) > 0:
+        if args.target_index is not None:
             idx = int(args.target_index)
             if not (0 <= idx < len(instances)):
                 raise ValueError(
@@ -659,7 +717,7 @@ def select_target_mask(
             save_fn(bgr, mask, instances[idx], out_dir)
             return mask, instances[idx]
 
-        if args.target_class and not args.select_target and not reference_requested:
+        if args.target_class and not args.select_target:
             mask = mask_fn(instances[0], xyz_img, args)
             save_fn(bgr, mask, instances[0], out_dir)
             return mask, instances[0]
@@ -697,18 +755,10 @@ def select_target_mask(
                 "[select] click did not hit a YOLO mask; fallback to local point cloud sphere."
             )
 
-    if reference_requested:
-        raise TargetIdentityNotVerified(
-            f"original target {str(reference_label or 'unknown')!r} could not be "
-            "re-identified because the fresh semantic observation contains no "
-            "usable YOLO instance"
-        )
-
     requested_class = str(args.target_class or "").strip()
     if (
         len(instances) == 0
         and requested_class
-        and not reference_requested
         and bool(args.enable_clear_obstacle)
         and bool(args.clear_largest_visible_fallback)
     ):
@@ -726,6 +776,10 @@ def select_target_mask(
             )
             save_fn(bgr, mask, inst, out_dir)
             return mask, inst
+        if getattr(args, "occlusion_guided_grasp", False):
+            raise TargetIdentityNotVerified(
+                "requested target is missing and no exploratory clear object has usable depth"
+            )
 
     print(
         "[select][wait] In the OpenCV window, click one target point, then press "
@@ -1154,15 +1208,13 @@ def apply_camera_self_occlusion_mask(
         return np.asarray(xyz_img, dtype=np.float32)
     if getattr(args, "camera_self_mask_calibration", None):
         from .camera_self_mask import apply_calibrated_self_mask
-        return apply_calibrated_self_mask(xyz_img, bgr, args, out_dir)
-    mask_fn = (
-        camera_self_occlusion_mask
-        if self_occlusion_mask_hook is None
-        else self_occlusion_mask_hook
-    )
-    xyz = np.asarray(xyz_img, dtype=np.float32).copy()
-    mask = mask_fn(xyz.shape[:2], args)
-    valid_before = np.isfinite(xyz).all(axis=2) & (xyz[:, :, 2] > 0.0)
+        xyz, mask = apply_calibrated_self_mask(xyz_img, bgr, args, out_dir, return_mask=True)
+    else:
+        mask_fn = camera_self_occlusion_mask if self_occlusion_mask_hook is None else self_occlusion_mask_hook
+        xyz = np.asarray(xyz_img, dtype=np.float32).copy()
+        mask = mask_fn(xyz.shape[:2], args)
+    original_xyz = np.asarray(xyz_img, dtype=np.float32)
+    valid_before = np.isfinite(original_xyz).all(axis=2) & (original_xyz[:, :, 2] > 0.0)
     removed = int(np.count_nonzero(valid_before & (mask > 0)))
     xyz[mask > 0] = np.nan
 
@@ -1282,8 +1334,9 @@ def apply_camera_self_occlusion_mask(
             json.dump(edge_stats, handle, indent=2)
     print(
         f"[camera][self_mask] removed_valid_depth={removed} "
-        f"pixels={int(np.count_nonzero(mask))} expand_px="
-        f"{int(getattr(args, 'camera_self_mask_expand_px', 12))}"
+        f"pixels={int(np.count_nonzero(mask))} "
+        + ("mode=calibrated" if getattr(args, "camera_self_mask_calibration", None)
+           else f"expand_px={int(getattr(args, 'camera_self_mask_expand_px', 12))}")
     )
     print(
         "[camera][self_edge_island] "
@@ -1569,7 +1622,16 @@ def capture_rgbd_xyz_frame(
             f"color size {bgr.shape[1]}x{bgr.shape[0]} != point cloud size "
             f"{xyz_img.shape[1]}x{xyz_img.shape[0]}"
         )
-    xyz_img = self_mask_fn(xyz_img, bgr, args, out_dir)
+    if getattr(args, "_pointcloud_diagnostic_dir", None) is None:
+        xyz_img = self_mask_fn(xyz_img, bgr, args, out_dir)
+    else:
+        from .multiview_archive import record_capture_stages
+        filtered_xyz = None
+        try:
+            filtered_xyz = self_mask_fn(xyz_img, bgr, args, out_dir)
+        finally:
+            record_capture_stages(args, out_dir, intr, filtered_xyz)
+        xyz_img = filtered_xyz
     return bgr, xyz_img, intr, out_dir
 
 
@@ -1637,6 +1699,11 @@ def capture_target_cloud(
     args._last_target_mask = np.asarray(mask).astype(np.uint8)
     args._last_target_inst = inst
     args._last_capture_out_dir = out_dir
+    if getattr(args, "occlusion_guided_grasp", False):
+        measured = xyz_img[np.asarray(mask) > 0]
+        valid = np.isfinite(measured).all(axis=1) & (measured[:, 2] > args.min_depth) & (measured[:, 2] < args.max_depth)
+        if np.count_nonzero(valid) < args.min_target_points:
+            raise TargetIdentityNotVerified("target mask has too few measured depth points for stable positioning")
     target_cloud = target_cloud_fn(xyz_img, bgr, mask, args)
     scene_cloud = scene_cloud_fn(xyz_img, bgr, args)
     args._last_obstacle_cloud = obstacle_cloud_fn(xyz_img, bgr, mask, args)
@@ -1699,6 +1766,7 @@ def recapture_original_target_after_clear(
     reference_mask,
     reference_inst,
     *,
+    appearance_reference=None,
     capture_target_cloud_with_retries_hook=None,
 ):
     """Recapture without silently switching to another same-class object."""
@@ -1728,29 +1796,32 @@ def recapture_original_target_after_clear(
     )
     saved = {name: getattr(args, name) for name in selection_fields}
     marker = object()
-    saved_reference_mask = getattr(args, "_post_clear_reference_mask", marker)
-    saved_reference_label = getattr(args, "_post_clear_reference_label", marker)
+    observed_label = (
+        _appearance_observed_label(reference_inst)
+        if reference_mask is not None and appearance_reference is None else None
+    )
+    reference_fields = {
+        "_post_clear_reference_mask": None if reference_mask is None else np.asarray(reference_mask).copy(),
+        "_post_clear_reference_label": reference_label,
+        "_post_clear_reference_appearance": appearance_reference if reference_mask is not None else None,
+        "_post_clear_observed_label": observed_label,
+    }
+    saved_reference = {name: getattr(args, name, marker) for name in reference_fields}
     try:
         args.target_prompt = False
         args.target_index = None
         args.manual_click_only = False
         args.select_target = False
-        if reference_label.lower() not in {"", "manual", "unknown", "target"}:
-            args.target_class = reference_label
-        else:
+        args.target_class = reference_label if reference_label.lower() not in {"", "manual", "unknown", "target"} else None
+        if observed_label and not _class_matches(observed_label, reference_label):
             args.target_class = None
+        for name, value in reference_fields.items():
+            setattr(args, name, value)
         if reference_mask is not None:
-            args._post_clear_reference_mask = np.asarray(reference_mask).copy()
-            args._post_clear_reference_label = reference_label
             print(
                 f"[clear][reidentify] recapturing original {reference_label!r} from "
                 "the restored initial camera view"
             )
-        else:
-            if hasattr(args, "_post_clear_reference_mask"):
-                delattr(args, "_post_clear_reference_mask")
-            if hasattr(args, "_post_clear_reference_label"):
-                delattr(args, "_post_clear_reference_label")
         try:
             return capture_fn(args)
         except TargetIdentityNotVerified as exc:
@@ -1759,16 +1830,11 @@ def recapture_original_target_after_clear(
     finally:
         for name, value in saved.items():
             setattr(args, name, value)
-        if saved_reference_mask is marker:
-            if hasattr(args, "_post_clear_reference_mask"):
-                delattr(args, "_post_clear_reference_mask")
-        else:
-            args._post_clear_reference_mask = saved_reference_mask
-        if saved_reference_label is marker:
-            if hasattr(args, "_post_clear_reference_label"):
-                delattr(args, "_post_clear_reference_label")
-        else:
-            args._post_clear_reference_label = saved_reference_label
+        for name, value in saved_reference.items():
+            if value is marker:
+                vars(args).pop(name, None)
+            else:
+                setattr(args, name, value)
 
 
 def _active_view_second_capture_args(args, first_inst):
@@ -1786,7 +1852,8 @@ def _active_view_second_capture_args(args, first_inst):
             first_inst.get("class_label", first_inst.get("label", ""))
         ).strip()
     if label and label.lower() not in {"manual", "unknown", "target"}:
-        args2.target_class = label
+        observed_label = _appearance_observed_label(first_inst)
+        args2.target_class = None if observed_label and not _class_matches(observed_label, label) else label
         args2.manual_click_only = False
     else:
         args2.target_class = None
@@ -1801,6 +1868,7 @@ def capture_active_projected_target_cloud(
     target_center_base,
     view_label,
     *,
+    appearance_reference=None,
     active_view_second_capture_args_hook=None,
     capture_rgbd_xyz_frame_hook=None,
     mask_from_projected_target_center_hook=None,
@@ -1876,11 +1944,17 @@ def capture_active_projected_target_cloud(
     )
 
     args2 = second_args_fn(args, first_inst)
+    if appearance_reference is not None:
+        args2.target_class = None
+    args2._pointcloud_view_label = view_label
+    args2._pointcloud_view_transform = T_base_camera
     bgr, xyz_img, intr, out_dir = capture_fn(args2)
     args._last_capture_out_dir = out_dir
     mask = None
     inst = None
+    instances = []
     target_class_label = ""
+    observed_label = _appearance_observed_label(first_inst)
     if isinstance(first_inst, dict):
         target_class_label = str(
             first_inst.get("class_label", first_inst.get("label", ""))
@@ -1943,6 +2017,7 @@ def capture_active_projected_target_cloud(
                         candidate
                         for candidate in instances
                         if class_matches_fn(candidate.get("label", ""), label)
+                        or (observed_label and class_matches_fn(candidate.get("label", ""), observed_label))
                     ]
                     scored = []
                     for candidate in matching:
@@ -1983,7 +2058,7 @@ def capture_active_projected_target_cloud(
                     scored.sort(key=lambda item: item[0])
                     if len(scored) > 0:
                         best_distance, chosen, mask, best_center = scored[0]
-                        if bool(
+                        if appearance_reference is not None or bool(
                             getattr(args, "active_strict_target_identity", False)
                         ):
                             max_distance = float(args.active_project_radius)
@@ -2020,7 +2095,7 @@ def capture_active_projected_target_cloud(
                             f"center={np.round(best_center, 4).tolist()}"
                         )
                     elif (
-                        len(matching) > 0
+                        len(matching) > 0 and appearance_reference is None
                         and not bool(
                             getattr(args, "active_strict_target_identity", False)
                         )
@@ -2032,13 +2107,29 @@ def capture_active_projected_target_cloud(
                     )
                 if mask is None:
                     mask = mask_fn(chosen, xyz_img, args2)
-                inst = chosen
+                inst = _with_recovered_target_identity(chosen, label) if observed_label else chosen
                 save_fn(bgr, mask, inst, out_dir)
         except Exception as exc:
             print(
                 f"[active][warn] {view_label} YOLO target reselection failed: "
                 f"{type(exc).__name__}: {exc}"
             )
+        if inst is None and appearance_reference is not None:
+            mask, proposal, scores, detail = match_target(
+                appearance_reference, bgr, xyz_img, instances, args2, mask_fn,
+                T_base_camera=T_base_camera, intr=intr,
+            )
+            with open(os.path.join(out_dir, "active_target_appearance_report.json"), "w", encoding="utf-8") as stream:
+                json.dump({"target": target_class_label, "view": view_label,
+                           "result": detail, "candidates": scores}, stream, indent=2)
+            if proposal is not None:
+                inst = dict(proposal, label=target_class_label, class_label=target_class_label,
+                            observed_label=proposal["label"], active_appearance_match=True)
+                save_fn(bgr, mask, inst, out_dir)
+                print(f"[active][identity] {view_label} recovered {target_class_label!r} "
+                      f"from initial image (YOLO={inst['observed_label']!r}; {detail})")
+            else:
+                print(f"[active][identity] {view_label} initial-image match failed: {detail}")
     if mask is None or inst is None:
         print(f"[active][warn] {view_label} target reselection found no usable target")
         if bool(getattr(args, "active_strict_target_identity", False)):
@@ -2093,6 +2184,21 @@ def capture_active_projected_target_cloud(
         out_dir=out_dir,
         preserve_mask=mask,
     )
+    if getattr(args, "active_nbv_local_windows", False):
+        depth = np.asarray(xyz_img[:, :, 2], dtype=np.float32).copy()
+        height, width = depth.shape
+        mask_path = os.path.join(out_dir, "camera_self_mask.png")
+        self_mask = cv2.imread(mask_path, cv2.IMREAD_GRAYSCALE) if os.path.isfile(mask_path) else None
+        reduced_size = ((width + 1) // 2, (height + 1) // 2)
+        args._active_nbv_rgbd = {
+            "depth": depth,
+            "target_mask": np.asarray(mask, dtype=bool).copy(),
+            "intrinsics": {key: float(getattr(intr, key)) for key in ("fx", "fy", "cx", "cy")},
+            "self_mask": (
+                np.zeros(reduced_size[::-1], dtype=bool) if self_mask is None
+                else cv2.resize(self_mask, reduced_size, interpolation=cv2.INTER_AREA) > 0
+            ),
+        }
     xyz_img = refine_fn(
         xyz_img,
         mask,
@@ -2104,6 +2210,12 @@ def capture_active_projected_target_cloud(
     target_cloud = target_cloud_fn(xyz_img, bgr, mask, args)
     scene_cloud = scene_cloud_fn(xyz_img, bgr, args)
     obstacle_cloud = obstacle_cloud_fn(xyz_img, bgr, mask, args)
+    if getattr(args, "occlusion_guided_grasp", False) and view_label == "active_center":
+        from .types import ActiveCenterObservation
+
+        args._occlusion_center_observation = ActiveCenterObservation(
+            inst, np.asarray(mask).copy(),
+        )
     print(
         f"[cloud] {view_label} "
         f"target_points={np.asarray(target_cloud.points).shape[0]} "

@@ -2,7 +2,7 @@
 """伺服递送主程序：腕部相机 + 人手目标 + PBVS + 200 Hz 笛卡尔阻抗。
 
 两种运行方式：
-  1) 由 runtime hook 调用（--phase all --enable-servo-delivery，backend 已由 handoff 建好）
+  1) 由 runtime hook 调用（--phase all --enable-servo-delivery，handoff 在伺服初始化后接管）
   2) 独立调试（--phase servo）：backend=None，内部自建；需先把臂摆到安全位姿
 """
 from __future__ import annotations
@@ -25,13 +25,12 @@ from servo.pbvs_pose_servo import PBVSPoseServo, PBVSParams
 from servo.execution_safety import ExecutionSafetyMonitor, SafetyParams
 from servo.hand_follow_safety import HandFollowSafetyMonitor, HandFollowLimits
 from servo.hand_position_memory import HandPositionMemory, HandMemoryLimits
-from control_backends.force_ctrl.data_types import ImpedanceConfig
 from control_backends.force_ctrl.normal_shutdown import defer_sigint
 from handoff.fusion_servo import FusionServoMixin
 from control_backends.force_ctrl.impedance_profile import (
     VALIDATED_CARTESIAN_KP, VALIDATED_CARTESIAN_KD,
-    VALIDATED_JOINT_WEIGHTS, VALIDATED_COULOMB,
-    VALIDATED_TASK_TORQUE_LIMIT, VALIDATED_TOTAL_TORQUE_LIMIT, VALIDATED_VELOCITY_SIGNS,
+    VALIDATED_TASK_TORQUE_LIMIT, VALIDATED_TOTAL_TORQUE_LIMIT,
+    build_cartesian_impedance,
 )
 
 logger = logging.getLogger(__name__)
@@ -255,6 +254,9 @@ class ServoDeliveryNode(FusionServoMixin, Node):
         self._imp_engaged = False
         self._hold_q_ref = None
         self._hold_stable = 0
+        self._push_recovery_active = False
+        self._push_recovery_feedback_stamp = 0.0
+        self._push_recovery_stable_since = None
         self._imp_cfg = None
         self._imp_smoothed_tcp = None
         self._imp_smoothed_R = None
@@ -452,6 +454,66 @@ class ServoDeliveryNode(FusionServoMixin, Node):
             self._imp_cfg.target_twist = np.zeros(6, dtype=np.float64)
             self._imp_cfg.follow_kp = np.zeros(7, dtype=np.float64)
 
+    def _hold_after_push(self, q_now, dq, feedback_stamp, now):
+        """Freeze the last commanded TCP pose on measured outward deflection."""
+        previous_stamp = self._push_recovery_feedback_stamp
+        if (dq is None or not np.isfinite(dq).all()
+                or feedback_stamp <= previous_stamp or not 0 <= time.time()-feedback_stamp <= .1):
+            return self._push_recovery_active
+        self._push_recovery_feedback_stamp = feedback_stamp
+        cfg = self._imp_cfg
+        tcp, rotation, jacobian = self.model.fk_and_jacobian(q_now)
+        offset = tcp - cfg.target_tcp
+        distance = float(np.linalg.norm(offset))
+        slow_speed = np.deg2rad(1.0)
+        if not self._push_recovery_active:
+            tcp_speed_out = float(offset @ (jacobian[:3] @ dq))
+            tcp_deflected = (distance >= cfg.max_position_error
+                             and tcp_speed_out > .005 * distance)
+            joint_offset = q_now - cfg.q_follow
+            joint_threshold = self.args.follow_release_error
+            joint_deflected = (joint_threshold > 0 and np.any(
+                (np.abs(joint_offset) >= joint_threshold)
+                & (np.sign(joint_offset) * dq > slow_speed)))
+            if not (tcp_deflected or joint_deflected):
+                return False
+            # Keep the equilibrium installed before this tick. Zero visual
+            # feedforward and joint-follow gains; the same spring/damper returns.
+            self._pause_target_motion(now, immediate=True)
+            self._forget_lost_target(q_now, now)
+            self._last_target_time = 0.0
+            if self._fusion is not None:
+                self._fusion.delivery_lost()
+            if self._gesture is not None:
+                self._gesture.invalidate_near("arm returning to its held TCP pose")
+                self._gesture_report()
+            if self._hand_memory is not None:
+                self._hand_memory.invalidate("push_recovery")
+            self._push_recovery_active = True
+            self.get_logger().warning(
+                "[servo][push] outward deflection measured (TCP %.1fmm); frozen follow target",
+                distance * 1000,
+            )
+
+        self._preview_status = "PUSH_RECOVERY"
+        self._preview_reason = "holding pre-disturbance TCP target"
+        self._preview_base, self._preview_error_mm = None, f"{distance * 1000:.1f}"
+        orientation_cos = .5 * (float(np.trace(rotation.T @ cfg.R_target)) - 1)
+        settled = (distance <= min(.005, cfg.max_position_error)
+                   and orientation_cos >= np.cos(min(np.deg2rad(3.), cfg.max_orientation_error_rad))
+                   and np.max(np.abs(dq)) <= slow_speed)
+        if not settled:
+            self._push_recovery_stable_since = None
+        elif self._push_recovery_stable_since is None or feedback_stamp-previous_stamp > .1:
+            self._push_recovery_stable_since = feedback_stamp
+        elif feedback_stamp-self._push_recovery_stable_since >= .2:
+            self._push_recovery_active = False
+            self._push_recovery_stable_since = None
+            self._consumed_sequence = getattr(self, "_sdk_frame_sequence", None)
+            self._preview_status, self._preview_reason = "ACQUIRING", "fixed TCP recovered; waiting for fresh hand frames"
+            self.get_logger().info("[servo][push] TCP recovered; waiting for fresh hand frames")
+        return True
+
     def _accept_reacquired_target(self, target):
         center, normal, _ = target
         center = np.asarray(center, dtype=float)
@@ -558,41 +620,8 @@ class ServoDeliveryNode(FusionServoMixin, Node):
         self.get_logger().info("cartesian impedance ENGAGED at current TCP (200 Hz law)")
 
     def _build_cfg(self, target_tcp, R_target, q_rest):
-        args = self.args
-        coulomb = np.asarray(VALIDATED_COULOMB, dtype=np.float64)
-        return ImpedanceConfig(
-            active=True,
-            target_tcp=np.asarray(target_tcp, dtype=np.float64),
-            R_target=np.asarray(R_target, dtype=np.float64),
-            max_position_error=float(args.impedance_max_position_error),
-            max_orientation_error_rad=np.deg2rad(float(args.impedance_max_orientation_error_deg)),
-            K=np.asarray(VALIDATED_CARTESIAN_KP, dtype=np.float64) * float(args.cart_k_scale),
-            B=np.asarray(VALIDATED_CARTESIAN_KD, dtype=np.float64) * float(args.cart_b_scale),
-            target_twist=np.zeros(6, dtype=np.float64),
-            joint_damping=np.zeros(7, dtype=np.float64),
-            # This clips task + gravity. The separate task_torque_limit below
-            # clips the Cartesian task before gravity is added.
-            tau_limit_per_joint=np.full(7, VALIDATED_TOTAL_TORQUE_LIMIT, dtype=np.float64),
-            q_rest=np.asarray(q_rest, dtype=np.float64),
-            q_follow=np.asarray(self._imp_follow_q, dtype=np.float64),
-            follow_kp=self._imp_follow_kp_active.copy(),
-            follow_max_error=float(getattr(args, "follow_max_error_rad", 0.03)),
-            null_kq=0.0,
-            dls_lambda=float(args.dls_lambda),
-            use_dls_mapping=bool(args.use_dls),
-            kp_joint=np.zeros(7, dtype=np.float64),
-            kd_joint=np.array([1.0, 1.0, 1.0, 0.5, 0.3, 0.2, 0.2], dtype=np.float64),
-            joint_hold_kp=np.zeros(7, dtype=np.float64),
-            joint_hold_kd=np.zeros(7, dtype=np.float64),
-            vel_filter_tau=float(args.vel_filter_tau),
-            qdot_trip_fast=2.0,
-            use_real_velocity=True,
-            velocity_signs=np.asarray(VALIDATED_VELOCITY_SIGNS, dtype=np.float64),
-            real_vel_filter_tau=0.0,
-            joint_weights=np.asarray(VALIDATED_JOINT_WEIGHTS, dtype=np.float64),
-            task_torque_limit=float(VALIDATED_TASK_TORQUE_LIMIT),
-            coulomb=coulomb if np.any(coulomb > 0.0) else None,
-            coulomb_smooth_width=0.0,
+        return build_cartesian_impedance(
+            self.args, target_tcp, R_target, q_rest, self._imp_follow_q, self._imp_follow_kp_active,
         )
 
     def _refresh(self, q_now, servo_out, now):
@@ -1066,7 +1095,8 @@ class ServoDeliveryNode(FusionServoMixin, Node):
 
         debug = self.backend.get_debug_state() or {}
         self._diag_note(debug=debug)
-        if getattr(self, '_diagnostics', None) is not None:
+        diagnostics = getattr(self, '_diagnostics', None)
+        if diagnostics is not None:
             diagnostic_now = time.monotonic()
             if (not isinstance(self.backend, FakeBackend)
                     and diagnostic_now >= getattr(self, '_device_diagnostic_next', 0.0)):
@@ -1076,7 +1106,11 @@ class ServoDeliveryNode(FusionServoMixin, Node):
                     self._device_diagnostic = read_device_feedback(self.backend.get_robot())
                 except Exception as exc:
                     self._device_diagnostic = {'read_errors': [f'{type(exc).__name__}: {exc}']}
-            self._diag_note(device_feedback=getattr(self, '_device_diagnostic', None))
+                gripper = getattr(self, 'gripper', None)
+                if gripper is not None:
+                    self._gripper_diagnostic = diagnostics.read_gripper_feedback(gripper)
+            self._diag_note(device_feedback=getattr(self, '_device_diagnostic', None),
+                            gripper_feedback=getattr(self, '_gripper_diagnostic', None))
         if debug.get("last_error"):
             self._fail_closed(f"inner MIT loop fault: {debug.get('last_error')}")
             return
@@ -1094,11 +1128,16 @@ class ServoDeliveryNode(FusionServoMixin, Node):
         if self._poll_fusion(q_now, now) is False:
             self._fusion_report()
             return  # Await initial MIT feedback or retain a latched fusion fault.
-        if self._fusion_manual_stop(q_now, now):
-            return  # Explicit shadow parking freezes actual pose; no gripper writes.
         if getattr(self, '_fusion', None) is not None and self._fusion.phase != 'FOLLOW_RECEIVER':
             self._fusion_hold_step(q_now, now)
             return  # Fusion owns the hold/opening path; never enter legacy RELEASE/RETREAT.
+        if (getattr(self.args, "servo_push_recovery", False)
+                and not isinstance(self.backend, FakeBackend)
+                and self.state in ("TRACK_HAND", "APPROACH", "HANDOVER") and self._imp_engaged
+                and self._hold_after_push(q_now, dq, stamp, now)):
+            return
+        if self._fusion_manual_stop(q_now, now):
+            return  # Explicit shadow parking freezes actual pose; no gripper writes.
 
         # if self.state == "HOLD_LIFTED":
         #     if not self._imp_engaged:
@@ -1524,7 +1563,7 @@ def lift_tcp_with_impedance(backend, args, lift_tcp, model=None, timeout_s=20.0)
     return False
 
 
-def run_servo_delivery(args, backend=None):
+def run_servo_delivery(args, backend=None, backend_factory=None, backend_start=None):
     from cameras.realsense import camera_for, close_all
     node = None
     target = None
@@ -1532,7 +1571,8 @@ def run_servo_delivery(args, backend=None):
     diagnostics = None
     fusion_observer = fusion_recorder = None
     try:
-        validate_servo_args(args)
+        if not bool(getattr(args, "_servo_args_validated", False)):
+            validate_servo_args(args)
         if getattr(args, 'fusion_handover', None):
             from handoff.fusion_servo import start_fusion_session
             fusion_observer, fusion_recorder = start_fusion_session(args)
@@ -1595,7 +1635,9 @@ def run_servo_delivery(args, backend=None):
                 })
             except Exception:
                 diagnostics = None
-        model = NeroPinocchioModel()
+        unified = bool(getattr(args, "unified_cartesian_control", False))
+        model = (NeroPinocchioModel.for_pipeline_tcp(args.tcp_offset, urdf_path=args.ik_urdf)
+                 if unified else NeroPinocchioModel())
         # Parse calibration and initialize detection before touching the arm.
         target = build_target(args, model.clone())
         # camera_for(args).read()
@@ -1605,32 +1647,63 @@ def run_servo_delivery(args, backend=None):
             if callable(warmup) and (backend is None or isinstance(backend, FakeBackend)):
                 warmup(first_frame.bgr, first_frame.depth_m, first_frame.K)
         except Exception as exc:
-            print(f"[servo][warn] wrist camera unavailable, holding impedance: {exc}")
-            if backend is not None and not isinstance(backend, FakeBackend):
+            print(f"[servo][startup][abort] camera/detector preflight failed: {exc}")
+            if backend is None and backend_factory is not None:
+                print("[servo][startup] MIT takeover was not started")
+            elif backend is not None and not isinstance(backend, FakeBackend):
                 print("[servo] MIT hold continues; electronic e-stop was not requested")
             raise
         if bool(getattr(args, "servo_preview", False)):
             from cameras.servo_preview import ServoPreview
             preview = ServoPreview()
             preview.start()
+        if bool(getattr(args, 'hand_camera_center', False)):
+            from servo.hand_camera_center import HandCameraCenterServo as _HandCameraCenterServo
+        if bool(getattr(args, 'gesture_handover', False)):
+            from handoff.gesture_handover import GestureHandover as _GestureHandover
+        # Finish model loading/inference warmup, camera read, GUI startup,
+        # imports, and ROS-free SDK host setup before the MIT sender starts.
+        sdk_loop.init(args=[])
         if backend is None:
-            if getattr(args, 'execute', False):
+            if backend_factory is not None:
+                backend = backend_factory()
+            elif getattr(args, 'execute', False):
                 from handoff.grasp_to_servo_handoff import build_servo_backend
                 backend = build_servo_backend(channel=getattr(args, 'nero_channel', 'can0'),
-                    firmware=getattr(args, 'nero_firmware', 'V111').lower())
+                    firmware=getattr(args, 'nero_firmware', 'V111').lower(),
+                    **({"pin_model": model.clone()} if unified else {}))
             else:
                 backend = FakeBackend()
-        sdk_loop.init(args=[])
         if diagnostics is not None:
+            deferred_mit_diagnostics = False
             start_log = getattr(backend, "start_control_diagnostics", None)
             if callable(start_log):
+                if backend_start is not None and bool(getattr(args, "mit_q_log", False)):
+                    # ensure_started() owns this writer when --mit-q-log is set.
+                    deferred_mit_diagnostics = True
+                else:
+                    try:
+                        status = start_log(path.with_name("control_cycles.jsonl"))
+                        print(f"[servo][diag] inner_control_log={status.get('path', path.with_name('control_cycles.jsonl'))}")
+                    except Exception as exc:
+                        print(f"[servo][diag][warn] inner-control logging unavailable: {exc}")
+        extra = {} if diagnostics is None else {"diagnostics": diagnostics}
+        node = ServoDeliveryNode(backend, args, model, target=target, preview=preview, **extra)
+        if backend_start is not None:
+            print("[servo][startup] target, camera, preview, and node are ready; starting MIT hold")
+            gripper = getattr(args, "_servo_gripper", None) if diagnostics is not None else None
+            if gripper is not None:
+                diagnostics.record_gripper_snapshot("before_mit_takeover", gripper)
+            backend_start(backend)
+            if gripper is not None:
+                diagnostics.record_gripper_snapshot("after_mit_takeover", gripper)
+            print("[servo][startup] MIT hold confirmed; entering hand-follow loop")
+            if diagnostics is not None and deferred_mit_diagnostics:
                 try:
                     status = start_log(path.with_name("control_cycles.jsonl"))
                     print(f"[servo][diag] inner_control_log={status.get('path', path.with_name('control_cycles.jsonl'))}")
                 except Exception as exc:
                     print(f"[servo][diag][warn] inner-control logging unavailable: {exc}")
-        extra = {} if diagnostics is None else {"diagnostics": diagnostics}
-        node = ServoDeliveryNode(backend, args, model, target=target, preview=preview, **extra)
         sdk_loop.spin(node)
     except KeyboardInterrupt:
         return 130
@@ -1639,7 +1712,7 @@ def run_servo_delivery(args, backend=None):
         raise
     finally:
         try:
-            _close_servo_session(node, backend, target, preview, close_all)
+            _close_servo_session(node, backend, target, preview, close_all, diagnostics)
         finally:
             try:
                 if fusion_observer is not None:
@@ -1660,15 +1733,22 @@ def run_servo_delivery(args, backend=None):
 
 
 @defer_sigint()
-def _close_servo_session(node, backend, target, preview, close_all):
+def _close_servo_session(node, backend, target, preview, close_all, diagnostics=None):
     sdk_loop.shutdown()
+    # The grasp pipeline owns the shared SDK connection until the outer workflow exits.
+    gripper = (getattr(getattr(node, "args", None), "_servo_gripper", None)
+               if diagnostics is not None else None)
     try:
         try:
             if node is not None:
                 node.prepare_shutdown()
         finally:
             if backend is not None:
+                if gripper is not None:
+                    diagnostics.record_gripper_snapshot("before_servo_disconnect", gripper)
                 backend.disconnect()
+                if gripper is not None:
+                    diagnostics.record_gripper_snapshot("after_servo_disconnect", gripper)
     finally:
         try:
             if target is not None and hasattr(target, 'close'):

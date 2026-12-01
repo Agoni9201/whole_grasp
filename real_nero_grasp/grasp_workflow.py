@@ -26,6 +26,7 @@ from .grasp_planner import (
     _place_tcp_from_lift,
     _plan_grasp_pose_fallbacks,
 )
+from .graspgenx_evaluation import use_raw_candidates
 from .transforms import _as_pose_list, _make_T_from_pose, _pose_rpy_error_norm, _transform_points, interpolate_pose
 from .stop_policy import request_ordinary_trajectory_stop
 from .types import (
@@ -318,6 +319,145 @@ def _empty_recovery_execution_stages(plan, args):
     return tuple(expanded)
 
 
+def _single_edge_nero_async_ok(plan, stage, q_previous, args, allowed_phases):
+    """Return True if Nero's independent-axis single move_j passes collision/table checks."""
+    if not bool(getattr(args, "move_j_single_edge_async", False)):
+        return False
+    if str(getattr(args, "trajectory_executor", "move_j")).lower() != "move_j":
+        return False
+    if str(getattr(stage, "phase", "")) not in allowed_phases:
+        return False
+    if getattr(plan, "safety_scene", None) is None:
+        return False
+    max_delta_deg = float(
+        np.rad2deg(
+            np.max(
+                np.abs(
+                    np.asarray(stage.joints, dtype=float).reshape(7)
+                    - np.asarray(q_previous, dtype=float).reshape(7)
+                )
+            )
+        )
+    )
+    if max_delta_deg > 85.0:
+        return False
+    from .collision import validate_motion_joint_path
+    from .execution import _collision_context_for_planned_stage
+
+    try:
+        async_ctx = _collision_context_for_planned_stage(plan, stage)
+        validate_motion_joint_path(
+            q_previous,
+            stage.joints,
+            async_ctx,
+            args,
+            f"{stage.label}_async_check",
+            path_model="nero_async",
+        )
+        return True
+    except UnsafeMotionTarget as exc:
+        print(
+            f"[motion][execution] {stage.label} single-edge async path rejected "
+            f"({exc}); fallback to subdivided waypoints"
+        )
+        return False
+
+
+def _subdivide_target_approach_for_nero_async(plan, stage, q_previous, args):
+    """Adaptively subdivide a final target_approach move_j when 1-step async lags."""
+    if not bool(getattr(args, "target_approach_async_subdivide", True)):
+        return None
+    if str(getattr(args, "trajectory_executor", "move_j")).lower() != "move_j":
+        return None
+    if str(getattr(stage, "phase", "")) != "target_approach":
+        return None
+    if getattr(plan, "safety_scene", None) is None:
+        return None
+    q_prev = np.asarray(q_previous, dtype=float).reshape(7)
+    q_goal = np.asarray(stage.joints, dtype=float).reshape(7)
+    max_delta_deg = float(np.rad2deg(np.max(np.abs(q_goal - q_prev))))
+    if max_delta_deg <= 2.0:
+        return (stage,)
+
+    from .active_motion import _subdivide_active_direct_stage
+    from .collision import validate_motion_joint_path
+    from .execution import _collision_context_for_planned_stage
+
+    async_ctx = _collision_context_for_planned_stage(plan, stage)
+    try:
+        validate_motion_joint_path(
+            q_prev,
+            q_goal,
+            async_ctx,
+            args,
+            f"{stage.label}_async_check",
+            path_model="nero_async",
+            allow_runtime_start=True,
+        )
+        return (stage,)
+    except UnsafeMotionTarget as first_exc:
+        first_reason = str(first_exc)
+
+    configured_max = max(
+        2, int(getattr(args, "target_approach_async_max_substeps", 5))
+    )
+    min_step_deg = max(
+        float(getattr(args, "target_approach_microstep_joint_tol_deg", 0.6)) * 2.0,
+        1.5,
+    )
+    effective_max = min(
+        configured_max, max(2, int(np.floor(max_delta_deg / min_step_deg)))
+    )
+    best_pieces = None
+    for n_steps in range(2, effective_max + 1):
+        try:
+            pieces = _subdivide_active_direct_stage(
+                q_prev,
+                stage,
+                args,
+                waypoint_count=n_steps,
+            )
+        except UnsafeMotionTarget:
+            continue
+        best_pieces = pieces
+        all_ok = True
+        q_seg_start = q_prev
+        for piece in pieces:
+            q_seg_goal = np.asarray(piece.joints, dtype=float).reshape(7)
+            try:
+                validate_motion_joint_path(
+                    q_seg_start,
+                    q_seg_goal,
+                    async_ctx,
+                    args,
+                    f"{piece.label}_async_check",
+                    path_model="nero_async",
+                    allow_runtime_start=True,
+                )
+            except UnsafeMotionTarget:
+                all_ok = False
+                break
+            q_seg_start = q_seg_goal
+        if all_ok:
+            print(
+                f"[motion][execution] {stage.label} target_approach 1-step "
+                f"nero_async unsafe ({first_reason}); subdivided into "
+                f"{len(pieces)} micro-steps "
+                f"(max_step={max_delta_deg / len(pieces):.2f}deg, nero_async_ok=True)"
+            )
+            return pieces
+
+    if best_pieces is not None:
+        print(
+            f"[motion][execution] {stage.label} target_approach 1-step "
+            f"nero_async unsafe ({first_reason}); using {len(best_pieces)} "
+            f"micro-steps (max_step={max_delta_deg / len(best_pieces):.2f}deg, "
+            "nero_async_ok=False)"
+        )
+        return best_pieces
+    return (stage,)
+
+
 def _before_close_execution_stages(plan, args):
     """Keep large observation-to-grasp moves close to their validated edge.
 
@@ -342,6 +482,17 @@ def _before_close_execution_stages(plan, args):
     expanded = []
     q_previous = np.asarray(plan.start_joints, dtype=float).reshape(7)
     for stage in stages:
+        if _single_edge_nero_async_ok(plan, stage, q_previous, args, {"free_open"}):
+            expanded.append(stage)
+            q_previous = np.asarray(stage.joints, dtype=float).reshape(7)
+            continue
+        approach_pieces = _subdivide_target_approach_for_nero_async(
+            plan, stage, q_previous, args
+        )
+        if approach_pieces is not None:
+            expanded.extend(approach_pieces)
+            q_previous = np.asarray(stage.joints, dtype=float).reshape(7)
+            continue
         stage_step = _adaptive_execution_waypoint_deg(
             plan,
             stage,
@@ -369,6 +520,17 @@ def _before_close_execution_stages(plan, args):
             f"command(s), max_joint_step={step_deg:.1f}deg"
         )
     return tuple(expanded)
+
+
+def _with_post_grasp_joint_hold(plan, args, label, stages=None):
+    from .motion_planning import _motion_context
+    from .post_grasp_rrt import plan_post_grasp_joint_hold
+
+    if stages is None:
+        context = _motion_context(plan.safety_scene, "carrying",
+            attached_target_tcp=plan.attached_target_tcp, closed_gripper_width=plan.closed_gripper_width)
+        stages = plan_post_grasp_joint_hold(plan.after_close[-1].joints, context, args, f"{label}_joint_hold")
+    return replace(plan, after_close=plan.after_close + stages)
 
 
 def _after_close_execution_stages(plan, args):
@@ -400,6 +562,10 @@ def _after_close_execution_stages(plan, args):
         dtype=float,
     ).reshape(7)
     for stage in stages:
+        if _single_edge_nero_async_ok(plan, stage, q_previous, args, {"carrying"}):
+            expanded.append(stage)
+            q_previous = np.asarray(stage.joints, dtype=float).reshape(7)
+            continue
         stage_step = _adaptive_execution_waypoint_deg(
             plan,
             stage,
@@ -836,7 +1002,50 @@ def _recoverable_grasp_generation_failure(exc):
     )
 
 
-def plan_and_maybe_execute_grasp(
+@dataclass(frozen=True)
+class _NextGraspReview:
+    candidates: list
+    registered_scene: tuple = None
+
+
+def plan_and_maybe_execute_grasp(*values, **kwargs):
+    """Record one planning scene without changing the implementation's decisions."""
+    import inspect
+    bound = inspect.signature(_plan_and_maybe_execute_grasp_impl).bind(*values, **kwargs)
+    args = bound.arguments["args"]
+    collection = getattr(args, "_genx_training_run", None)
+    if collection is None or getattr(args, "graspgenx_table_only", False):
+        return _plan_and_maybe_execute_grasp_impl(*values, **kwargs)
+    previous = getattr(args, "_genx_training_scene", None)
+    scene = collection.begin(args, bound.arguments["arm"],
+                             bound.arguments.get("plan_label", "target"))
+    args._genx_training_scene = scene
+    from .genx_training_log import emit
+    emit(args, "set_camera", bound.arguments["T_base_camera"])
+    try:
+        result = _plan_and_maybe_execute_grasp_impl(*values, **kwargs)
+        while isinstance(result, _NextGraspReview):
+            from .workflow import record_workflow_motion
+            record_workflow_motion(args, True)
+            result = _plan_and_maybe_execute_grasp_impl(*values, **kwargs,
+                review_candidates=result.candidates, registered_review_scene=result.registered_scene)
+        scene.meta["planning_call_outcome"] = dict(
+            status=getattr(getattr(result, "status", None), "value", None),
+            detail=getattr(result, "detail", None))
+        return result
+    except BaseException as exc:
+        scene.meta["planning_call_outcome"] = dict(status="error",
+            exception_type=type(exc).__name__, detail=str(exc))
+        from .genx_training_log import emit
+        emit(args, "abort", exc)
+        raise
+    finally:
+        from .genx_training_log import emit
+        emit(args, "flush")
+        args._genx_training_scene = previous
+
+
+def _plan_and_maybe_execute_grasp_impl(
     arm,
     args,
     target_cloud,
@@ -855,11 +1064,15 @@ def plan_and_maybe_execute_grasp(
     planning_only=False,
     *,
     hooks,
+    review_candidates=None,
+    registered_review_scene=None,
 ):
     if bool(getattr(args, 'active_grasp_feedback', False)) and getattr(args, '_active_feedback_session', None) is None:
         return GraspAttemptResult(GraspAttemptStatus.CONFIGURATION_FAILED, False,
                                   'active grasp feedback requires the bounded observation workflow')
     mark_experiment_stage(args, "grasp_planning")
+    residual_collect = getattr(args, "genx_residual_collect", False)
+    fixed_candidates = use_raw_candidates(args)
     _axis_vector = _require_hook(hooks, "axis_vector")
     _candidate_preflight_width_signs = _require_hook(
         hooks, "candidate_preflight_width_signs"
@@ -1000,7 +1213,7 @@ def plan_and_maybe_execute_grasp(
         return GraspAttemptResult(
             GraspAttemptStatus.CONFIGURATION_FAILED, False, detail
         )
-    if args.execute and not contact_check_only and bool(getattr(args, "require_gripper_contact", True)):
+    if args.execute and not (contact_check_only or residual_collect) and bool(getattr(args, "require_gripper_contact", True)):
         stop_force = getattr(args, "gripper_stop_force", None)
         command_force = float(getattr(args, "gripper_force", 0.0))
         hardware_max_force = float(
@@ -1067,7 +1280,10 @@ def plan_and_maybe_execute_grasp(
             print(f"[motion][table-policy] full open CAD vs confirmed plane at each sampled "
                   f"and measured approach pose; planning={grasp_mesh_table_margin(args)*1000:.1f}mm "
                   f"runtime={approach_clearance*1000:.1f}mm; near-plane finger points use CAD table check")
-    if getattr(args, "grasp_table_reference_z", None) is not None:
+    if registered_review_scene is not None:
+        (target_cloud, scene_cloud, T_base_camera, motion_scene_cloud,
+         motion_environment_cloud, motion_environment_map) = registered_review_scene
+    elif getattr(args, "grasp_table_reference_z", None) is not None:
         try:
             reference_hook = _require_hook(hooks, "prepare_table_referenced_scene")
             (target_cloud, scene_cloud, T_base_camera, motion_scene_cloud,
@@ -1107,7 +1323,7 @@ def plan_and_maybe_execute_grasp(
         feedback.geometry(target_cloud, T_base_camera, out_dir)
     reuse_rows = [] if feedback is None else feedback.reuse_rows(T_base_camera)
     generate_new = not reuse_rows or bool(getattr(args, '_feedback_generate', False))
-    if generate_new and bool(getattr(args, "mgpc", False)):
+    if review_candidates is None and generate_new and bool(getattr(args, "mgpc", False)):
         from .mgpc_completion import complete_graspnet_target
         release_vision_model_caches()
         proposal_cloud = complete_graspnet_target(
@@ -1179,14 +1395,26 @@ def plan_and_maybe_execute_grasp(
         target_empty_voxel_size=float(args.grasp_target_empty_voxel_size),
     )
     try:
-        if not generate_new:
+        if review_candidates is not None:
+            rows = review_candidates
+            gg = [row["grasp"] for row in rows]
+        elif not generate_new:
             rows = reuse_rows
             gg = [row['grasp'] for row in rows]
         elif generator_name == "graspgenx":
-            from .graspgenx_integration import generate_graspgenx_candidates
+            from .graspgenx_integration import (
+                adapter_options, adapter_scene_context, generate_graspgenx_candidates,
+            )
+            adapter_kwargs = {}
+            if adapter_options(args) is not None:
+                adapter_kwargs["adapter_context"] = adapter_scene_context(
+                    arm, args, target_cloud,
+                    scene_cloud if motion_scene_cloud is None else motion_scene_cloud,
+                    T_base_camera, motion_environment_cloud, motion_environment_map,
+                )
             gg, rows = generate_graspgenx_candidates(
                 graspnet_target_cloud, T_base_camera, args, out_dir,
-                measured_target=target_cloud,
+                measured_target=target_cloud, **adapter_kwargs,
             )
             if feedback is not None:
                 rows = feedback.merge_rows(reuse_rows, rows, T_base_camera)
@@ -1254,50 +1482,71 @@ def plan_and_maybe_execute_grasp(
         return GraspAttemptResult(status, False, str(exc))
     if mit_owner is not None and mit_owner.owns_control:
         planning_health_check(args, "grasp proposals returned")
+    from .genx_training_log import emit as training_emit
+    if review_candidates is None:
+        training_emit(args, "planning_started")
+    if getattr(args, "graspgenx_manual_collect", False):
+        from .manual_genx_collection import run_manual_collection
+        mark_experiment_stage(args, "manual_grasp_teaching")
+        return run_manual_collection(
+            arm, args, rows, target_cloud,
+            scene_cloud if motion_scene_cloud is None else motion_scene_cloud,
+            T_base_camera, motion_environment_cloud, motion_environment_map,
+            out_dir, hooks,
+        )
     current_tcp_pose = arm.get_tcp_pose()
-    rows = annotate_grasp_candidate_physical_aperture(
-        rows,
-        target_cloud,
-        T_base_camera,
-        current_tcp_pose,
-        args,
-    )
-    rows = annotate_grasp_candidate_reachability(rows, T_base_camera, current_tcp_pose, args, arm=arm)
     place_xyz = (
         place_xyz_override
         if place_xyz_override is not None
         else args.place_xyz
     )
-    workflow_preflight_kwargs = {
-        "place_xyz": place_xyz,
-        "motion_environment_cloud": motion_environment_cloud,
-    }
-    if motion_environment_map is not None:
-        workflow_preflight_kwargs["motion_environment_map"] = (
-            motion_environment_map
-        )
-    rows = annotate_grasp_candidate_workflow_preflight(
-        rows,
-        arm,
-        args,
-        target_cloud,
-        scene_cloud if motion_scene_cloud is None else motion_scene_cloud,
-        T_base_camera,
-        current_tcp_pose,
-        plan_label,
-        **workflow_preflight_kwargs,
-    )
-    if getattr(args, "nero_grasp_refine", False):
-        from .nero_refinement import refine_failed_candidates
-        rows = refine_failed_candidates(
-            rows, arm, args, target_cloud,
+    if review_candidates is None:
+        if fixed_candidates:
+            from .graspgenx_evaluation import annotate_fixed_candidates
+            rows = annotate_fixed_candidates(rows, T_base_camera, current_tcp_pose, args)
+        else:
+            rows = annotate_grasp_candidate_physical_aperture(
+                rows,
+                target_cloud,
+                T_base_camera,
+                current_tcp_pose,
+                args,
+            )
+            rows = annotate_grasp_candidate_reachability(rows, T_base_camera, current_tcp_pose, args, arm=arm)
+        workflow_preflight_kwargs = {
+            "place_xyz": place_xyz,
+            "motion_environment_cloud": motion_environment_cloud,
+        }
+        if motion_environment_map is not None:
+            workflow_preflight_kwargs["motion_environment_map"] = (
+                motion_environment_map
+            )
+        rows = annotate_grasp_candidate_workflow_preflight(
+            rows,
+            arm,
+            args,
+            target_cloud,
             scene_cloud if motion_scene_cloud is None else motion_scene_cloud,
-            T_base_camera, current_tcp_pose, plan_label, out_dir,
-            preflight=annotate_grasp_candidate_workflow_preflight,
-            aperture=annotate_grasp_candidate_physical_aperture,
-            reachability=annotate_grasp_candidate_reachability,
-            preflight_options=workflow_preflight_kwargs,
+            T_base_camera,
+            current_tcp_pose,
+            plan_label,
+            **workflow_preflight_kwargs,
         )
+        from .genx_training_log import emit as training_emit
+        if not getattr(args, "nero_grasp_refine", False):
+            for row in rows:
+                training_emit(args, "route", row)
+        if getattr(args, "nero_grasp_refine", False) and not fixed_candidates:
+            from .nero_refinement import refine_failed_candidates
+            rows = refine_failed_candidates(
+                rows, arm, args, target_cloud,
+                scene_cloud if motion_scene_cloud is None else motion_scene_cloud,
+                T_base_camera, current_tcp_pose, plan_label, out_dir,
+                preflight=annotate_grasp_candidate_workflow_preflight,
+                aperture=annotate_grasp_candidate_physical_aperture,
+                reachability=annotate_grasp_candidate_reachability,
+                preflight_options=workflow_preflight_kwargs,
+            )
     # Preserve rejected poses/reasons too. Selection may abort before the
     # normal selected-grasp artifact is written when every route fails.
     save_grasp_candidates_json(rows, out_dir)
@@ -1315,8 +1564,66 @@ def plan_and_maybe_execute_grasp(
                 row['workflow_preflight_reason'] = 'feedback contact evidence or mandatory side observation missing'
         save_grasp_candidates_json(rows, out_dir)
     preview_graspnet_pointcloud(target_cloud, rows, args, out_dir)
+    adapter_collect_mode = bool(getattr(args, "genx_adapter_collect", False))
+    preoffset_override = None
+    if adapter_collect_mode and args.execute and rows:
+        valid_rows = [
+            r for r in rows
+            if r.get("workflow_preflight_ok") and r.get("_workflow_motion_plan") is not None
+        ]
+        failed_rows = [
+            r for r in rows
+            if not (r.get("workflow_preflight_ok") and r.get("_workflow_motion_plan") is not None)
+        ]
+        want_preoffset = False
+        preoffset_pool = rows
+        if not valid_rows:
+            print(
+                f"[genx-collect] 全部 {len(rows)} 个候选未通过初始预检；打开下发前虚拟预偏移窗口（机械臂保持静止）"
+            )
+            want_preoffset = True
+        elif failed_rows and rows[0] in failed_rows:
+            top0 = rows[0]
+            best_ok = valid_rows[0]
+            try:
+                choice = input(
+                    f"[genx-collect] Top-1 候选 #{top0['generator_index']} "
+                    f"(score={float(top0['generator_score']):.3f}) 预检未通过 "
+                    f"({top0.get('workflow_preflight_reason', 'collision/table/ik')})；\n"
+                    f"  输入 v 对碰撞/擦桌候选做下发前虚拟预偏移修正，直接回车跳过采用安全候选 "
+                    f"#{best_ok['generator_index']} (score={float(best_ok['generator_score']):.3f}): "
+                ).strip().lower()
+            except EOFError:
+                choice = ""
+            if choice == "v":
+                want_preoffset = True
+                preoffset_pool = failed_rows + valid_rows
+        if want_preoffset:
+            from .manual_genx_collection import virtual_preoffset_window
+            preoffset_override = virtual_preoffset_window(
+                arm,
+                args,
+                preoffset_pool,
+                target_cloud,
+                scene_cloud if motion_scene_cloud is None else motion_scene_cloud,
+                T_base_camera,
+                current_tcp_pose,
+                plan_label,
+                hooks,
+                place_xyz=place_xyz,
+                motion_environment_cloud=motion_environment_cloud,
+                motion_environment_map=motion_environment_map,
+                out_dir=out_dir,
+            )
+            if preoffset_override is not None:
+                adjusted_row, _ = preoffset_override
+                training_emit(args, "route", adjusted_row)
+                rows = [adjusted_row] + [r for r in rows if r is not adjusted_row]
     try:
-        if args.select_grasp_candidate or args.grasp_candidate_index is not None:
+        if preoffset_override is not None:
+            selected_grasp_row = preoffset_override[0]
+            grasp = selected_grasp_row["grasp"]
+        elif review_candidates is None and (args.select_grasp_candidate or args.grasp_candidate_index is not None):
             grasp, selected_grasp_row = select_grasp_candidate(rows, bgr, intr, out_dir, args)
         else:
             grasp, selected_grasp_row = choose_default_grasp_candidate(rows, gg, args)
@@ -1369,6 +1676,12 @@ def plan_and_maybe_execute_grasp(
             lift_tcp = np.asarray(
                 selected_grasp_row["_workflow_lift_tcp"], dtype=float
             ).reshape(6)
+        if fixed_candidates:
+            from .graspgenx_evaluation import assert_original_pose
+            if not bool(selected_grasp_row.get("_virtual_preoffset_applied", False)):
+                assert_original_pose(selected_grasp_row, grasp_tcp, T_base_camera, args)
+            if selected_grasp_row.get("_workflow_motion_plan") is None:
+                raise PlanNotExecutable("raw GenX execution requires a fixed-pose safety plan")
         planned_start_joints = None
         planned_pre_joints = None
         planned_grasp_joints = None
@@ -1493,6 +1806,8 @@ def plan_and_maybe_execute_grasp(
         applied_advance = (float(getattr(grasp, "nero_tcp_contact_advance", 0.0))
                            if args.graspgenx_contact_advance == "auto" else float(args.graspgenx_contact_advance))
         applied_advance = float(getattr(grasp, "nero_execution_advance_m", applied_advance))
+        if fixed_candidates:
+            applied_advance = 0.0
         args._selected_genx_contact_advance_m = applied_advance
         print("genx_native_tcp_advance =", applied_advance, "mode =", args.graspgenx_contact_advance)
     else:
@@ -1500,6 +1815,8 @@ def plan_and_maybe_execute_grasp(
     baseline_advance = applied_advance if generator_name == "graspgenx" else args.grasp_advance
     args._selected_nero_execution_advance_m = float(
         getattr(grasp, "nero_execution_advance_m", baseline_advance))
+    if fixed_candidates:
+        args._selected_nero_execution_advance_m = 0.0
     if selected_grasp_row is not None and selected_grasp_row.get("nero_refinement_applied", False):
         print("nero_refinement =", selected_grasp_row["nero_refinement_family"],
               "angle_change_deg =", selected_grasp_row["nero_refinement_angle_change_deg"])
@@ -1513,7 +1830,8 @@ def plan_and_maybe_execute_grasp(
         print("rpy_mode      = generated grasp RPY")
     print("pre_tcp       =", np.round(pre_tcp, 6).tolist())
     print("grasp_tcp     =", np.round(grasp_tcp, 6).tolist())
-    print("lift_tcp      =", np.round(lift_tcp, 6).tolist())
+    if not residual_collect:
+        print("lift_tcp      =", np.round(lift_tcp, 6).tolist())
     if selected_grasp_row is not None:
         selected_pregrasp_offset = selected_grasp_row.get(
             "workflow_preflight_pregrasp_offset", None
@@ -1559,7 +1877,9 @@ def plan_and_maybe_execute_grasp(
         print("place_tcp     =", np.round(place_tcp, 6).tolist())
     else:
         place_tcp = None
-        if validation_only_plan:
+        if residual_collect:
+            print("[plan] residual collection uses the open approach and return route")
+        elif validation_only_plan:
             if getattr(args, "post_grasp_hold_joints_deg", None) is not None and not contact_check_only:
                 print("place_tcp     = None (support release followed by requested joint hold; keep closed)")
             else:
@@ -1886,20 +2206,11 @@ def plan_and_maybe_execute_grasp(
         if full_motion_plan is None or not full_motion_plan.after_close or place_tcp is not None:
             return GraspAttemptResult(GraspAttemptStatus.CONFIGURATION_FAILED, False,
                 "joint hold requires a complete guarded no-place grasp plan")
-        from .motion_planning import _motion_context
-        from .post_grasp_rrt import plan_post_grasp_joint_hold
         hold_stages = selected_grasp_row.get("_nero_joint_hold_stages") if selected_grasp_row is not None else None
-        if hold_stages is None:
-            context = _motion_context(full_motion_plan.safety_scene, "carrying",
-                attached_target_tcp=full_motion_plan.attached_target_tcp,
-                closed_gripper_width=full_motion_plan.closed_gripper_width)
-            try:
-                hold_stages = plan_post_grasp_joint_hold(
-                    full_motion_plan.after_close[-1].joints, context, args, f"{plan_label}_joint_hold")
-            except (PlanNotExecutable, UnsafeMotionTarget) as exc:
-                return GraspAttemptResult(GraspAttemptStatus.PLANNING_FAILED, False, str(exc))
-        full_motion_plan = replace(full_motion_plan,
-            after_close=full_motion_plan.after_close + hold_stages)
+        try:
+            full_motion_plan = _with_post_grasp_joint_hold(full_motion_plan, args, plan_label, hold_stages)
+        except (PlanNotExecutable, UnsafeMotionTarget) as exc:
+            return GraspAttemptResult(GraspAttemptStatus.PLANNING_FAILED, False, str(exc))
     if (
         bool(getattr(args, "grasp_motion_path_guard", True))
         and full_motion_plan is not None
@@ -1980,6 +2291,12 @@ def plan_and_maybe_execute_grasp(
     if not args.execute:
         print("[dry-run] Not executing. Re-run with --execute after checking the plan.")
         return GraspAttemptResult(GraspAttemptStatus.PLANNED_ONLY, False, "execute_disabled")
+    teach_before_close = residual_collect or bool(getattr(args, "graspgenx_teach_before_close", False))
+    if teach_before_close and (getattr(args, "_genx_training_scene", None) is None
+            or full_motion_plan is None or selected_grasp_row is None
+            or len(full_motion_plan.before_close) < 2 or not full_motion_plan.empty_recovery):
+        return GraspAttemptResult(GraspAttemptStatus.CONFIGURATION_FAILED, False,
+            "manual grasp review requires a training scene and a complete guarded grasp plan")
     if contact_check_only and (
         full_motion_plan is None or not full_motion_plan.empty_recovery
     ):
@@ -2020,6 +2337,10 @@ def plan_and_maybe_execute_grasp(
                 "open/pregrasp/grasp/close/support-release/joint-hold; keep gripper closed "
                 f"at joints(deg)={args.post_grasp_hold_joints_deg}"
             )
+        if residual_collect:
+            confirmation = f"move to FINAL candidate {selected_idx} {confirmation_word} with jaws open for pose collection"
+        elif teach_before_close:
+            confirmation = f"move to FINAL candidate {selected_idx} {confirmation_word} with jaws open; review before closing"
         if not confirm_motion(
             confirmation
         ):
@@ -2030,21 +2351,113 @@ def plan_and_maybe_execute_grasp(
     grasp_pose_reached = False
     try:
         mark_experiment_stage(args, "gripper_open")
+        training_emit(args, "execution", "start")
         motion_sent = True
         arm.open_gripper(gripper_open_width_cmd, args.gripper_force, args.gripper_settle)
         if not wait_until_gripper_open(arm, args):
             raise GraspNotDetected("gripper did not reach the required open width before pregrasp")
         if full_motion_plan is not None:
-            before_close_execution = _before_close_execution_stages(
-                full_motion_plan, args
-            )
-            grasp_flange_pose, _ = execute_prevalidated_stages(
-                arm,
-                before_close_execution,
-                full_motion_plan.start_joints,
-                full_motion_plan,
-                args,
-            )
+            while True:
+                before_close_execution = _before_close_execution_stages(
+                    full_motion_plan, args
+                )
+                try:
+                    grasp_flange_pose, _ = execute_prevalidated_stages(
+                        arm,
+                        before_close_execution,
+                        full_motion_plan.start_joints,
+                        full_motion_plan,
+                        args,
+                    )
+                    break
+                except (
+                    SafetyStopTriggered,
+                    ControlledMotionStopTriggered,
+                    TorqueCollisionStopTriggered,
+                ) as runtime_exc:
+                    if not adapter_collect_mode:
+                        raise
+                    training_emit(
+                        args,
+                        "execution",
+                        "runtime_interrupted",
+                        {"stage": "before_close", "reason": str(runtime_exc)},
+                    )
+                    print(f"[genx-collect][situation-b] 中途触发实时软停: {runtime_exc}")
+                    try:
+                        untouched = input(
+                            "[genx-collect] 目标和周围物体是否完全未移位？"
+                            "输入 yes 安全撤回高空并虚拟预偏移重进，输入 no 结束本场重拍: "
+                        ).strip().lower()
+                    except EOFError:
+                        untouched = "no"
+                    if untouched not in ("yes", "y"):
+                        raise
+                    if isinstance(runtime_exc, TorqueCollisionStopTriggered):
+                        recover_after_torque_stop(arm, runtime_exc, args)
+                    if hasattr(arm, "allow_controlled_recovery"):
+                        arm.allow_controlled_recovery()
+                    driver_obj = getattr(arm, "arm", None)
+                    speed_setter = getattr(driver_obj, "set_speed_percent", None)
+                    if callable(speed_setter):
+                        speed_setter(int(getattr(args, "nero_speed_percent", 10)))
+                    q_cur_ret = np.asarray(arm.get_joint_angles(), dtype=float).reshape(7)
+                    q_obs = np.asarray(full_motion_plan.start_joints, dtype=float).reshape(7)
+                    from . import runtime as _rt
+                    from .manual_genx_collection import virtual_preoffset_window
+                    retreat_ctx = _rt._motion_context(full_motion_plan.safety_scene, "free_open")
+                    retreat_stage = _rt._plan_tcp_motion_stage(
+                        arm,
+                        _rt._modeled_tcp_pose_for_joints(q_obs, args),
+                        q_cur_ret,
+                        retreat_ctx,
+                        args,
+                        f"{plan_label}_situation_b_retreat",
+                        fixed_joints=q_obs,
+                    )
+                    retreat_plan = replace(
+                        full_motion_plan,
+                        start_joints=q_cur_ret,
+                        before_close=(retreat_stage,),
+                    )
+                    execute_prevalidated_stages(
+                        arm,
+                        _before_close_execution_stages(retreat_plan, args),
+                        q_cur_ret,
+                        retreat_plan,
+                        args,
+                    )
+                    pool = (
+                        [selected_grasp_row]
+                        + [r for r in rows if r is not selected_grasp_row]
+                        if selected_grasp_row is not None
+                        else rows
+                    )
+                    recovered = virtual_preoffset_window(
+                        arm,
+                        args,
+                        pool,
+                        target_cloud,
+                        scene_cloud if motion_scene_cloud is None else motion_scene_cloud,
+                        T_base_camera,
+                        arm.get_tcp_pose(),
+                        plan_label,
+                        hooks,
+                        place_xyz=place_xyz,
+                        motion_environment_cloud=motion_environment_cloud,
+                        motion_environment_map=motion_environment_map,
+                        initial_reason=f"上次中途软停: {runtime_exc}",
+                        out_dir=out_dir,
+                    )
+                    if recovered is None:
+                        raise
+                    selected_grasp_row, full_motion_plan = recovered
+                    grasp_tcp = np.asarray(selected_grasp_row["_workflow_grasp_tcp"], dtype=float).reshape(6)
+                    lift_tcp = np.asarray(selected_grasp_row["_workflow_lift_tcp"], dtype=float).reshape(6)
+                    grasp_flange_pose = full_motion_plan.before_close[-1].flange_pose
+                    training_emit(args, "route", selected_grasp_row)
+                    record_selected_grasp(args, selected_grasp_row, 0.0, plan=full_motion_plan)
+                    training_emit(args, "execution", "start")
         else:
             move_tcp_pose_with_intermediate(
                 arm,
@@ -2082,7 +2495,38 @@ def plan_and_maybe_execute_grasp(
             _capture_contact_check_or_continue(
                 arm, args, out_dir, grasp_tcp, hooks.capture_grasp_contact_snapshot
             )
+        if teach_before_close:
+            from .manual_genx_collection import review_grasp_before_close
+            mark_experiment_stage(args, "manual_grasp_teaching")
+            remaining = [row for row in rows if row is not selected_grasp_row
+                         and row.get("workflow_preflight_ok") and row.get("_workflow_motion_plan") is not None]
+            try:
+                reviewed = review_grasp_before_close(arm, args, selected_grasp_row, full_motion_plan,
+                    target_cloud, T_base_camera, float(lift_tcp[2] - grasp_tcp[2]), plan_label, hooks,
+                    has_next=bool(remaining))
+            except GraspNotDetected as exc:
+                return GraspAttemptResult(GraspAttemptStatus.EXECUTION_FAILED, motion_sent, str(exc))
+            if reviewed == "next":
+                registered = (target_cloud, scene_cloud, T_base_camera, motion_scene_cloud,
+                              motion_environment_cloud, motion_environment_map) if residual_collect else None
+                return _NextGraspReview(remaining, registered)
+            if residual_collect:
+                return GraspAttemptResult(GraspAttemptStatus.MANUAL_COLLECTED, motion_sent,
+                    "open-jaw pose review finished before grasp closure")
+            if reviewed is None:
+                return GraspAttemptResult(GraspAttemptStatus.DECLINED, motion_sent, "operator ended grasp review before closing")
+            reviewed_row, reviewed_plan = reviewed
+            if reviewed_plan is not full_motion_plan:
+                full_motion_plan = reviewed_plan
+                grasp_flange_pose = reviewed_plan.before_close[-1].flange_pose
+                review_dir = os.path.join(out_dir, "taught_grasp")
+                os.makedirs(review_dir, exist_ok=True)
+                save_grasp_motion_plan(review_dir, reviewed_plan)
+                record_selected_grasp(args, reviewed_row, 0.0, plan=reviewed_plan)
+                training_emit(args, "execution", "start")
+            wait_until_grasp_close_pose_ready(arm, grasp_flange_pose, args)
         mark_experiment_stage(args, "gripper_close")
+        training_emit(args, "execution", "closing")
         if args.slow_close_gripper:
             close_status = arm.close_gripper_slow(
                 gripper_open_width_cmd,
@@ -2104,6 +2548,8 @@ def plan_and_maybe_execute_grasp(
             close_status = arm.close_gripper(args.gripper_close_width, args.gripper_force, args.gripper_settle)
         print_current_flange_pose_error(arm, grasp_flange_pose, f"{plan_label}_grasp_close_pose_after")
         record_gripper_close(args, close_status)
+        training_emit(args, "execution", "closed", {"contact_confirmed": getattr(close_status, "contact_detected", None),
+            "stop_reason": getattr(close_status, "stop_reason", None)})
         assert_grasp_detected(close_status, args)
         args._closed_gripper_status = close_status
         if full_motion_plan is not None:
@@ -2177,7 +2623,13 @@ def plan_and_maybe_execute_grasp(
                 arm.get_joint_angles(), dtype=float
             ).reshape(7)
         mark_experiment_stage(args, "grasp_stability_check")
-        sample_grasp_stability(arm, args, close_status)
+        training_stability = sample_grasp_stability(arm, args, close_status)
+        training_emit(args, "execution", "stability", training_stability)
+        if adapter_collect_mode:
+            from .manual_genx_collection import prompt_physical_grasp_result
+            phys = prompt_physical_grasp_result(args)
+            if phys is not None:
+                training_emit(args, "execution", "physical_result", phys)
         if place_tcp is not None and not execution_validation_only:
             if full_motion_plan is None:
                 move_tcp_pose_with_intermediate(
@@ -2333,6 +2785,11 @@ def plan_and_maybe_execute_grasp(
             mark_experiment_stage(args, "gripper_close", failure=True)
             print(f"[abort] grasp not detected: {exc}")
             print("[abort] Lift/place were skipped. Retracting and recovering to initial pose.")
+            if adapter_collect_mode and grasp_pose_reached:
+                from .manual_genx_collection import prompt_physical_grasp_result
+                phys = prompt_physical_grasp_result(args, default_result="f")
+                if phys is not None:
+                    training_emit(args, "execution", "physical_result", phys)
         if grasp_pose_reached and full_motion_plan is not None:
             try:
                 recovery_stages = list(

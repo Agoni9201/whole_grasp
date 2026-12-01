@@ -241,6 +241,20 @@ def test_impedance_zero_torque_at_target():
     assert np.allclose(tau, 0.0, atol=1e-9)
 
 
+def test_arrival_assist_increases_small_position_effort_within_existing_clamp():
+    target_delta = np.array([.010, 0, 0])
+    cfg = _base_cfg(target_tcp=_POS + target_delta, max_position_error=.015)
+    loop = _bare_loop()
+    q = np.zeros(7)
+    base, _, _, _ = loop._compute_impedance_torque(q, q, cfg)
+    cfg.route_arrival_assist = 1.0
+    assisted, _, _, _ = loop._compute_impedance_torque(q, q, cfg)
+    cfg.target_tcp = _POS + 3 * target_delta
+    clamped, _, _, _ = loop._compute_impedance_torque(q, q, cfg)
+    np.testing.assert_allclose(assisted, 1.5 * base)
+    np.testing.assert_allclose(clamped, assisted)
+
+
 def test_impedance_backward_compatible_when_optional_none():
     # All new fields default None -> the old panthera-real law path is unchanged.
     cfg = _base_cfg()

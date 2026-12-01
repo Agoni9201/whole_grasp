@@ -7,6 +7,7 @@ from .active_view_scoring import (
     _direction_context_penalty,
 )
 from .types import UnsafeMotionTarget
+from .table_workspace import crop_points as crop_table_points
 
 
 def _prepare_active_obstacle_cloud(scene_pts, target_pts, target_center, args, source_is_non_target_mask=False):
@@ -178,7 +179,8 @@ def _nearest_obstacle_distance(point_base, obstacle_pts):
 
 def _active_motion_scene_points(target_pts, scene_pts, args):
     clouds = []
-    # Use the complete captured scene for motion safety.  The target/table
+    # Use the captured scene (or explicitly selected tabletop workspace) for
+    # motion safety. The target/table
     # exclusions used for NBV scoring are intentionally not used here: the arm
     # must not sweep through the selected object, basket, mat, or table either.
     for cloud in (scene_pts, target_pts):
@@ -191,6 +193,9 @@ def _active_motion_scene_points(target_pts, scene_pts, args):
             raise UnsafeMotionTarget("active path guard has no valid scene points")
         return np.zeros((0, 3), dtype=np.float32)
     points = np.concatenate(clouds, axis=0).astype(np.float32)
+    points = crop_table_points(points, args)
+    if not len(points):
+        raise UnsafeMotionTarget("Active safety cloud is empty inside table workspace")
     # Prepare the complete safety cloud once.  Candidate scoring evaluates many
     # joint paths; repeatedly voxelising the raw RGB-D cloud would otherwise add
     # seconds of latency without changing the collision decision.
@@ -199,6 +204,8 @@ def _active_motion_scene_points(target_pts, scene_pts, args):
         keys = np.floor(points / voxel).astype(np.int64)
         _, unique_indices = np.unique(keys, axis=0, return_index=True)
         points = points[np.sort(unique_indices)]
+    from .pointcloud_fusion import filter_active_motion_noise
+    points = filter_active_motion_noise(points, target_pts, args, "active_scene_union")
     cap = int(max(getattr(args, "active_path_obstacle_cap", 50000), 1))
     if points.shape[0] > cap:
         if bool(getattr(args, "motion_path_fail_on_obstacle_cap", True)):

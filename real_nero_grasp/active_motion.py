@@ -102,6 +102,8 @@ def _prepare_active_route_safety_scene(
     full_scene = bounded_motion_points_fn(
         np.vstack([full_scene, target_points]), args
     )
+    from .pointcloud_fusion import filter_active_motion_noise
+    full_scene = filter_active_motion_noise(full_scene, target_points, args, label)
     if full_scene.shape[0] == 0 and bool(
         getattr(args, "active_path_require_scene", True)
     ):
@@ -124,17 +126,25 @@ def _subdivide_active_direct_stage(
     stage,
     args,
     *,
+    waypoint_count=None,
     urdf_chain_geometry_hook=None,
     tcp_pose_for_flange_pose_hook=None,
 ):
-    """Optionally turn one validated return edge into small joint commands.
-
-    The collision validator samples a linear joint edge, but Nero ``move_j``
-    receives only one endpoint and may progress the seven axes at different
-    rates.  Active-view returns enable these micro-waypoints by default so the
-    measured multi-axis motion stays closer to the collision-checked linear
-    joint edge.
-    """
+    """Place intermediate joint targets on a previously validated edge."""
+    q_start = np.asarray(q_start, dtype=float).reshape(7)
+    q_goal = np.asarray(stage.joints, dtype=float).reshape(7)
+    delta = q_goal - q_start
+    if waypoint_count is None:
+        waypoint_step_deg = float(
+            getattr(args, "active_return_execution_waypoint_deg", None) or 0.0
+        )
+        if waypoint_step_deg <= 0.0:
+            return (stage,)
+        waypoint_count = int(np.ceil(
+            np.rad2deg(np.max(np.abs(delta))) / max(waypoint_step_deg, 1.0)
+        ))
+    if waypoint_count <= 1:
+        return (stage,)
     urdf_chain_geometry_fn = _resolve_collision_hook(
         "_urdf_chain_geometry", urdf_chain_geometry_hook
     )
@@ -143,32 +153,9 @@ def _subdivide_active_direct_stage(
         if tcp_pose_for_flange_pose_hook is None
         else tcp_pose_for_flange_pose_hook
     )
-    q_start = np.asarray(q_start, dtype=float).reshape(7)
-    q_goal = np.asarray(stage.joints, dtype=float).reshape(7)
-    delta = q_goal - q_start
-    waypoint_step_deg = float(
-        getattr(args, "active_return_execution_waypoint_deg", 0.0)
-    )
-    if waypoint_step_deg <= 0.0:
-        return (stage,)
-    waypoint_step_deg = max(waypoint_step_deg, 1.0)
-    count = max(
-        1,
-        int(
-            np.ceil(
-                float(np.rad2deg(np.max(np.abs(delta)))) / waypoint_step_deg
-            )
-        ),
-    )
-    if count == 1:
-        return (stage,)
     stages = []
-    for index in range(1, count + 1):
-        if index == count:
-            stages.append(stage)
-            continue
-        alpha = float(index) / float(count)
-        joints = q_start + alpha * delta
+    for index in range(1, waypoint_count):
+        joints = q_start + (index / waypoint_count) * delta
         _, T_base_flange = urdf_chain_geometry_fn(joints, args)
         flange_pose = _as_pose_list(T_base_flange)
         if args.min_flange_z is not None and float(flange_pose[2]) < float(
@@ -181,16 +168,30 @@ def _subdivide_active_direct_stage(
         tcp_pose = tcp_pose_for_flange_pose_fn(flange_pose, args)
         stages.append(
             PlannedJointStage(
-                label=f"{stage.label}_waypoint_{index}of{count}",
+                label=f"{stage.label}_waypoint_{index}of{waypoint_count}",
                 tcp_pose=np.asarray(tcp_pose, dtype=float).reshape(6),
                 flange_pose=np.asarray(flange_pose, dtype=float).reshape(6),
                 joints=np.asarray(joints, dtype=float).reshape(7),
                 phase=str(stage.phase),
                 min_tcp_z=stage.min_tcp_z,
                 runtime_min_tcp_z_slack=stage.runtime_min_tcp_z_slack,
+                path_clearance_margin=stage.path_clearance_margin,
             )
         )
+    stages.append(stage)
     return tuple(stages)
+
+
+def _independent_joint_progress_residual_deg(q_start, q_target):
+    """Bound the guard's line-projection residual for independent axis progress."""
+    delta = np.asarray(q_target, dtype=float) - np.asarray(q_start, dtype=float)
+    squared = np.square(delta)
+    total = float(squared.sum())
+    if total <= 1e-12:
+        return 0.0
+    # An axis deviates most when it reaches its target while all other
+    # axes are still at their starts, or vice versa.
+    return float(np.rad2deg(np.max(np.abs(delta) * (1.0 - squared / total))))
 
 
 def plan_active_direct_route(
@@ -356,9 +357,6 @@ def plan_active_direct_route(
     if retreat_height > 0.0 or bool(enforce_single_stage_return):
         route_stages.extend(subdivide_fn(q_previous, stage, args))
     else:
-        # Center/outbound observation moves keep their existing one-command
-        # behavior.  The measured-path deviation that motivated this change
-        # was specific to the long side-view return edge.
         route_stages.append(stage)
     minimum_margin_deg = required_margin_fn(
         args,

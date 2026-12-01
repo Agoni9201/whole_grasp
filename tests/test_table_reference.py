@@ -7,6 +7,32 @@ from scipy.spatial.transform import Rotation
 from real_nero_grasp.table_reference import fit_table_reference
 
 
+def test_movable_contact_tags_follow_registered_depth_and_keep_mixed_voxels(tmp_path):
+    import cv2
+    from real_nero_grasp.table_reference import _registered_movable_occupancy, _tag_movable_contact_points
+    from real_nero_grasp.types import DynamicEnvironmentMap
+
+    mask = np.zeros((8, 8), dtype=np.uint8)
+    mask[4, 4] = 255
+    cv2.imwrite(str(tmp_path / "movable_contact_mask.png"), mask)
+    np.save(tmp_path / "depth_m.npy", np.full((8, 8), 0.3, dtype=np.float32))
+    registration = np.eye(4)
+    registration[:3, 3] = [.02, -.01, .01]
+    metadata = dict(T_base_camera=np.eye(4).tolist(), intrinsics=dict(fx=100, fy=100, cx=4, cy=4))
+    points = np.array([[.001, .001, .301], [.014, .001, .301], [.001, .001, .33]]) + registration[:3, 3]
+    tags = _tag_movable_contact_points(points, tmp_path, metadata, registration, .005)
+    np.testing.assert_array_equal(tags, [255, 0, 0])
+    environment = DynamicEnvironmentMap(points[:2], points[2:])
+    views = [(points, tags)]
+    np.testing.assert_allclose(_registered_movable_occupancy(environment, views, 0), points[:1])
+    assert not len(_registered_movable_occupancy(environment, views, .308))
+    weak_view = (points[:1] + .0001, np.array([127], dtype=np.uint8))
+    assert not len(_registered_movable_occupancy(environment, [weak_view], 0))
+    np.testing.assert_allclose(_registered_movable_occupancy(environment, [*views, weak_view], 0), points[:1])
+    views.append((points[:1] + .0001, np.zeros(1, dtype=np.uint8)))
+    assert not len(_registered_movable_occupancy(environment, views, 0))
+
+
 def scene(tilt_deg=3., height=.020):
     x, y = np.meshgrid(np.linspace(-.70, -.30, 45), np.linspace(-.20, .20, 40))
     table = np.c_[x.ravel(), y.ravel(), np.zeros(x.size)]
@@ -33,11 +59,12 @@ def test_confirmed_plane_corrects_scene_rigidly_without_deleting_obstacles(tilt_
     assert report["max_correction_tilt_deg"] == 6.
 
 
-def test_nonzero_physical_reference_is_not_silently_replaced_with_zero():
-    points, count = scene(height=.030)
-    transform, _ = fit_table_reference(points, [-.5, 0], .015)
+@pytest.mark.parametrize('reference_z', [-.008,.015])
+def test_nonzero_physical_reference_is_not_silently_replaced_with_zero(reference_z):
+    points, count = scene(height=.010)
+    transform, _ = fit_table_reference(points, [-.5, 0], reference_z)
     corrected = points @ transform[:3, :3].T + transform[:3, 3]
-    np.testing.assert_allclose(corrected[:count, 2], .015, atol=1e-6)
+    np.testing.assert_allclose(corrected[:count, 2], reference_z, atol=1e-6)
 
 
 @pytest.mark.parametrize("tilt,height,reason", [(6.1, .020, "tilt"), (9., .020, "tilt"), (0., .050, "envelope")])
@@ -60,6 +87,18 @@ def test_table_reference_is_opt_in_cli(monkeypatch):
     from real_nero_grasp.cli import parse_args
     monkeypatch.setattr("sys.argv", ["runner", "--calib-json", "unused.json"])
     assert parse_args().grasp_table_reference_z is None
+
+
+@pytest.mark.parametrize("extra, expected", [
+    ([], (-.008, None)),
+    (["--active-view", "--table-workspace-crop"], (-.008, -.008)),
+    (["--active-view", "--table-workspace-crop", "--table-z", "0"], (0., 0.)),
+])
+def test_orbbec_table_height_shared_by_workspace_and_guard(monkeypatch, extra, expected):
+    from real_nero_grasp.cli import parse_args
+    monkeypatch.setattr("sys.argv", ["runner", "--config", "config/pipeline_orbbec.yaml", *extra])
+    args = parse_args()
+    assert (args.table_z, args.grasp_table_reference_z) == expected
 
 
 def test_reference_requires_active_centered_observations(tmp_path):

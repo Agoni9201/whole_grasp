@@ -421,6 +421,10 @@ class GraspGenXSampler:
 
         data_batch = collate([data])
         grasp_key = "grasps"
+        # Optional data-only observer; never changes points or model parameters.
+        observer = getattr(self, "training_observer", None)
+        if observer is not None:
+            observer(data["points"], obj_pcd_center)
         with torch.inference_mode():
             grasp_key = "grasps_pred"
             self.model.grasp_generator.num_grasps_per_object = num_grasps
@@ -432,6 +436,9 @@ class GraspGenXSampler:
         grasps = model_outputs[grasp_key][0]
 
         grasp_conf = model_outputs["grasp_confidence"][0][:, 0]
+        output_observer = getattr(self, "training_output_observer", None)
+        if output_observer is not None:
+            output_observer(grasps, grasp_conf, obj_pcd_center)
         logger.info(
             f"Confidences min: {grasp_conf.min():.5f}, max: {grasp_conf.max():.5f}"
         )
