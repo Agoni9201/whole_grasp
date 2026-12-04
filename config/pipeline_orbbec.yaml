@@ -22,7 +22,7 @@ wrist_camera:
   warmup: 30
   # Current 100mm opening: use the saved two-finger outlines and filter black pixels inside.
   self_mask: true
-  self_mask_calibration: orbbec_self_mask_20261111_cp0f_100mm_reference.json
+  self_mask_calibration: orbbec_self_mask_20261202_cp0f_100mm_reference.json
   grasp_calib_json: 2026-11-26_11-11-14_calibration.json
   grasp_convention: flange_camera_xyzw
   collision_geometry: gemini_335_boxes
@@ -30,7 +30,9 @@ wrist_camera:
   servo_convention: link7_cam
   servo_mount_frame: feedback_link7
 grasp:
-  table_z: -0.008  # Tabletop height in the Nero base frame, in metres.
+  table_z: -0.005  # Fallback horizontal height (m); superseded by table_plane below.
+  # Contact-calibrated physical tabletop plane [nx, ny, nz, d] in base_link (2026-12-03, --contact cad, tilt=1.51deg, rms=1.21mm).
+  table_plane: [0.0260103421327, 0.0043780793327, 0.99965208674, 0.00710788653186]
   yolo_weights: ../models/food18_visible_dual_v2_nov25_best.pt
   post_grasp_hold_joints_deg: [-0.002, 0.0, 0.002, 100.6, 0.0, 0.0, 0.0]
 servo:

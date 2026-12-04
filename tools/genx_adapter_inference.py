@@ -67,7 +67,9 @@ class DenoisingAdapter:
         self.adapter = adapter.requires_grad_(False).to(next(generator.parameters()).device)
         self.scene_geometry = scene_geometry
         self.camera = read_pose(request["T_base_camera"])
-        self.table = (request["table_z"], request["table_margin"])
+        plane = request.get("physical_table_plane_base", [0., 0., 1., -request["table_z"]])
+        self.table_normal = plane[:3]
+        self.table = (-plane[3], request["table_margin"])
         self.position = float(options["lambda_position"])
         self.rotation = float(options["lambda_rotation"])
         self.steps = []
@@ -89,7 +91,7 @@ class DenoisingAdapter:
         transform = self.camera.copy()
         transform[:3, 3] += self.camera[:3, :3] @ np.asarray(center_camera)
         self.geometry = self.scene_geometry(
-            self.environment, transform, [0, 0, 1], *self.table, self.joints, self.limits)
+            self.environment, transform, self.table_normal, *self.table, self.joints, self.limits)
         if self.geometry.shape != (39,) or not torch.isfinite(self.geometry).all():
             raise ValueError("Adapter geometry must contain 39 finite features")
         self.conditions = None

@@ -3018,6 +3018,19 @@ def _active_side_capture_overlap_ok(
                 )
             )
         )
+        # Novel vertical faces can exceed the all-point p95 despite precise overlap.
+        keep = keep or bool(
+            center_delta
+            <= float(getattr(args, "active_round_fusion_max_center_delta", 0.040))
+            and int(overlap["pairs"]) >= int(args.active_reg_min_pairs)
+            and float(overlap["overlap_ratio"])
+            >= float(getattr(args, "active_reg_icp_min_overlap_ratio", 0.08))
+            and np.isfinite(float(overlap["median"]))
+            and float(overlap["median"]) <= float(args.active_reg_max_median)
+            and np.isfinite(float(overlap["p95"]))
+            and float(overlap["p95"]) <= float(args.active_reg_max_p95)
+            and (not table_requested or table_info.get("reason") == "accepted")
+        )
     else:
         center_delta = float("nan")
         keep = bool(

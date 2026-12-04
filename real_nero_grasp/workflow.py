@@ -237,7 +237,27 @@ def run_single_grasp(args, *, hooks):
             out_dir,
             target_label=inst.get("label", "unknown"),
         )
-        preview_reconstructed_cloud(target_cloud, scene_cloud, args)
+        if bool(getattr(args, "preview_cloud", False)):
+            preview_T_base_camera = None
+            try:
+                preview_T_base_camera = T_base_camera_from_flange(arm, args)
+            except Exception as exc:
+                print(
+                    f"[cloud][preview][warn] camera pose unavailable for preview cleaning: "
+                    f"{type(exc).__name__}: {exc}"
+                )
+            prev_T = getattr(args, "_preview_T_base_camera", None)
+            args._preview_T_base_camera = preview_T_base_camera
+            try:
+                preview_reconstructed_cloud(target_cloud, scene_cloud, args)
+            finally:
+                if prev_T is None:
+                    if hasattr(args, "_preview_T_base_camera"):
+                        delattr(args, "_preview_T_base_camera")
+                else:
+                    args._preview_T_base_camera = prev_T
+        else:
+            preview_reconstructed_cloud(target_cloud, scene_cloud, args)
         mark_experiment_stage(args, "clear_policy")
         captured = _initial_clear_assessment(maybe_clear_obstacles_before_active, arm, args, captured)
         if captured is None:
@@ -313,11 +333,14 @@ def run_single_grasp(args, *, hooks):
             if bool(getattr(args, 'active_grasp_feedback', False)):
                 feedback = args._active_feedback_session
                 feedback.write_summary(out_dir)
-                if (feedback.valid_sides < 1 or active_result.kept_view_count < 2
+                if (feedback.valid_sides < feedback.min_sides or active_result.kept_view_count < feedback.min_sides + 1
                         or not active_result.restore_ok or feedback.expired):
                     return with_workflow_motion(args, GraspAttemptResult(
                         GraspAttemptStatus.CAPTURE_FAILED, False,
-                        'feedback requires one retained side at a verified center within the observation/time budget'))
+                        f'feedback requires {feedback.min_sides} retained sides at a verified center within the observation/time budget'))
+                if feedback.blocked_by_occupied:
+                    return with_workflow_motion(args, GraspAttemptResult(
+                        GraspAttemptStatus.PLANNING_FAILED, False, feedback.decision))
             if bool(
                 getattr(args, "_force_active_center_relocalize", False)
             ):

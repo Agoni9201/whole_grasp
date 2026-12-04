@@ -393,9 +393,11 @@ E0 绕过 Adapter。E2 和 E3 在去噪中使用位置和旋转强度各 `0.75`�
 
 用于采集支撑单 Adapter（$\tilde{\epsilon}_\theta = \epsilon_\theta + \alpha_t g_\phi$）纯残差训练与具身约束引导训练的自包含 5 文件场景包（`scene_meta.json`、`object_points.npy`、`environment_points.npy`、`raw_grasps.json`、`refined_grasps.json`，可直接打包拷贝至另一台训练机）。全程自动继承 `scripts/run_grasp_safe.sh` 的顺滑执行参数（`--move-j-single-edge-async`、`--nero-max-joint-acc 0.8`、`--nero-fine-speed-percent 4`、`--target-approach-async-subdivide`），关闭一切启发式姿态/深度修补，保留全部原生 `E0` 候选。
 
+闭爪后的抬升前复查（`support_release ... live_preflight`）使用物体相对 TCP 的附着点云，计算它到掌部及安装法兰 CAD 表面的有符号距离；采集入口显式设置 `--motion-payload-robot-clearance 0.005`，规划、执行前复查及运行时的这项检查均保留 5 mm 余量。夹指与目标的正常接触继续允许。掌部 CAD 成为最紧约束时，路径日志标记 `geometry=body_cad`；负距离表示模型内穿透。环境、桌面、机械臂和相机仍执行各自的碰撞检查。
+
 ```bash
 # 采训练集（默认 train，只需写物体名）
-bash scripts/collect_genx_adapter.sh cucumber
+bash scripts/collect_genx_adapter.sh banana
 bash scripts/collect_genx_adapter.sh radish
 
 # 采离线测试集（第二个参数填 test）

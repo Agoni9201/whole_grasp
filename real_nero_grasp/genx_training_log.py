@@ -564,7 +564,8 @@ class Scene:
             if origin.shape != (3,) or not np.isfinite(origin).all():
                 raise ValueError("model point-cloud origin must be three finite camera coordinates")
             local = np.eye(4); local[:3, 3] = origin
-            base_centered = transform(self.camera @ local)
+            model_frame = transform(model_meta.get("T_camera_model_frame", np.eye(4)))
+            base_centered = transform(self.camera @ model_frame @ local)
             points = points32(centered.astype(np.float64) @ base_centered[:3, :3].T + base_centered[:3, 3])
             np.save(self.path / "object_points.npy", points, allow_pickle=False)
             self.meta["T_base_object_points"] = np.eye(4).tolist()

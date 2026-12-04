@@ -431,7 +431,12 @@ def parse_args():
     p.add_argument("--mgpc-checkpoint", default=str(PROJECT_ROOT / "third_party/MGPC/pretrained/ckpt_8192.pt"))
     p.add_argument("--mgpc-timeout", type=float, default=180.0)
     p.add_argument("--mgpc-seed", type=int, default=0)
-    p.add_argument("--active-grasp-feedback", action="store_true", help="Opt in to measured-first completion and grasp-conditioned NBV; require one valid side and at most two attempts")
+    p.add_argument("--active-grasp-feedback", action="store_true", help="Opt in to measured-first completion and grasp-conditioned NBV; default to one valid side and at most two attempts")
+    p.add_argument("--feedback-min-sides", type=int, choices=[0, 1, 2], default=None,
+                   help="Minimum valid sides; defaults to required view count minus center, or one side")
+    p.add_argument("--feedback-fast-probe", action=argparse.BooleanOptionalAction, default=None,
+                   help="Use endpoint IK and measured finger occupancy for observation probes only")
+    p.add_argument("--feedback-max-sweep-unknown", type=float, default=.35)
     p.add_argument("--feedback-max-attempts", type=int, choices=[1, 2], default=2)
     p.add_argument("--feedback-candidate-limit", type=int, default=12)
     p.add_argument("--feedback-probe-preflight-max-candidates", type=int, default=6,
@@ -795,7 +800,7 @@ def parse_args():
     p.add_argument("--motion-self-filter-finger-back", type=float, default=0.065)
     p.add_argument("--motion-self-filter-finger-front", type=float, default=0.020)
     p.add_argument("--motion-target-tool-contact-length", type=float, default=0.045, help="Distal flange-to-TCP segment allowed to contact the selected target during final approach")
-    p.add_argument("--motion-payload-robot-clearance", type=float, default=0.005, help="Clearance between an attached target and arm/camera primitives outside the distal grasp contact segment")
+    p.add_argument("--motion-payload-robot-clearance", type=float, default=0.005, help="Attached-target clearance from palm CAD and arm/camera primitives; palm CAD retains this margin during planning and runtime (default 5 mm); contact fingers are exempt")
     p.add_argument("--motion-payload-table-percentile", type=float, default=10.0, help="Robust lower percentile used for attached-target table clearance so isolated low depth outliers do not define the payload floor")
     p.add_argument("--motion-payload-support-plane-clearance", type=float, default=0.0, help="Physical support-plane offset used only for attached-payload/table contact; independent of TCP/tool table clearance")
     p.add_argument("--motion-pickup-table-support-tolerance", type=float, default=0.005, help="Additional robust-bottom tolerance allowed only while initially lifting a target from its table support")
@@ -1059,6 +1064,8 @@ def parse_args():
     p.add_argument("--min-grasp-z", type=float, default=None)
     p.add_argument("--min-flange-z", type=float, default=0.08)
     p.add_argument("--table-guard-enable", action="store_true", help="Stop execution if current/target TCP goes below the configured table guard height")
+    p.add_argument("--table-plane", type=lambda value: [float(x) for x in value.split(",")],
+                   default=None, help="Physical table plane nx,ny,nz,d in base_link")
     p.add_argument("--table-z", type=float, default=None, help="Table plane height in robot base frame, metres (default 0 without a configured height)")
     p.add_argument("--table-tcp-clearance", type=float, default=0.03, help="Minimum TCP clearance above table_z before protection triggers")
     p.add_argument("--table-tool-bottom-offset", type=float, default=0.005, help="Extra TCP height margin for the lowest gripper/tool point below TCP")
@@ -1232,6 +1239,14 @@ def parse_args():
     from cameras.options import apply_pipeline_defaults
     apply_pipeline_defaults(p)
     args = p.parse_args()
+    if args.table_plane is not None:
+        from .table_plane import TablePlane
+        try:
+            args.table_plane = TablePlane.from_plane(args.table_plane).to_list()
+        except ValueError as exc:
+            p.error(str(exc))
+        if args.grasp_table_reference_z is None:
+            args.grasp_table_reference_z = float(TablePlane.from_args(args).z_at([0., 0.]))
     if (args.table_workspace_crop and args.grasp_table_reference_z is None
             and p.get_default("table_z") is not None):
         args.grasp_table_reference_z = args.table_z
@@ -1277,7 +1292,7 @@ def parse_args():
         if (not args.active_view or not args.active_center_first
                 or args.grasp_table_reference_z is None
                 or not np.isfinite([args.grasp_table_reference_z, args.table_z]).all()
-                or not np.isclose(args.grasp_table_reference_z, args.table_z, atol=1e-6, rtol=0)):
+                or (args.table_plane is None and not np.isclose(args.grasp_table_reference_z, args.table_z, atol=1e-6, rtol=0))):
             p.error('--table-workspace-crop requires centered active views and matching finite --grasp-table-reference-z / --table-z heights')
         if not np.isfinite(args.table_workspace_margin) or not 0 <= args.table_workspace_margin <= .05:
             p.error('--table-workspace-margin must be finite and between 0 and 0.05 m')

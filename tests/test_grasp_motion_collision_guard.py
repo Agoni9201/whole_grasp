@@ -13,6 +13,7 @@ import real_nero_single_grasp_runner as runner
 
 def motion_args():
     return SimpleNamespace(
+        tcp_offset=[0.165, 0.0, -0.025, 0.0, 0.0, 0.0],
         motion_path_min_clearance=0.020,
         motion_runtime_stop_clearance=0.008,
         motion_target_non_tool_clearance=0.005,

@@ -6,12 +6,13 @@ from typing import NamedTuple
 
 import cv2
 import numpy as np
+from .table_plane import TablePlane
 from scipy.spatial import cKDTree
 from scipy.spatial.transform import Rotation as R
 
 from tools.real_nero_point_test import handeye_transform
 from real_nero_grasp.grasp_geometry import _axis_vector
-from real_nero_grasp.gripper_geometry import OPEN_FINGER_CAD_PADDING_M, open_finger_cad
+from real_nero_grasp.gripper_geometry import OPEN_FINGER_CAD_PADDING_M, gripper_body_cad, open_finger_cad
 from real_nero_grasp.pointcloud_fusion import _points_from_cloud, transform_cloud
 from real_nero_grasp.transforms import (
     _as_pose_list,
@@ -123,6 +124,11 @@ def assert_table_guard_target_tcp(tcp_pose, args, label):
         return
     tcp_pose = np.asarray(tcp_pose, dtype=float).reshape(6)
     min_z = table_guard_min_tcp_z(args)
+    if getattr(args, "table_plane", None) is not None:
+        plane = TablePlane.from_args(args)
+        min_z = float(plane.z_at(tcp_pose[:2])) + (
+            float(getattr(args, "table_tcp_clearance", 0.))
+            + float(getattr(args, "table_tool_bottom_offset", 0.))) / plane.normal[2]
     if float(tcp_pose[2]) < min_z:
         raise UnsafeMotionTarget(
             f"{label} target TCP z={float(tcp_pose[2]):.4f}m below table guard "
@@ -1365,7 +1371,7 @@ def assert_pickup_payload_table_start(scene, args, label):
         ),
         0.0,
     )
-    raw_clearance = payload_bottom - table_plane
+    raw_clearance = _payload_table_clearance(target_base, floor_percentile, args)
     clearance = raw_clearance + support_tolerance
     print(
         f"[{label}][payload-precheck] bottom_p{floor_percentile:g}="
@@ -1389,6 +1395,13 @@ def assert_pickup_payload_table_start(scene, args, label):
             "additional downward penetration"
         )
     return raw_clearance
+
+
+def _payload_table_clearance(points, percentile, args):
+    if getattr(args, "table_plane", None) is None:
+        return float(np.percentile(np.asarray(points)[:, 2], percentile)) - _payload_support_plane_z(args)
+    return float(np.percentile(TablePlane.from_args(args).signed_height(points), percentile)
+                 - float(getattr(args, "motion_payload_support_plane_clearance", 0.)))
 
 
 def _payload_support_plane_z(args):
@@ -1439,7 +1452,9 @@ def _build_initial_support_release(
     if target.shape[0] == 0 or environment.shape[0] == 0:
         return None
 
-    table_z = _payload_support_plane_z(args)
+    table_z = (_payload_support_plane_z(args) if getattr(args, "table_plane", None) is None
+               else -TablePlane.from_args(args).d + float(
+                   getattr(args, "motion_payload_support_plane_clearance", 0.)))
     plane_band = max(
         float(getattr(args, "motion_support_plane_band", 0.004)), 0.001
     )
@@ -1447,7 +1462,14 @@ def _build_initial_support_release(
         float(getattr(args, "motion_support_target_bottom_tolerance", 0.020)),
         plane_band,
     )
-    target_bottom = float(np.percentile(target[:, 2], 5.0))
+    plane = TablePlane.from_args(args)
+    def support_height(points):
+        if getattr(args, "table_plane", None) is None:
+            return points[:, 2]
+        return plane.signed_height(points) - plane.d
+    target_heights = support_height(target)
+    environment_heights = support_height(environment)
+    target_bottom = float(np.percentile(target_heights, 5.0))
     xy_margin = min(
         max(float(getattr(args, "motion_support_xy_margin", 0.003)), 0.0),
         0.003,
@@ -1534,8 +1556,8 @@ def _build_initial_support_release(
         local_candidates = environment[
             within_dilated_hull
             & (nearest_target_distance <= max_support_distance)
-            & (environment[:, 2] >= target_bottom - max_gap)
-            & (environment[:, 2] <= target_bottom + 0.002)
+            & (environment_heights >= target_bottom - max_gap)
+            & (environment_heights <= target_bottom + 0.002)
         ]
         min_points = max(
             int(getattr(args, "motion_support_min_points", 8)), 3
@@ -1547,9 +1569,9 @@ def _build_initial_support_release(
                 f"target z5={target_bottom:.4f}m table_z={table_z:.4f}m"
             )
             return None
-        support_plane_z = float(np.median(local_candidates[:, 2]))
+        support_plane_z = float(np.median(support_height(local_candidates)))
         local_mad = float(
-            np.median(np.abs(local_candidates[:, 2] - support_plane_z))
+            np.median(np.abs(support_height(local_candidates) - support_plane_z))
         )
         local_max_mad = max(
             float(
@@ -1576,10 +1598,10 @@ def _build_initial_support_release(
         )
 
     support_mask = (
-        (np.abs(environment[:, 2] - support_plane_z) <= support_plane_band)
+        (np.abs(environment_heights - support_plane_z) <= support_plane_band)
         & within_dilated_hull
         & (nearest_target_distance <= max_support_distance)
-        & (environment[:, 2] <= target_bottom + 0.002)
+        & (environment_heights <= target_bottom + 0.002)
     )
     support = environment[support_mask]
     min_points = max(
@@ -1591,8 +1613,8 @@ def _build_initial_support_release(
             f"{support.shape[0]}/{min_points} local plane points"
         )
         return None
-    median_z = float(np.median(support[:, 2]))
-    mad_z = float(np.median(np.abs(support[:, 2] - median_z)))
+    median_z = float(np.median(support_height(support)))
+    mad_z = float(np.median(np.abs(support_height(support) - median_z)))
     max_mad = max(
         float(getattr(args, "motion_support_plane_max_mad", 0.002)), 0.0005
     )
@@ -1639,7 +1661,7 @@ def _build_initial_support_release(
         ),
         0.010,
     )
-    target_z_low, target_z_high = np.percentile(target[:, 2], [1.0, 99.0])
+    target_z_low, target_z_high = np.percentile(target_heights, [1.0, 99.0])
     target_contact_z_margin = min(
         max(
             float(
@@ -1660,8 +1682,8 @@ def _build_initial_support_release(
         (~support_mask)
         & within_target_contact_hull
         & (nearest_target_distance <= target_contact_distance)
-        & (environment[:, 2] >= target_z_low - target_contact_z_margin)
-        & (environment[:, 2] <= target_z_high + target_contact_z_margin)
+        & (environment_heights >= target_z_low - target_contact_z_margin)
+        & (environment_heights <= target_z_high + target_contact_z_margin)
     )
 
     strict_environment = environment[~support_mask]
@@ -1836,26 +1858,29 @@ def _motion_configuration_metrics(
                 "source": str(source),
             }
 
-    def consider(points, shape, source, required):
+    def consider(points, shape, source, required, *, body_cad=None, body_points_tcp=None):
         nonlocal best
         primitive = shape[3]
         pts = np.asarray(points, dtype=np.float32).reshape(-1, 3)
         if pts.shape[0] == 0:
             return
         finger = finger_cad.get(primitive)
+        cad = body_cad if body_cad is not None else finger
         finger_samples = None
-        if finger is None:
+        if cad is None:
             surface_distances = _primitive_distances(pts, shape, point_segment_distances)
             nearest_index = int(np.argmin(surface_distances))
             clearance = float(surface_distances[nearest_index])
+        elif body_cad is not None:
+            nearest_index, clearance = body_cad.nearest_tcp(body_points_tcp)
         else:
             sample_count = getattr(args, "graspgenx_finger_clearance_samples", 1)
-            if source == "environment" and sample_count > 1:
+            if finger is not None and source == "environment" and sample_count > 1:
                 nearest_index, clearance, finger_samples = finger.neighborhood_clearance(
                     pts, T_base_tcp, sample_count
                 )
             else:
-                nearest_index, clearance = finger.nearest(pts, T_base_tcp)
+                nearest_index, clearance = cad.nearest(pts, T_base_tcp)
         consider_geometric(clearance, required, primitive, source)
         margin = clearance - float(required)
         if margin < float(best["margin"]):
@@ -1872,13 +1897,16 @@ def _motion_configuration_metrics(
             if isinstance(shape, _CollisionBox):
                 best.update(box_center_base=shape.center.tolist(), box_axes_base=shape.axes.tolist(),
                             box_half_extents_m=shape.half_extents.tolist())
-            elif finger is None:
+            elif cad is None:
                 a, b, radius, _ = shape
                 best.update(
                     capsule_a_base=np.asarray(a, dtype=float).reshape(3).tolist(),
                     capsule_b_base=np.asarray(b, dtype=float).reshape(3).tolist(),
                     capsule_radius=float(radius),
                 )
+            elif body_cad is not None:
+                best.update(gripper_geometry="body_cad", cad_padding_m=body_cad.padding,
+                            cad_meshes=["gripper_flange", "gripper_base"])
             else:
                 best.update(gripper_geometry="finger_cad", cad_padding_m=OPEN_FINGER_CAD_PADDING_M)
                 if finger_samples is not None:
@@ -1916,9 +1944,11 @@ def _motion_configuration_metrics(
     if cad_table_check:
         from .graspgenx_integration import open_gripper_vertices_tcp, grasp_mesh_table_margin
         vertices = open_gripper_vertices_tcp(args)
-        heights = vertices @ T_base_tcp[2, :3] + T_base_tcp[2, 3]
+        table_plane = TablePlane.from_args(args)
+        world_vertices = vertices @ T_base_tcp[:3, :3].T + T_base_tcp[:3, 3]
+        heights = table_plane.signed_height(world_vertices)
         lowest = int(np.argmin(heights))
-        clearance = float(heights[lowest] - float(args.table_z))
+        clearance = float(heights[lowest])
         required = grasp_mesh_table_margin(args)
         # Manual collection uses the same CAD/table margin at every stage.
         if (trial_clearance is None and (runtime or runtime_open_finger_start)
@@ -1930,7 +1960,7 @@ def _motion_configuration_metrics(
             point = T_base_tcp[:3, :3] @ vertices[lowest] + T_base_tcp[:3, 3]
             best = dict(margin=clearance-required, nearest_clearance=clearance,
                         required_clearance=required, primitive="gripper_cad_mesh", source="table_plane",
-                        nearest_point_base=[float(point[0]), float(point[1]), float(args.table_z)])
+                        nearest_point_base=table_plane.project(point).tolist())
 
     robot_capsule_kwargs = {
         "open_gripper": phase
@@ -2037,7 +2067,7 @@ def _motion_configuration_metrics(
                 # CAD vs the confirmed plane above owns the table check at
                 # every sampled configuration. Do not also reject the same
                 # surface using a padded capsule and noisy depth points.
-                table_surface = np.abs(primitive_environment[:, 2] - float(args.table_z)) <= .005
+                table_surface = np.abs(TablePlane.from_args(args).signed_height(primitive_environment)) <= .005
                 consider(primitive_environment[~table_surface], shape, "environment",
                          primitive_required_environment)
             else:
@@ -2180,21 +2210,27 @@ def _motion_configuration_metrics(
         payload_robot_clearance = float(
             getattr(args, "motion_payload_robot_clearance", 0.005)
         )
-        if runtime:
-            payload_robot_clearance = min(
-                payload_robot_clearance, runtime_clearance
-            )
         for shape in robot_capsules:
             primitive = shape[3]
             if primitive == "gripper_tool" or str(primitive).startswith(
                 "gripper_closed_finger_"
             ):
                 continue
+            body_cad = (gripper_body_cad(args)
+                        if primitive == "gripper_body" and len(payload_base) else None)
+            # The payload must clear the physical palm, not the coarse capsule's
+            # end cap. Keep the configured 5 mm margin in both planning and live
+            # monitoring; the smaller runtime environment margin is independent.
+            required = payload_robot_clearance
+            if runtime and primitive != "gripper_body":
+                required = min(required, runtime_clearance)
             consider(
                 payload_base,
                 shape,
                 "attached_target_vs_robot",
-                payload_robot_clearance,
+                required,
+                body_cad=body_cad,
+                body_points_tcp=payload_tcp,
             )
         ignore_pickup_lift_payload_environment = (
             phase == "pickup_lift"
@@ -2250,8 +2286,7 @@ def _motion_configuration_metrics(
             payload_bottom = float(
                 np.percentile(payload_base[:, 2], floor_percentile)
             )
-            table_plane = _payload_support_plane_z(args)
-            raw_payload_table_clearance = float(payload_bottom - table_plane)
+            raw_payload_table_clearance = _payload_table_clearance(payload_base, floor_percentile, args)
             pickup_baseline = 0.0
             initial_support_tolerance = 0.0
             if phase in {"pickup_lift", "support_release"}:
@@ -2259,13 +2294,10 @@ def _motion_configuration_metrics(
                     context.scene.target_base, dtype=np.float32
                 ).reshape(-1, 3)
                 if scene_target.shape[0] > 0:
-                    start_bottom = float(
-                        np.percentile(scene_target[:, 2], floor_percentile)
-                    )
                     # Preserve only contact already present before lifting.
                     # A small downward tolerance covers controller/model
                     # quantisation, but any larger increase is still unsafe.
-                    pickup_baseline = min(start_bottom - table_plane, 0.0)
+                    pickup_baseline = min(_payload_table_clearance(scene_target, floor_percentile, args), 0.0)
                     initial_support_tolerance = max(
                         float(
                             getattr(
@@ -2537,13 +2569,15 @@ def validate_motion_joint_path(
                 f"{label} support release ends at rise={final_rise}m before "
                 f"strict payload checking latches at {required_rise:.4f}m"
             )
+    geometry_detail = (f" geometry={metrics['gripper_geometry']}"
+                       if metrics.get("gripper_geometry") else "")
     print(
         f"[{label}][motion_path] phase={context.phase} "
         f"max_joint_delta={max_delta_deg:.2f}deg samples={metrics['samples']} "
         f"clearance={float(metrics['nearest_clearance']) * 1000.0:.1f}mm "
         f"required={float(metrics['required_clearance']) * 1000.0:.1f}mm "
         f"source={metrics['source']} primitive={metrics['primitive']} "
-        f"sample={metrics['sample_index']}"
+        f"sample={metrics['sample_index']}{geometry_detail}"
     )
     if not np.isfinite(float(metrics["margin"])):
         if bool(getattr(args, "motion_path_require_scene", True)):

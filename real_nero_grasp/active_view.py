@@ -3557,7 +3557,7 @@ def _observe_active_view(
             if feedback is not None:
                 feedback.valid_sides = min(feedback.valid_sides, max(kept_view_count - 1, 0))
                 feedback.accepted_names = kept_names
-                feedback.ready = bool(feedback.ready and feedback.valid_sides >= 1)
+                feedback.ready = bool(feedback.ready and feedback.valid_sides >= getattr(feedback, 'min_sides', 1))
                 feedback.write_summary(out_dir)
             return ActiveViewResult(
                 target_cloud=fused_target,
@@ -3572,6 +3572,7 @@ def _observe_active_view(
                 motion_environment_cloud=fused_motion_environment,
                 motion_environment_map=motion_environment_map,
                 center_observation=center_observation,
+                feedback_decision=getattr(feedback, "decision", None),
             )
 
         try:
@@ -4135,7 +4136,14 @@ def _observe_active_view(
                     force_center_relocalize and feedback is None
                     and not getattr(args, "occlusion_guided_grasp", False)
                 )
-                if relocalize_only or int(args.active_side_view_count) == 0:
+                feedback_done = (
+                    feedback is not None
+                    and feedback.valid_sides >= getattr(feedback, 'min_sides', 1)
+                    and (feedback.expired or feedback.ready
+                         or getattr(feedback, 'blocked_by_occupied', False)
+                         or not len(feedback.targets))
+                )
+                if feedback_done or relocalize_only or int(args.active_side_view_count) == 0:
                     print(
                         "[active] centered target observation captured; "
                         "side-view candidate generation is intentionally skipped"
@@ -4208,9 +4216,11 @@ def _observe_active_view(
                     )
                     while valid_ordered:
                         if feedback is not None:
-                            if feedback.expired or feedback.ready:
+                            if (feedback.expired or feedback.ready or
+                                    (getattr(feedback, 'blocked_by_occupied', False) and
+                                     feedback.valid_sides >= getattr(feedback, 'min_sides', 1))):
                                 break
-                            if feedback.valid_sides >= 1 and not len(feedback.targets):
+                            if feedback.valid_sides >= getattr(feedback, 'min_sides', 1) and not len(feedback.targets):
                                 break
                             valid_ordered = feedback.rank_views(valid_ordered, side_path_scene_points)
                         cand = valid_ordered.pop(0)

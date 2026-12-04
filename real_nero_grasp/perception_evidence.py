@@ -12,6 +12,7 @@ from scipy.spatial import cKDTree
 
 
 UNKNOWN, SUPPORTED, CONFLICT, INCONSISTENT = range(4)
+SPACE_UNKNOWN, SPACE_FREE, SPACE_OCCUPIED = range(3)
 
 
 def xyz(value):
@@ -61,6 +62,31 @@ class DepthEvidence:
         high = maximum_filter(np.where(valid, self.depth, -np.inf), size=3)
         self.valid = binary_erosion(valid, iterations=1) & ((high - low) <= .012)
         self.target_interior = binary_erosion(self.target_mask, iterations=2)
+
+
+def classify_space(query_points, observations=(), tolerance=.006):
+    """Classify ray space independently of target masks; occupancy wins across views."""
+    points = xyz(query_points)
+    if tolerance <= 0 or not np.isfinite(tolerance):
+        raise ValueError("Space tolerance must be positive")
+    occupied = np.zeros(len(points), dtype=bool)
+    free = np.zeros(len(points), dtype=bool)
+    for view in observations:
+        camera = transform(points, np.linalg.inv(view.T_base_camera))
+        indices = np.flatnonzero(camera[:, 2] > 0)
+        projected = camera[indices]
+        u = np.rint(view.intrinsics['fx'] * projected[:, 0] / projected[:, 2] + view.intrinsics['cx']).astype(int)
+        v = np.rint(view.intrinsics['fy'] * projected[:, 1] / projected[:, 2] + view.intrinsics['cy']).astype(int)
+        inside = (u >= 0) & (v >= 0) & (u < view.depth.shape[1]) & (v < view.depth.shape[0])
+        indices, u, v = indices[inside], u[inside], v[inside]
+        residual = camera[indices, 2] - view.depth[v, u]
+        valid = view.valid[v, u]
+        occupied[indices[valid & (np.abs(residual) <= tolerance)]] = True
+        free[indices[valid & (residual < -tolerance)]] = True
+    states = np.full(len(points), SPACE_UNKNOWN, dtype=np.uint8)
+    states[free] = SPACE_FREE
+    states[occupied] = SPACE_OCCUPIED
+    return states
 
 
 def classify_prediction(prediction, measured, observations=(), tolerance=.006):
@@ -126,7 +152,7 @@ def measured_first_proposal(measured, prediction, observations=(), *, tolerance=
 
 def contact_evidence(T_base_tcp, measured, prediction, observations=(), *, opening=.100,
                      tolerance=.006, required_support=.75, finger_back=.065, finger_front=.005,
-                     finger_radius=.007, band=.006):
+                     finger_radius=.007, band=.006, max_sweep_unknown_fraction=None):
     """Inspect local left/right surface bands; TCP uses Nero +X/+Z axes.
 
     This complements production contact/CAD/path gates and cannot qualify a
@@ -145,34 +171,68 @@ def contact_evidence(T_base_tcp, measured, prediction, observations=(), *, openi
             & (np.abs(local[:, 1]) < finger_radius) & (np.abs(local[:, 2]) < opening / 2 + .01))
     indices = np.flatnonzero(slab)
     regions, targets, normals, weights = [], [], [], []
-    if len(indices) < 6:
-        return dict(sufficient=False, regions=[], target_points=np.empty((0, 3)),
-                    target_normals=np.empty((0, 3)), target_weights=np.empty(0), reason='insufficient_local_geometry')
+    contact_points, contact_normals, contact_weights = [], [], []
     z = local[indices, 2]
-    lo, hi = np.quantile(z, [.05, .95])
+    # With no local surface, query the nominal open-finger contact bands.
+    lo, hi = np.quantile(z, [.05, .95]) if len(z) else (-opening / 2, opening / 2)
+    sweep_unknown = []
     for side, edge, sign in [('left', lo, -1), ('right', hi, 1)]:
         chosen = indices[np.abs(z - edge) <= band]
         points = geometry[chosen]
+        band_pts = points[np.linspace(0, len(points) - 1, min(len(points), 32), dtype=int)]
+        contact_points.extend(band_pts)
+        contact_normals.extend(np.tile(sign * T[:3, 2], (len(band_pts), 1)))
+        contact_weights.extend(np.full(len(band_pts), 1. / max(len(band_pts), 1)))
         states, _, _ = classify_prediction(points, measured, observations, tolerance)
         supported = states == SUPPORTED
-        bad = np.isin(states, [CONFLICT, INCONSISTENT])
+        conflict = states == CONFLICT
         ratio = float(np.mean(supported)) if len(points) else 0.
         regions.append(dict(side=side, points=len(points), supported_fraction=ratio,
-                            conflict_points=int(np.sum(bad)), sufficient=bool(len(points) >= 3 and ratio >= required_support and not np.any(bad))))
+                            conflict_points=int(np.sum(conflict)),
+                            inconsistent_points=int(np.sum(states == INCONSISTENT)),
+                            sufficient=bool(len(points) >= 3 and ratio >= required_support and not np.any(conflict))))
         unverified = ~supported
         requested = points[unverified]
         if len(requested) > 32:
             requested = requested[np.linspace(0, len(requested)-1, 32, dtype=int)]
+        measured_count = (np.count_nonzero(cKDTree(measured).query(points)[0] <= tolerance)
+                          if len(measured) and len(points) else 0)
+        if measured_count < 3:
+            queries = np.array([[x, y, edge] for x in np.linspace(-finger_back, finger_front, 8)
+                                for y in (-finger_radius / 2, finger_radius / 2)])
+            requested = np.vstack([requested, transform(queries, T)])
         targets.extend(requested)
         normals.extend(np.tile(sign * T[:3, 2], (len(requested), 1)))
         weights.extend(np.full(len(requested), 1. / max(len(requested), 1)))
-    return dict(sufficient=all(r['sufficient'] for r in regions), regions=regions,
+        # Sample both the approach along X and closing from open +/-Z to contact.
+        corridor = np.array([[x, y, offset]
+                             for x in np.linspace(-2 * finger_back, finger_front, 12)
+                             for y in (-finger_radius / 2, finger_radius / 2)
+                             for offset in np.linspace(sign * opening / 2, edge, 4)])
+        corridor = transform(corridor, T)
+        unknown = classify_space(corridor, observations, tolerance) == SPACE_UNKNOWN
+        sweep_unknown.extend(unknown)
+        requested = corridor[unknown]
+        targets.extend(requested)
+        outward = (sign * T[:3, 2] - T[:3, 0]) / np.sqrt(2.)
+        normals.extend(np.tile(outward, (len(requested), 1)))
+        weights.extend(np.full(len(requested), 1. / max(len(corridor), 1)))
+    sweep_unknown_fraction = float(np.mean(sweep_unknown))
+    sufficient = len(indices) >= 6 and all(r['sufficient'] for r in regions)
+    if max_sweep_unknown_fraction is not None:
+        sufficient &= sweep_unknown_fraction <= max_sweep_unknown_fraction
+    return dict(sufficient=bool(sufficient), regions=regions,
+                contact_points=np.asarray(contact_points).reshape(-1, 3),
+                contact_normals=np.asarray(contact_normals).reshape(-1, 3),
+                contact_weights=np.asarray(contact_weights),
+                sweep_unknown_fraction=sweep_unknown_fraction,
                 target_points=np.asarray(targets).reshape(-1, 3),
                 target_normals=np.asarray(normals).reshape(-1, 3), target_weights=np.asarray(weights),
-                reason='local_contact_evidence')
+                reason='local_contact_evidence' if len(indices) >= 6 else 'insufficient_local_geometry')
 
 
-def visible_validation_gain(T_base_camera, points, normals, weights, occluders, tolerance=.008):
+def visible_validation_gain(T_base_camera, points, normals, weights, occluders, tolerance=.008, *,
+                            intrinsics=None, self_mask=None):
     """Coarse z-buffer proxy; this never certifies a free approach corridor."""
     points, occluders = xyz(points), xyz(occluders)
     if not len(points):
@@ -184,6 +244,33 @@ def visible_validation_gain(T_base_camera, points, normals, weights, occluders, 
     facing = np.clip(np.sum(toward * normals, axis=1), 0, 1)
     z = camera[:, 2]
     uv = camera[:, :2] / np.maximum(z[:, None], 1e-6)
+    if intrinsics is not None or self_mask is not None:
+        if intrinsics is None:
+            raise ValueError("Self-mask projection requires camera intrinsics")
+        width, height = int(intrinsics['width']), int(intrinsics['height'])
+        def pixels(projected):
+            return np.rint(projected * [intrinsics['fx'], intrinsics['fy']]
+                           + [intrinsics['cx'], intrinsics['cy']]).astype(int)
+        coords = pixels(uv)
+        in_view = ((z > .05) & (z < 2.) & (coords[:, 0] >= 0) & (coords[:, 0] < width)
+                   & (coords[:, 1] >= 0) & (coords[:, 1] < height))
+        indices = np.flatnonzero(in_view)
+        if self_mask is not None:
+            mask = np.asarray(self_mask, dtype=bool)
+            if mask.shape != (height, width):
+                raise ValueError("Self mask must match image dimensions")
+            indices = indices[~mask[coords[indices, 1], coords[indices, 0]]]
+        depth_buffer = np.full((height, width), np.inf)
+        if len(occluders):
+            cloud = transform(occluders, inverse)
+            cloud = cloud[cloud[:, 2] > .05]
+            projected = pixels(cloud[:, :2] / cloud[:, 2, None])
+            inside = ((projected[:, 0] >= 0) & (projected[:, 0] < width)
+                      & (projected[:, 1] >= 0) & (projected[:, 1] < height))
+            np.minimum.at(depth_buffer, (projected[inside, 1], projected[inside, 0]), cloud[inside, 2])
+        visible = np.zeros(len(points), dtype=bool)
+        visible[indices] = z[indices] <= depth_buffer[coords[indices, 1], coords[indices, 0]] + tolerance
+        return float(np.sum(np.asarray(weights) * facing * visible) / max(np.sum(weights), 1e-9))
     in_view = (z > .05) & (z < 2.) & (np.abs(uv).max(axis=1) < .65)
     bins = np.floor((uv + .7) / .014).astype(int)
     bins = np.clip(bins, 0, 99)
@@ -197,3 +284,50 @@ def visible_validation_gain(T_base_camera, points, normals, weights, occluders, 
         np.minimum.at(depth_buffer, coords[:, 1] * 100 + coords[:, 0], cloud[inside, 2])
     visible = in_view & (z <= depth_buffer[bins[:, 1] * 100 + bins[:, 0]] + tolerance)
     return float(np.sum(np.asarray(weights) * facing * visible) / max(np.sum(weights), 1e-9))
+
+
+def build_instance_observation_from_archive(archive_root, masks_by_view, voxel_size=.0025):
+    """Reconstruct a newly selected instance without capture or hardware access.
+
+    Target-specific ICP from the old instance is deliberately not applied to a
+    new object. Physical table corrections apply to both rays and scene points.
+    Rejected target registrations may still contain valid scene observations.
+    Only supplied view masks are used; invalid depth never contributes XYZ.
+    """
+    import json
+    from pathlib import Path
+    root = Path(archive_root)
+    if not np.isfinite(voxel_size) or voxel_size <= 0:
+        raise ValueError('voxel_size must be positive and finite')
+    corrections = {}
+    for path in (root / 'table_reference/table_reference_report.json', root / 'table_reference_report.json'):
+        if path.exists():
+            corrections = {v['view']: np.asarray(v['T_registration'], float)
+                           for v in json.loads(path.read_text())['views']}
+            break
+    instances, scenes, observations = [], [], []
+    for name, mask in masks_by_view.items():
+        folder = root / 'multiview_raw' / name
+        if not folder.exists():
+            matches = [path.parent for path in sorted((root / 'multiview_raw').glob('*/metadata.json'))
+                       if json.loads(path.read_text()).get('view_label') == name]
+            if len(matches) != 1:
+                raise ValueError(f'Expected one archived view for {name}, found {len(matches)}')
+            folder = matches[0]
+        meta = json.loads((folder / 'metadata.json').read_text())
+        depth = np.load(folder / 'depth_m.npy', allow_pickle=False)
+        pose = corrections.get(name, np.eye(4)) @ np.asarray(meta['T_base_camera'], float)
+        view = DepthEvidence(name, pose, depth, mask, meta['intrinsics'])
+        observations.append(view)
+        v, u = np.nonzero(np.isfinite(depth) & (depth > .05) & (depth < 3.))
+        z = depth[v, u]
+        intr = view.intrinsics
+        camera = np.column_stack(((u - intr['cx']) * z / intr['fx'],
+                                  (v - intr['cy']) * z / intr['fy'], z))
+        points = transform(camera, pose)
+        scenes.append(points)
+        instances.append(points[view.target_mask[v, u]])
+    def fuse(parts):
+        points = np.vstack(parts) if parts else np.empty((0, 3))
+        return points[representatives(points, voxel_size)]
+    return fuse(instances), fuse(scenes), observations

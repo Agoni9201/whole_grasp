@@ -1494,6 +1494,7 @@ def _plan_and_maybe_execute_grasp_impl(
             T_base_camera, motion_environment_cloud, motion_environment_map,
             out_dir, hooks,
         )
+    fast_probe = planning_only and getattr(args, "feedback_fast_probe", False)
     current_tcp_pose = arm.get_tcp_pose()
     place_xyz = (
         place_xyz_override
@@ -1512,7 +1513,8 @@ def _plan_and_maybe_execute_grasp_impl(
                 current_tcp_pose,
                 args,
             )
-            rows = annotate_grasp_candidate_reachability(rows, T_base_camera, current_tcp_pose, args, arm=arm)
+            if not fast_probe:
+                rows = annotate_grasp_candidate_reachability(rows, T_base_camera, current_tcp_pose, args, arm=arm)
         workflow_preflight_kwargs = {
             "place_xyz": place_xyz,
             "motion_environment_cloud": motion_environment_cloud,
@@ -1521,22 +1523,30 @@ def _plan_and_maybe_execute_grasp_impl(
             workflow_preflight_kwargs["motion_environment_map"] = (
                 motion_environment_map
             )
-        rows = annotate_grasp_candidate_workflow_preflight(
-            rows,
-            arm,
-            args,
-            target_cloud,
-            scene_cloud if motion_scene_cloud is None else motion_scene_cloud,
-            T_base_camera,
-            current_tcp_pose,
-            plan_label,
-            **workflow_preflight_kwargs,
-        )
+        if fast_probe:
+            from .active_grasp_feedback import annotate_fast_feedback_probe
+            rows = annotate_fast_feedback_probe(
+                rows, arm, args, target_cloud,
+                scene_cloud if motion_scene_cloud is None else motion_scene_cloud,
+                T_base_camera, current_tcp_pose, motion_environment_cloud=motion_environment_cloud,
+                motion_environment_map=motion_environment_map)
+        else:
+            rows = annotate_grasp_candidate_workflow_preflight(
+                rows,
+                arm,
+                args,
+                target_cloud,
+                scene_cloud if motion_scene_cloud is None else motion_scene_cloud,
+                T_base_camera,
+                current_tcp_pose,
+                plan_label,
+                **workflow_preflight_kwargs,
+            )
         from .genx_training_log import emit as training_emit
         if not getattr(args, "nero_grasp_refine", False):
             for row in rows:
                 training_emit(args, "route", row)
-        if getattr(args, "nero_grasp_refine", False) and not fixed_candidates:
+        if getattr(args, "nero_grasp_refine", False) and not fixed_candidates and not fast_probe:
             from .nero_refinement import refine_failed_candidates
             rows = refine_failed_candidates(
                 rows, arm, args, target_cloud,
@@ -1554,12 +1564,15 @@ def _plan_and_maybe_execute_grasp_impl(
         from .active_grasp_feedback import FeedbackPlanningSnapshot
         return FeedbackPlanningSnapshot(rows, np.asarray(T_base_camera).copy(), target_cloud, str(out_dir))
     if feedback is not None:
+        if getattr(args, 'feedback_fast_probe', False):
+            for row in rows:
+                row['feedback_sweep_gate'] = True
         feedback.assess(rows, T_base_camera, out_dir)
         feedback.write_summary(out_dir)
         if feedback.expired:
             return GraspAttemptResult(GraspAttemptStatus.PLANNING_FAILED, False, 'feedback wall-clock budget exhausted')
         for row in rows:
-            if not row.get('feedback_evidence_sufficient', False) or feedback.valid_sides < 1:
+            if not row.get('feedback_evidence_sufficient', False) or feedback.valid_sides < feedback.min_sides:
                 row['workflow_preflight_ok'] = False
                 row['workflow_preflight_reason'] = 'feedback contact evidence or mandatory side observation missing'
         save_grasp_candidates_json(rows, out_dir)
@@ -2395,7 +2408,9 @@ def _plan_and_maybe_execute_grasp_impl(
                         raise
                     if isinstance(runtime_exc, TorqueCollisionStopTriggered):
                         recover_after_torque_stop(arm, runtime_exc, args)
-                    if hasattr(arm, "allow_controlled_recovery"):
+                        if not bool(getattr(arm, "_safety_stop_request_confirmed", False)):
+                            arm._safety_stop_latched = False
+                    elif hasattr(arm, "allow_controlled_recovery"):
                         arm.allow_controlled_recovery()
                     driver_obj = getattr(arm, "arm", None)
                     speed_setter = getattr(driver_obj, "set_speed_percent", None)
@@ -2496,16 +2511,69 @@ def _plan_and_maybe_execute_grasp_impl(
                 arm, args, out_dir, grasp_tcp, hooks.capture_grasp_contact_snapshot
             )
         if teach_before_close:
-            from .manual_genx_collection import review_grasp_before_close
+            from .manual_genx_collection import review_grasp_before_close, virtual_preoffset_window
             mark_experiment_stage(args, "manual_grasp_teaching")
             remaining = [row for row in rows if row is not selected_grasp_row
                          and row.get("workflow_preflight_ok") and row.get("_workflow_motion_plan") is not None]
-            try:
-                reviewed = review_grasp_before_close(arm, args, selected_grasp_row, full_motion_plan,
-                    target_cloud, T_base_camera, float(lift_tcp[2] - grasp_tcp[2]), plan_label, hooks,
-                    has_next=bool(remaining))
-            except GraspNotDetected as exc:
-                return GraspAttemptResult(GraspAttemptStatus.EXECUTION_FAILED, motion_sent, str(exc))
+            while True:
+                try:
+                    reviewed = review_grasp_before_close(arm, args, selected_grasp_row, full_motion_plan,
+                        target_cloud, T_base_camera, float(lift_tcp[2] - grasp_tcp[2]), plan_label, hooks,
+                        has_next=bool(remaining))
+                except GraspNotDetected as exc:
+                    return GraspAttemptResult(GraspAttemptStatus.EXECUTION_FAILED, motion_sent, str(exc))
+                if (
+                    isinstance(reviewed, tuple)
+                    and len(reviewed) == 3
+                    and reviewed[0] == "high_pose_virtual_preoffset"
+                ):
+                    _, flipped_tcp, flip_reason = reviewed
+                    pool = (
+                        [selected_grasp_row]
+                        + [r for r in rows if r is not selected_grasp_row]
+                        if selected_grasp_row is not None
+                        else rows
+                    )
+                    recovered = virtual_preoffset_window(
+                        arm,
+                        args,
+                        pool,
+                        target_cloud,
+                        scene_cloud if motion_scene_cloud is None else motion_scene_cloud,
+                        T_base_camera,
+                        arm.get_tcp_pose(),
+                        plan_label,
+                        hooks,
+                        place_xyz=place_xyz,
+                        motion_environment_cloud=motion_environment_cloud,
+                        motion_environment_map=motion_environment_map,
+                        initial_reason=f"高空翻转180°未通过: {flip_reason}",
+                        out_dir=out_dir,
+                        initial_tcp_override=flipped_tcp,
+                    )
+                    if recovered is None:
+                        return GraspAttemptResult(
+                            GraspAttemptStatus.DECLINED,
+                            motion_sent,
+                            "operator cancelled virtual pre-offset after high-pose flip180",
+                        )
+                    selected_grasp_row, full_motion_plan = recovered
+                    grasp_tcp = np.asarray(selected_grasp_row["_workflow_grasp_tcp"], dtype=float).reshape(6)
+                    pre_tcp = np.asarray(selected_grasp_row["_workflow_pre_tcp"], dtype=float).reshape(6)
+                    lift_tcp = np.asarray(selected_grasp_row["_workflow_lift_tcp"], dtype=float).reshape(6)
+                    record_selected_grasp(args, selected_grasp_row, 0.0, plan=full_motion_plan)
+                    training_emit(args, "execution", "start")
+                    grasp_flange_pose, _ = execute_prevalidated_stages(
+                        arm,
+                        _before_close_execution_stages(full_motion_plan, args),
+                        full_motion_plan.start_joints,
+                        full_motion_plan,
+                        args,
+                    )
+                    wait_until_grasp_close_pose_ready(arm, grasp_flange_pose, args)
+                    print_current_flange_pose_error(arm, grasp_flange_pose, f"{plan_label}_grasp_close_pose_before")
+                    continue
+                break
             if reviewed == "next":
                 registered = (target_cloud, scene_cloud, T_base_camera, motion_scene_cloud,
                               motion_environment_cloud, motion_environment_map) if residual_collect else None

@@ -298,8 +298,8 @@ class RealNeroGraspArm(NeroArm):
                     if time.monotonic() >= deadline:
                         raise RuntimeError("CAN takeover was not acknowledged at zero speed")
                     time.sleep(0.03)
-                if state in {"ethernet_unsettled", "moving"}:
-                    self._send_ordinary_trajectory_terminate(frames=3)
+                # Avoid track_ctrl=0x06 on enabled Nero v1.11: it briefly drops
+                # holding torque and can cause a gravity dip before move_j.
                 self._clear_all_ordinary_trajectories(frames=3)
                 hold_joints = self._read_startup_feedback(monitor)["q"].copy()
                 drift_deg = float(np.rad2deg(np.max(np.abs(hold_joints - anchor))))
@@ -327,8 +327,9 @@ class RealNeroGraspArm(NeroArm):
                 hold_joints = self._read_startup_feedback(FeedbackHealthMonitor())["q"].copy()
             print(
                 "[startup] overwriting controller target with measured joint hold "
-                f"at speed=0 q_deg={np.round(np.rad2deg(hold_joints), 3).tolist()}"
+                f"at speed=1 q_deg={np.round(np.rad2deg(hold_joints), 3).tolist()}"
             )
+            self.arm.set_speed_percent(1)
             self.arm.move_j([float(value) for value in hold_joints])
             hold_sent_at = time.time()
             self._wait_for_startup_hold(
@@ -718,16 +719,20 @@ class RealNeroGraspArm(NeroArm):
 
         driver = self.arm
         monitor = FeedbackHealthMonitor()
-        self._read_stop_feedback(monitor)
-        terminate_frames = self._send_ordinary_trajectory_terminate(frames=3)
-
-        # The low-level terminate command has no acknowledgement in this SDK.
-        # A zero-speed normal joint target overwrites the asynchronous move_j
-        # destination without disabling motors or entering e-stop state.
-        driver.set_speed_percent(0)
-        time.sleep(0.05)
+        # Do NOT send track_ctrl=0x06 on Nero v1.11: it briefly releases
+        # trajectory holding torque and causes a dangerous 6-10 deg gravity
+        # drop before a follow-up move_j arrives.  Instead, immediately
+        # overwrite the asynchronous move_j target with the current measured
+        # joint position while servo hold stays continuously engaged, then set
+        # trajectory speed to zero and verify physical settling.
         hold_joints = self._read_stop_feedback(monitor)["q"]
         driver.move_j([float(value) for value in hold_joints])
+        time.sleep(0.02)
+        driver.set_speed_percent(0)
+        time.sleep(0.03)
+        hold_joints = self._read_stop_feedback(monitor)["q"]
+        driver.move_j([float(value) for value in hold_joints])
+        terminate_frames = 0
 
         stable_required = 3
         stable_count = 0

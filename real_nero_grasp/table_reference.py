@@ -9,12 +9,13 @@ from dataclasses import fields, replace
 from pathlib import Path
 
 import numpy as np
+from .table_plane import TablePlane
 from .table_workspace import (enabled as table_workspace_enabled, initialize as initialize_table_workspace,
                               keep_mask as table_workspace_keep_mask, validate_target as validate_workspace_target,
                               crop_cloud as crop_table_cloud)
 
 
-def fit_table_reference(points, center_xy, reference_z, *, min_points=500,
+def fit_table_reference(points, center_xy, reference_z, *, reference_plane=None, min_points=500,
                         max_tilt_deg=6., max_height_shift=.030):
     import open3d as o3d
     points = np.asarray(points, float).reshape(-1, 3)
@@ -22,9 +23,11 @@ def fit_table_reference(points, center_xy, reference_z, *, min_points=500,
     reference_z = float(reference_z)
     if not np.isfinite(reference_z) or not np.isfinite(center_xy).all():
         raise ValueError("Physical table reference must be finite")
+    reference_plane = reference_plane or TablePlane.from_table_z(reference_z)
+    ref_height = float(reference_plane.z_at(center_xy))
     roi = (np.isfinite(points).all(axis=1)
            & (np.linalg.norm(points[:, :2] - center_xy, axis=1) < .30)
-           & (np.abs(points[:, 2] - reference_z) < .10))
+           & (np.abs(points[:, 2] - ref_height) < .10))
     local = points[roi]
     if len(local) < min_points:
         raise ValueError("Insufficient measured table points for physical reference")
@@ -34,7 +37,7 @@ def fit_table_reference(points, center_xy, reference_z, *, min_points=500,
     n, d = np.array(plane[:3]), float(plane[3])
     if n[2] < 0:
         n, d = -n, -d
-    tilt = float(np.rad2deg(np.arccos(np.clip(n[2], -1, 1))))
+    tilt = float(np.rad2deg(np.arccos(np.clip(n @ reference_plane.normal, -1, 1))))
     if tilt > max_tilt_deg or n[2] <= 0:
         raise ValueError(f"Table normal tilt {tilt:.2f}deg exceeds {max_tilt_deg:.1f}deg")
     if len(indices) < min_points or len(indices) / len(local) < .60:
@@ -43,22 +46,23 @@ def fit_table_reference(points, center_xy, reference_z, *, min_points=500,
     if np.linalg.eigvalsh(np.cov(inliers[:, :2], rowvar=False)).min() < .001:
         raise ValueError("Table support is too narrow to determine a stable plane")
     height = float(-(n[:2] @ center_xy + d) / n[2])
-    if abs(height - reference_z) > max_height_shift:
-        raise ValueError(f"Table height correction {(reference_z-height)*1000:.1f}mm exceeds envelope")
-    axis = np.cross(n, [0., 0., 1.])
+    if abs(height - ref_height) > max_height_shift:
+        raise ValueError(f"Table height correction {(ref_height-height)*1000:.1f}mm exceeds envelope")
+    axis = np.cross(n, reference_plane.normal)
     skew = np.array([[0, -axis[2], axis[1]], [axis[2], 0, -axis[0]],
                      [-axis[1], axis[0], 0]])
-    rotation = np.eye(3) + skew + skew @ skew / (1. + n[2])
+    rotation = np.eye(3) + skew + skew @ skew / (1. + n @ reference_plane.normal)
     source_pivot = np.r_[center_xy, height]
     transform = np.eye(4)
     transform[:3, :3] = rotation
-    transform[:3, 3] = np.r_[center_xy, reference_z] - rotation @ source_pivot
+    transform[:3, 3] = np.r_[center_xy, ref_height] - rotation @ source_pivot
     report = dict(plane=[*n.tolist(), d], roi_points=len(local), inliers=len(indices),
                   inlier_ratio=len(indices) / len(local),
                   plane_fit_rms_m=float(np.sqrt(np.mean((inliers @ n + d) ** 2))),
                   max_correction_tilt_deg=float(max_tilt_deg),
                   max_correction_height_shift_m=float(max_height_shift),
-                  tilt_deg=tilt, height_at_target_m=height, physical_reference_z_m=reference_z,
+                  tilt_deg=tilt, height_at_target_m=height, physical_reference_z_m=ref_height,
+                  reference_plane=reference_plane.to_list(),
                   T_registration=transform.tolist(), points_deleted_by_registration=0)
     return transform, report
 
@@ -98,7 +102,8 @@ def _registered_movable_occupancy(environment, views, reference):
     guarded, movable = set(), set()
     for points, tags in views:
         keys = np.floor(points.astype(np.float32).astype(np.float64) / size + 1e-5).astype(np.int64)
-        above_table = points[:, 2] > reference + size
+        above_table = (reference.signed_height(points) > size if isinstance(reference, TablePlane)
+                       else points[:, 2] > reference + size)
         guarded.update(map(tuple, keys[~above_table | (tags == 0)]))
         movable.update(map(tuple, keys[above_table & (tags == 255)]))
     movable.difference_update(guarded)
@@ -113,8 +118,9 @@ def build_table_reference(args, capture_dir, T_base_camera, output_dir):
     from .pointcloud_fusion import fuse_dynamic_environment_clouds
     if not bool(getattr(args, "active_view", False)):
         raise ValueError("Physical table reference requires target-centered active observations")
-    reference = float(args.grasp_table_reference_z)
-    if not np.isclose(float(args.table_z), reference, atol=1e-6):
+    ref_plane = TablePlane.from_args(args)
+    reference = float(ref_plane.z_at([0., 0.]))
+    if getattr(args, "table_plane", None) is None and not np.isclose(float(args.table_z), reference, atol=1e-6):
         raise ValueError("Confirmed physical reference must match the configured table guard height")
     capture_dir, output_dir = Path(capture_dir), Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -134,7 +140,9 @@ def build_table_reference(args, capture_dir, T_base_camera, output_dir):
             raise ValueError(f"Unsupported centered observation label: {name}")
     if set(anchors) != {"initial", "center"}:
         raise ValueError("Physical table reference needs initial and centered raw archives")
-    if int(args.active_side_view_count) > 0 and not sides:
+    if (int(args.active_side_view_count) > 0 and not sides
+            and not (getattr(args, 'active_grasp_feedback', False)
+                     and getattr(args, 'feedback_min_sides', 1) == 0)):
         raise ValueError("Physical multiview table reference needs archived side observations")
     views = [(name, anchors[name]) for name in ("initial", "center")]
     views.extend((f"{name}_capture_{index}", folder)
@@ -178,7 +186,7 @@ def build_table_reference(args, capture_dir, T_base_camera, output_dir):
         )
         correction, report = fit_table_reference(
             clouds[1].points, np.median(np.asarray(clouds[2].points), axis=0)[:2],
-            reference, **fit_options)
+            reference, reference_plane=ref_plane, **fit_options)
         for cloud in clouds:
             cloud.transform(correction)
         workspace_counts = {}
@@ -204,7 +212,7 @@ def build_table_reference(args, capture_dir, T_base_camera, output_dir):
             residual_tilt_before_deg=report["tilt_deg"],
             residual_height_before_m=report["height_at_target_m"],
             plane=[*raw_normal.tolist(), raw_d],
-            tilt_deg=float(np.rad2deg(np.arccos(np.clip(raw_normal[2], -1, 1)))),
+            tilt_deg=float(np.rad2deg(np.arccos(np.clip(raw_normal @ ref_plane.normal, -1, 1)))),
             height_at_target_m=float(-(raw_normal[:2] @ np.median(target, axis=0)[:2] + raw_d) / raw_normal[2]),
             T_registration=(correction @ anchor).tolist(),
         )
@@ -238,7 +246,7 @@ def build_table_reference(args, capture_dir, T_base_camera, output_dir):
         target_center_base=np.median(targets[0], axis=0),
         map_id="physical_table_reference", generation=2)
     if movable_classes:
-        movable = _registered_movable_occupancy(environment, movable_views, reference)
+        movable = _registered_movable_occupancy(environment, movable_views, ref_plane)
         environment = replace(environment, movable_contact_base=movable)
         print(f"[table-reference][movable-contact] eligible_voxels={len(movable)} classes={list(movable_classes)}")
     world_scene = o3d.geometry.PointCloud()
@@ -275,6 +283,7 @@ def build_table_reference(args, capture_dir, T_base_camera, output_dir):
             map_metadata[field.name] = value
     np.savez_compressed(output_dir / "registered_scene.npz", **arrays)
     report = dict(reference_is_caller_confirmed=True, physical_table_z_m=reference,
+                  physical_table_plane_base=ref_plane.to_list(),
                   table_workspace_state=getattr(args, "table_workspace_state", None),
                   scope="center-aligned single/multiview target; all captured obstacle views registered",
                   target_fusion_preserved=True,

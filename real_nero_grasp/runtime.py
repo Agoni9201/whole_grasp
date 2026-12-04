@@ -1416,9 +1416,92 @@ def capture_active_projected_target_cloud(
     )
 
 
-def preview_reconstructed_cloud(target_cloud, scene_cloud, args):
+def prepare_reconstructed_preview_clouds(target_cloud, scene_cloud, T_base_camera, args):
+    """Apply tabletop workspace crop and compact noise filtering for preview only.
+
+    Uses a detached shallow copy of ``args`` so raw captures, audit logs, and
+    downstream session state (such as ``table_workspace_state``) remain untouched.
+    """
+    if T_base_camera is None:
+        return target_cloud, scene_cloud
+    from .pointcloud_fusion import filter_active_scene_cloud
+    from .table_workspace import (
+        crop_capture as crop_table_capture,
+        enabled as table_workspace_enabled,
+    )
+
+    use_table_crop = table_workspace_enabled(args)
+    use_noise_filter = bool(getattr(args, "motion_compact_noise_filter", False))
+    if not use_table_crop and not use_noise_filter:
+        return target_cloud, scene_cloud
+
+    preview_args = copy.copy(args)
+    preview_args.save_dir = None
+    preview_args.table_workspace_state = None
+    preview_args.table_workspace_registered = False
+    preview_args.active_motion_noise_views = {}
+    preview_args._active_motion_noise_cache = None
+
+    preview_target = target_cloud
+    preview_scene = scene_cloud
+    raw_scene_points = len(scene_cloud.points)
+    crop_applied = False
+    noise_applied = False
+
+    if use_table_crop:
+        try:
+            preview_target, preview_scene, _ = crop_table_capture(
+                preview_target,
+                preview_scene,
+                None,
+                T_base_camera,
+                preview_args,
+                "initial_preview",
+            )
+            crop_applied = True
+        except Exception as exc:
+            print(
+                f"[cloud][preview][warn] table workspace crop skipped for preview: "
+                f"{type(exc).__name__}: {exc}"
+            )
+
+    if use_noise_filter:
+        try:
+            preview_scene = filter_active_scene_cloud(
+                preview_scene,
+                preview_target,
+                T_base_camera,
+                preview_args,
+                "initial_preview",
+            )
+            noise_applied = True
+        except Exception as exc:
+            print(
+                f"[cloud][preview][warn] compact noise filter skipped for preview: "
+                f"{type(exc).__name__}: {exc}"
+            )
+
+    if crop_applied or noise_applied:
+        print(
+            f"[cloud][preview] cleaned initial preview scene: "
+            f"{raw_scene_points} -> {len(preview_scene.points)} points "
+            f"(table_workspace_crop={crop_applied}, compact_noise_filter={noise_applied})"
+        )
+    return preview_target, preview_scene
+
+
+def preview_reconstructed_cloud(target_cloud, scene_cloud, args, T_base_camera=None):
     if not args.preview_cloud:
         return
+    if T_base_camera is None:
+        T_base_camera = getattr(args, "_preview_T_base_camera", None)
+    if T_base_camera is not None:
+        target_cloud, scene_cloud = prepare_reconstructed_preview_clouds(
+            target_cloud,
+            scene_cloud,
+            T_base_camera,
+            args,
+        )
     o3d = get_o3d()
     scene_vis = copy.deepcopy(scene_cloud)
     target_vis = copy.deepcopy(target_cloud)

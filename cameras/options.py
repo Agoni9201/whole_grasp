@@ -67,6 +67,8 @@ def apply_pipeline_defaults(p, argv=None):
         if key in data.get('genx_adapter', {}):
             defaults['genx_adapter_'+key]=data['genx_adapter'][key]
     grasp=data.get('grasp',{})
+    if grasp.get('table_plane') is not None:
+        defaults['table_plane'] = grasp['table_plane']
     if grasp.get('table_z') is not None:
         defaults['table_z']=grasp['table_z']
     if 'post_grasp_hold_joints_deg' in grasp:

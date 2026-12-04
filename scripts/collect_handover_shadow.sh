@@ -18,6 +18,7 @@ usage() {
 receiver_side=Any
 receiver_side_set=0
 target_class=banana
+genx_model=E0
 roi_mode=aruco
 aruco_dict=DICT_4X4_50
 aruco_ids=()
@@ -37,13 +38,20 @@ while [[ $# -gt 0 ]]; do
       receiver_side="$arg"
       receiver_side_set=1
       ;;
-    --target-class|--roi-mode|--aruco-dict|--aruco-id|--aruco-expand)
+    --target-class|--genx-model|--roi-mode|--aruco-dict|--aruco-id|--aruco-expand)
       if [[ $# -lt 2 || -z "$2" || "$2" == --* ]]; then
         printf '%s needs a value.\n' "$arg" >&2
         exit 2
       fi
       case "$arg" in
         --target-class) target_class="$2" ;;
+        --genx-model)
+          if [[ "$2" != native && "$2" != E0 && "$2" != E2 && "$2" != E3 ]]; then
+            printf 'Invalid --genx-model: %s (expected native, E0, E2 or E3).\n' "$2" >&2
+            exit 2
+          fi
+          genx_model="$2"
+          ;;
         --roi-mode)
           if [[ "$2" != aruco && "$2" != manual ]]; then
             printf 'Invalid --roi-mode: %s (expected aruco or manual).\n' "$2" >&2
@@ -108,6 +116,21 @@ if [[ -n "$collection_group" || -n "$collection_split" ]]; then
   collection_args=(--fusion-collection-group "$collection_group" --fusion-collection-split "$collection_split")
   save_dir="$dataset_root/$collection_split/$collection_group"
 fi
+if [[ "$collection_phase" == servo ]]; then
+  genx_grasp_args=()
+elif [[ "$genx_model" == native ]]; then
+  genx_grasp_args=(--graspgenx-contact-advance auto --nero-grasp-refine)
+else
+  genx_grasp_args=(
+    --graspgenx-table-only --graspgenx-table-margin 0 --graspgenx-table-path-margin 0
+    --graspgenx-finger-clearance-samples 5 --graspgenx-finger-path-margin 0 --graspgenx-seed 42
+    --graspgenx-num-grasps 64 --graspgenx-topk-per-pass 20
+    --genx-adapter-model "$genx_model"
+  )
+  if [[ "$genx_model" != E0 ]]; then
+    genx_grasp_args+=(--genx-adapter-lambda-position 0.75 --genx-adapter-lambda-rotation 0.75)
+  fi
+fi
 aruco_args=(--fusion-roi-mode "$roi_mode" --fusion-aruco-dict "$aruco_dict" --fusion-aruco-expand "$aruco_expand")
 if [[ ${#aruco_ids[@]} -gt 0 ]]; then
   aruco_args+=(--fusion-aruco-ids "${aruco_ids[@]}")
@@ -121,8 +144,8 @@ if [[ "$static_collection" == 1 ]]; then
 fi
 "$CONDA_PREFIX/bin/python" tools/check_handover_usb.py --wrist-serial CP0F4630000K
 export MOTION_SUPPORT_RELEASE_HEIGHT=0.025
-printf '[collect] target=%s receiver=%s roi_mode=%s phase=%s grasp=E0/move_j servo=MIT handover=shadow\n' \
-  "$target_class" "$receiver_side" "$roi_mode" "$collection_phase"
+printf '[collect] target=%s receiver=%s roi_mode=%s phase=%s grasp=%s/move_j servo=MIT handover=shadow\n' \
+  "$target_class" "$receiver_side" "$roi_mode" "$collection_phase" "$genx_model"
 printf '[collect] save_dir=%s group=%s split=%s\n' "$save_dir" "${collection_group:-unassigned}" "${collection_split:-unassigned}"
 
 exec bash scripts/run_grasp_safe.sh --profile orbbec-multi \
@@ -132,11 +155,7 @@ exec bash scripts/run_grasp_safe.sh --profile orbbec-multi \
   --target-class "$target_class" \
   --trajectory-executor move_j \
   --active-side-view-count 2 --grasp-required-view-count 2 --no-mgpc --preview-cloud \
-  --grasp-table-reference-z -0.008 --table-z -0.008 \
-  --graspgenx-table-only --graspgenx-table-margin 0 --graspgenx-table-path-margin 0 \
-  --graspgenx-finger-clearance-samples 5 --graspgenx-finger-path-margin 0 --graspgenx-seed 42 \
-  --graspgenx-num-grasps 64 --graspgenx-topk-per-pass 20 \
-  --genx-adapter-model E0 \
+  "${genx_grasp_args[@]}" \
   --enable-servo-delivery --target-source mediapipe --hand-camera-center \
   --servo-preview --servo-diagnostics --hand-depth-radius 8 \
   --fusion-handover shadow --fusion-global-backend orbbec --fusion-global-serial CL87B530020 \

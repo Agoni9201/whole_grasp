@@ -276,6 +276,7 @@ class ActiveViewResult:
     # the end to preserve every historical positional constructor.
     motion_environment_map: object = None
     center_observation: Optional[ActiveCenterObservation] = None
+    feedback_decision: Optional[str] = None
 
 
 @dataclass(frozen=True)

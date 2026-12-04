@@ -436,8 +436,11 @@ def execute_prevalidated_stages(
             and str(getattr(stage, "phase", "")) == "target_approach"
         )
         args._target_approach_microstep_active = bool(
-            stage_index < len(stages) - 1
-            and str(getattr(stage, "phase", "")) == "target_approach"
+            (
+                stage_index < len(stages) - 1
+                and str(getattr(stage, "phase", "")) == "target_approach"
+            )
+            or str(getattr(stage, "phase", "")) == "support_release"
         )
         try:
             try:
@@ -670,8 +673,8 @@ def recover_after_torque_stop(
         driver = getattr(arm, "arm", None)
         speed_setter = getattr(driver, "set_speed_percent", None)
         if requested_speed > 0.0 and callable(speed_setter):
-            previous_speed = float(getattr(args, "nero_speed_percent", requested_speed))
-            speed_setter(requested_speed)
+            previous_speed = int(round(float(getattr(args, "nero_speed_percent", requested_speed))))
+            speed_setter(max(1, int(round(requested_speed))))
             speed_changed = True
         print(
             f"[torque][retract] {label}: reversing verified edge at "
@@ -702,7 +705,7 @@ def recover_after_torque_stop(
     finally:
         if speed_changed and previous_speed is not None:
             try:
-                getattr(arm, "arm").set_speed_percent(previous_speed)
+                getattr(arm, "arm").set_speed_percent(int(round(previous_speed)))
             except Exception as exc:
                 print(f"[torque][retract][warn] failed to restore speed: {exc}")
         finish_recovery = getattr(arm, "finish_controlled_recovery", None)

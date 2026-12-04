@@ -256,7 +256,11 @@ class ManualCollection:
             observe = self.reverse_stage(entry.joints, q_high, self.free, "manual_flip180_return")
         except (PlanNotExecutable, UnsafeMotionTarget, RuntimeError, TimeoutError) as exc:
             print(f"[genx-manual][flip180] rejected at high pose: {exc}")
-            return f"高空翻转规划未通过，机械臂保持在高空安全位：{exc}"
+            self.pending_high_pose_recovery = (
+                np.asarray(flipped_tcp, dtype=float).reshape(6),
+                str(exc),
+            )
+            return "__high_pose_virtual_preoffset__"
         dq_deg = np.rad2deg(contact.joints - q_high)
         print(
             f"[genx-manual][flip180] re-entering flipped pose: "
@@ -565,7 +569,12 @@ def _teaching_window(session, *, candidate=None, preview=None, confirm_motion=No
             if name == "jog":
                 message = session.jog(*values)
             elif name == "flip180":
+                session.pending_high_pose_recovery = None
                 message = session.flip_180_via_retreat()
+                if integrated and session.pending_high_pose_recovery is not None:
+                    flipped_tcp, flip_reason = session.pending_high_pose_recovery
+                    session.summary["finish_reason"] = "high_pose_virtual_preoffset"
+                    return ("high_pose_virtual_preoffset", flipped_tcp, flip_reason)
             elif name == "save":
                 session.save_visual()
                 message = "已保存实测姿态和人工目测标签"
@@ -678,6 +687,7 @@ def virtual_preoffset_window(
     motion_environment_map=None,
     initial_reason=None,
     out_dir=None,
+    initial_tcp_override=None,
 ):
     """Pre-motion virtual jogger with live 3D Open3D sync and per-stage table/IK/route feedback."""
     import json
@@ -783,6 +793,10 @@ def virtual_preoffset_window(
             viewer_proc = None
 
     def _push_live_viewer(tcp_pose, color):
+        nonlocal viewer_proc
+        if viewer_proc is None or viewer_proc.poll() is not None or viewer_proc.stdin is None:
+            _stop_live_viewer()
+            _start_live_viewer(tcp_pose)
         if viewer_proc is None or viewer_proc.poll() is not None or viewer_proc.stdin is None:
             return
         try:
@@ -839,21 +853,49 @@ def virtual_preoffset_window(
         except Exception as exc:
             return None, str(exc)
 
+    def _preview_virtual_pose():
+        """Fast (<5ms) visual + table CAD update only; full IK/path runs on explicit Verify click."""
+        nonlocal valid_plan, last_reason, check_states
+        valid_plan = None
+        pre_tcp = np.asarray(_pregrasp_from_grasp_tcp(virtual_tcp, args), dtype=float).reshape(6)
+        table_ok = False
+        try:
+            clr = float(selected_mesh_table_clearance(pre_tcp, virtual_tcp, args))
+            table_ok = True
+            table_item = ("ok", f"1. 桌面 CAD: [OK] 通过 (余量 {clr * 1000:+.1f} mm)")
+        except Exception as exc:
+            table_item = ("fail", f"1. 桌面 CAD: [FAIL] 未通过 ({exc})")
+        status4 = (
+            f"4. 完整碰撞与路径: [WAIT] 待验证 ({last_reason})"
+            if last_reason and last_reason != "待点击验证当前姿态"
+            else "4. 完整碰撞与路径: [WAIT] 待验证"
+        )
+        check_states = [
+            table_item,
+            ("wait", "2. 预抓 IK: [WAIT] 调好后点下方【验证当前姿态】"),
+            ("wait", "3. 抓姿 IK: [WAIT] 待验证"),
+            ("wait", status4),
+        ]
+        _push_live_viewer(virtual_tcp, [0.95, 0.65, 0.10] if table_ok else [0.92, 0.22, 0.22])
+
     def _init_candidate(row_index):
         nonlocal base_tcp, virtual_tcp, valid_plan, last_reason
         row = rows[row_index]
-        _, grasp_tcp, _ = grasp_to_tcp_poses(
-            row["grasp"], T_base_camera, args, current_tcp_pose,
-            width_sign=float(row.get("tcp_width_sign", 1.0)),
-            width_shift=0.0,
-        )
-        base_tcp = np.asarray(grasp_tcp, dtype=float).reshape(6).copy()
+        if row_index == 0 and initial_tcp_override is not None:
+            base_tcp = np.asarray(initial_tcp_override, dtype=float).reshape(6).copy()
+        else:
+            _, grasp_tcp, _ = grasp_to_tcp_poses(
+                row["grasp"], T_base_camera, args, current_tcp_pose,
+                width_sign=float(row.get("tcp_width_sign", 1.0)),
+                width_shift=0.0,
+            )
+            base_tcp = np.asarray(grasp_tcp, dtype=float).reshape(6).copy()
         virtual_tcp = base_tcp.copy()
         valid_plan = None
         last_reason = str(row.get("workflow_preflight_reason") or initial_reason or "未通过初始预检")
         if viewer_proc is None:
             _start_live_viewer(virtual_tcp)
-        _evaluate_virtual_pose()
+        _preview_virtual_pose()
 
     def _evaluate_virtual_pose():
         nonlocal valid_plan, last_reason, check_states
@@ -978,9 +1020,12 @@ def virtual_preoffset_window(
             _btn(f"虚拟 {label} {'+' if direction > 0 else '−'}{step_label}", i, col, "vjog", axis, direction)
     _btn("虚拟绕approach翻180°", 7, 0, "vflip180")
     _btn("重置虚拟偏移", 7, 1, "reset")
-    _btn("真机执行该姿态（4项全绿可用）", 8, 0, "enter")
-    _btn("下一条候选", 8, 1, "next")
-    _btn("放弃本场", 9, 1, "cancel")
+    _btn("验证当前姿态（IK + 完整路径）", 8, 0, "verify")
+    _btn("真机执行该姿态（4项全绿可用）", 8, 1, "enter")
+    _btn("上一条候选（循环）", 9, 0, "prev")
+    _btn("下一条候选（循环）", 9, 1, "next")
+    _btn("重开 3D 预览", 10, 0, "reopen_3d")
+    _btn("放弃本场", 10, 1, "cancel")
     window.protocol("WM_DELETE_WINDOW", lambda: _choose("cancel"))
 
     def _build_virtual_grasp_and_pre():
@@ -1027,13 +1072,25 @@ def virtual_preoffset_window(
             name, *vals = action
             if name == "vjog":
                 virtual_tcp = np.asarray(jog_pose(virtual_tcp, vals[0], vals[1], args), dtype=float).reshape(6)
-                _evaluate_virtual_pose()
+                _preview_virtual_pose()
             elif name == "vflip180":
                 virtual_tcp = np.asarray(flip_pose_180_around_approach(virtual_tcp, args), dtype=float).reshape(6)
-                _evaluate_virtual_pose()
+                _preview_virtual_pose()
             elif name == "reset":
                 virtual_tcp = base_tcp.copy()
+                _preview_virtual_pose()
+            elif name == "reopen_3d":
+                _stop_live_viewer()
+                _start_live_viewer(virtual_tcp)
+                _push_live_viewer(
+                    virtual_tcp,
+                    [0.12, 0.82, 0.32] if valid_plan is not None else [0.95, 0.65, 0.10],
+                )
+            elif name == "verify":
                 _evaluate_virtual_pose()
+            elif name == "prev":
+                idx = (idx - 1) % len(rows)
+                _init_candidate(idx)
             elif name == "next":
                 idx = (idx + 1) % len(rows)
                 _init_candidate(idx)

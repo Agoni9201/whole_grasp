@@ -232,9 +232,16 @@ def _check_runtime_joint_torque(
 
     baseline = np.asarray(state["baseline_nm"], dtype=float).reshape(7)
     delta = np.abs(torque - baseline)
-    peak_index = int(np.argmax(delta))
+    joint_limits = np.full(7, float(delta_limit), dtype=float)
+    if str(getattr(context, "phase", "")) in {"free_open", "carrying"}:
+        # Shoulder pitch (J2, index 1) naturally sees 10-13 N.m gravity-torque
+        # change across large-angle open-air moves; keep all other joints and
+        # all close-to-table phases at the strict baseline limit.
+        joint_limits[1] = max(joint_limits[1], 14.0)
+    peak_index = int(np.argmax(delta - joint_limits))
     peak_delta = float(delta[peak_index])
-    if peak_delta >= delta_limit:
+    peak_limit = float(joint_limits[peak_index])
+    if peak_delta >= peak_limit:
         state["consecutive"] = int(state.get("consecutive", 0)) + 1
     else:
         state["consecutive"] = 0
@@ -243,9 +250,9 @@ def _check_runtime_joint_torque(
 
     metrics = {
         "trigger_time_unix": time.time(),
-        "margin": -peak_delta,
+        "margin": peak_limit - peak_delta,
         "nearest_clearance": -peak_delta,
-        "required_clearance": delta_limit,
+        "required_clearance": peak_limit,
         "primitive": f"joint{peak_index + 1}_torque",
         "source": "joint_torque",
         "measured_torque_nm": torque,
@@ -255,7 +262,7 @@ def _check_runtime_joint_torque(
     }
     msg = (
         f"{label} runtime torque-contact stop: joint{peak_index + 1} delta="
-        f"{peak_delta:.2f}N.m >= {delta_limit:.2f}N.m for "
+        f"{peak_delta:.2f}N.m >= {peak_limit:.2f}N.m for "
         f"{int(state['consecutive'])} samples; map={context.scene.map_id} "
         f"phase={context.phase}"
     )

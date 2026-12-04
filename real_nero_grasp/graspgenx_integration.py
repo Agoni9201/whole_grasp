@@ -12,6 +12,7 @@ from scipy.spatial.transform import Rotation as R
 
 from .grasp_geometry import _axis_vector, _rotation_from_axis_constraints
 from .paths import PROJECT_ROOT
+from .table_plane import TablePlane
 
 
 class GenXAdapterError(RuntimeError):
@@ -162,8 +163,10 @@ def selected_mesh_table_clearance(pre_tcp, grasp_tcp, args):
     if not np.allclose(pre[:3, :3], grasp[:3, :3], atol=1e-4):
         raise RuntimeError("[grasp][mesh-table] final approach rotates gripper; endpoint table check insufficient")
     vertices = open_gripper_vertices_tcp(args)
-    minima = [float(np.min(vertices @ pose[2, :3]) + pose[2, 3]) for pose in (pre, grasp)]
-    clearance = min(minima) - float(args.table_z)
+    plane = TablePlane.from_args(args)
+    minima = [float(np.min(plane.signed_height(vertices @ pose[:3, :3].T + pose[:3, 3])))
+              for pose in (pre, grasp)]
+    clearance = min(minima)
     if not np.isfinite(clearance) or clearance < float(args.graspgenx_table_margin):
         failure = RuntimeError(
             f"[grasp][mesh-table] open gripper CAD mesh vs table plane z={float(args.table_z):.4f}m: "
@@ -204,7 +207,11 @@ def generate_graspgenx_candidates(proposal_cloud, T_base_camera, args, out_dir, 
     points = np.asarray(proposal_cloud.points, dtype=float)
     if points.ndim != 2 or points.shape[1] != 3 or len(points) < 100 or not np.isfinite(points).all():
         raise ValueError("GraspGenX requires at least 100 finite target points")
-    np.save(folder / "proposal_camera.npy", points.astype(np.float32))
+    plane = TablePlane.from_args(args)
+    tilted = not plane.is_horizontal()
+    T_worker_camera = plane.T_table_from_base() @ T_base_camera if tilted else np.eye(4)
+    worker_points = points @ T_worker_camera[:3, :3].T + T_worker_camera[:3, 3] if tilted else points
+    np.save(folder / "proposal_camera.npy", worker_points.astype(np.float32))
     output = folder / "candidates.json"
     output.unlink(missing_ok=True)
     request = {
@@ -212,8 +219,8 @@ def generate_graspgenx_candidates(proposal_cloud, T_base_camera, args, out_dir, 
         "opening_m": opening,
         "input_npy": str((folder / "proposal_camera.npy").resolve()),
         "output_json": str(output.resolve()),
-        "T_base_camera": T_base_camera.tolist(),
-        "table_z": float(args.table_z),
+        "T_base_camera": (plane.T_base_from_table() if tilted else T_base_camera).tolist(),
+        "table_z": (0.0 if tilted else -plane.d) if getattr(args, "table_plane", None) is not None else float(args.table_z),
         "table_margin": float(args.graspgenx_table_margin)
             if getattr(args, "grasp_contact_check_clearance", None) is None
             else grasp_mesh_table_margin(args),
@@ -222,6 +229,9 @@ def generate_graspgenx_candidates(proposal_cloud, T_base_camera, args, out_dir, 
         "topk_per_pass": int(args.graspgenx_topk_per_pass),
         "seed": int(args.graspgenx_seed),
     }
+    if tilted:
+        request["T_table_camera"] = np.eye(4).tolist()
+        request["physical_table_plane_base"] = plane.to_list()
     adapter = adapter_options(args)
     if adapter is not None:
         if adapter_context is None:
@@ -266,6 +276,15 @@ def generate_graspgenx_candidates(proposal_cloud, T_base_camera, args, out_dir, 
     data = json.loads(output.read_text())
     if data.get("source") != f"GraspGenX diffusion, {asset_name}":
         raise RuntimeError("[graspgenx] unexpected worker output")
+    if tilted:
+        # Worker poses are in the table frame. Restore the public camera-frame API;
+        # downstream T_base_camera then maps them back to physical base_link.
+        T_camera_worker = np.linalg.inv(T_worker_camera)
+        if "training_metadata" in data:
+            data["training_metadata"]["T_camera_model_frame"] = T_camera_worker.tolist()
+        for key in ("candidates", "training_raw_candidates"):
+            for candidate in data.get(key, []):
+                candidate["pose_camera"] = (T_camera_worker @ np.asarray(candidate["pose_camera"])).tolist()
     if training_scene is not None:
         emit(args, "generated", data, request["training_object_path"])
     if proposal_only:
@@ -371,8 +390,8 @@ def generate_graspgenx_candidates(proposal_cloud, T_base_camera, args, out_dir, 
                     original["grasp"], T_base_camera, args, None,
                     width_sign=variant["width_sign"], width_shift=variant["tcp_width_shift"])
                 poses = [_make_T_from_pose(pose) for pose in (pre, contact)]
-                clearance = min(float(np.min(vertices @ pose[2, :3]) + pose[2, 3])
-                                for pose in poses) - float(args.table_z)
+                clearance = min(float(np.min(TablePlane.from_args(args).signed_height(
+                    vertices @ pose[:3, :3].T + pose[:3, 3]))) for pose in poses)
                 if training_scene is not None:
                     from .genx_training_log import geometry_trace
                     emit(args, "variant", original["generator_index"], dict(

@@ -248,7 +248,9 @@ def handoff_after_lift(arm, args, close_status=None, *, start=True):
     width = float(getattr(close_status, "contact_width", None) or 0.0)
     if not np.isfinite(width) or width <= 0.0:
         width = 0.069
-    force = min(float(getattr(args, "gripper_force", GRIPPER_MAX_FORCE)), GRIPPER_MAX_FORCE)
+    max_width = max(GRIPPER_MAX_WIDTH, float(getattr(args, "gripper_hardware_max_width", GRIPPER_MAX_WIDTH)))
+    max_force = max(GRIPPER_MAX_FORCE, float(getattr(args, "gripper_hardware_max_force", GRIPPER_MAX_FORCE)))
+    force = min(float(getattr(args, "gripper_force", max_force)), max_force)
     strict_loaded = bool(getattr(args, 'gesture_handover', False) or getattr(args, 'fusion_handover', None))
     existing_gripper = getattr(arm, "gripper", None)
     if strict_loaded:
@@ -257,9 +259,12 @@ def handoff_after_lift(arm, args, close_status=None, *, start=True):
             raise RuntimeError("loaded gripper command unavailable; refusing gesture handoff")
         width, force = float(command["width"]), float(command["force"])
         if (not np.isfinite([width, force]).all()
-                or not 0.0 <= width <= GRIPPER_MAX_WIDTH
-                or not 0.0 < force <= GRIPPER_MAX_FORCE):
-            raise RuntimeError("invalid loaded gripper command; refusing gesture handoff")
+                or not 0.0 <= width <= max_width
+                or not 0.0 < force <= max_force):
+            raise RuntimeError(
+                f"invalid loaded gripper command width={width:.4f} force={force:.3f} "
+                f"(limits width<={max_width:.3f}, force<={max_force:.2f}); refusing gesture handoff"
+            )
 
     from real_nero_grasp.mit_trajectory_executor import get_mit_session
 

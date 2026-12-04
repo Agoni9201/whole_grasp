@@ -150,7 +150,7 @@ def main():
     if len(vertices) < 100:
         raise RuntimeError("Nero collision mesh is missing or empty")
     table = assess_table(
-        poses, scores, vertices, np.asarray(request["T_base_camera"], dtype=float),
+        poses, scores, vertices, np.asarray(request.get("T_table_camera", request["T_base_camera"]), dtype=float),
         table_z=float(request["table_z"]), margin=float(request["table_margin"]),
         pregrasp_offset=float(request["pregrasp_offset"]),
     )
@@ -185,7 +185,7 @@ def main():
         payload["generation_seconds"] = generation_seconds
         raw = payload["training_raw_candidates"]
         raw_table = assess_table(np.asarray([r["pose_camera"] for r in raw]),
-            np.asarray([r["score"] for r in raw]), vertices, np.asarray(request["T_base_camera"]),
+            np.asarray([r["score"] for r in raw]), vertices, np.asarray(request.get("T_table_camera", request["T_base_camera"])),
             table_z=float(request["table_z"]), margin=float(request["table_margin"]),
             pregrasp_offset=float(request["pregrasp_offset"]))
         for row, clearance in zip(raw, raw_table):

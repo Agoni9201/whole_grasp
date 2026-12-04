@@ -11,6 +11,7 @@ import numpy as np
 from scipy.ndimage import label as connected_labels
 from scipy.spatial import ConvexHull
 
+from .table_plane import TablePlane
 from .types import UnsafeMotionTarget
 
 
@@ -37,10 +38,10 @@ def _audit(args, record, *, snapshot=False):
             stream.write(json.dumps(record, allow_nan=False) + "\n")
 
 
-def _fit(points, target_center, reference_z=0.):
+def _fit(points, target_center, reference_z=0., reference_plane=None):
     from .table_reference import fit_table_reference
     try:
-        _, report = fit_table_reference(points, target_center[:2], reference_z)
+        _, report = fit_table_reference(points, target_center[:2], reference_z, reference_plane=reference_plane)
     except (ValueError, RuntimeError) as exc:
         raise UnsafeMotionTarget(f"Table workspace plane is not verified: {exc}") from exc
     return np.asarray(report["plane"], dtype=float), report
@@ -57,7 +58,7 @@ def initialize(points_base, target_base, args, *, source="initial"):
         raise UnsafeMotionTarget("Table workspace needs a finite selected target")
     center = np.median(target, axis=0)
     reference_z = float(getattr(args, "table_z", 0.))
-    plane, report = _fit(points, center, reference_z)
+    plane, report = _fit(points, center, reference_z, TablePlane.from_args(args))
     support = points[np.abs(points @ plane[:3] + plane[3]) <= .005, :2]
     if len(support) < 500:
         raise UnsafeMotionTarget("Table workspace has insufficient planar support")
@@ -87,6 +88,7 @@ def initialize(points_base, target_base, args, *, source="initial"):
     if len(patch) < 500 or hull.volume < .04:
         raise UnsafeMotionTarget("Table workspace support is too small or narrow")
     state = dict(frame_id="base_link", source=source, physical_table_z_m=reference_z,
+                 physical_table_plane_base=TablePlane.from_args(args).to_list(),
                  polygon_xy=patch[hull.vertices].tolist(), equations=hull.equations.tolist(),
                  initial_plane_base=plane.tolist(), target_center_base=center.tolist(),
                  margin_m=float(getattr(args, "table_workspace_margin", .020)),
@@ -115,7 +117,7 @@ def keep_mask(points_base, args, *, plane=None, registered=False):
     for a, b, c in equations:
         keep &= points[:, 0] * a + points[:, 1] * b + c <= state["margin_m"] + 1e-7
     if registered:
-        height = points[:, 2] - state["physical_table_z_m"]
+        height = TablePlane.from_plane(state["physical_table_plane_base"]).signed_height(points)
     elif plane is not None:
         plane = np.asarray(plane)
         height = points @ plane[:3] + plane[3]
@@ -152,7 +154,7 @@ def crop_capture(target, scene, obstacle, transform, args, label):
         initialize(scene_base, target_base, args, source=label)
     validate_target(target_base, keep_mask(target_base, args), args)
     plane, report = _fit(scene_base, np.median(target_base, axis=0),
-                         _state(args)["physical_table_z_m"])
+                         _state(args)["physical_table_z_m"], TablePlane.from_args(args))
     output, counts = [], {}
     for kind, cloud in (("target", target), ("scene", scene), ("obstacle", obstacle)):
         if cloud is None:
@@ -188,7 +190,10 @@ def bounds(args):
     result = np.array([[*(polygon.min(0) - margin), -state["below_plane_m"]],
                        [*(polygon.max(0) + margin), state["above_plane_m"]]])
     if bool(getattr(args, "table_workspace_registered", False)):
-        result[:, 2] += state["physical_table_z_m"]
+        plane = TablePlane.from_plane(state["physical_table_plane_base"])
+        heights = plane.z_at(polygon)
+        result[0, 2] = heights.min() - state["below_plane_m"] / plane.normal[2]
+        result[1, 2] = heights.max() + state["above_plane_m"] / plane.normal[2]
     else:
         n = np.asarray(state["initial_plane_base"])
         heights = -(polygon @ n[:2] + n[3]) / n[2]

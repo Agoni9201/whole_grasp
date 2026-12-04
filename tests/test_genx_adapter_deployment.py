@@ -59,6 +59,7 @@ def test_adapter_passes_real_timestep_and_cleans_hook_on_switch_and_error(monkey
         worker.generator, worker.elapsed_s, worker.report = generator, 0., {"passes": []}
         worker.scene_geometry = scene_geometry
         worker.camera, worker.table = camera, (-.008, .005)
+        worker.table_normal = [0., 0., 1.]
         worker.joints, worker.limits = np.zeros(7), np.tile([-1., 1.], (7, 1))
         worker.environment = np.array([[.1, .4, .12]])
         worker.position, worker.rotation = position, rotation
