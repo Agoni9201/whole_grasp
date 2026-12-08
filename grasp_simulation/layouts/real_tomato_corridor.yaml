@@ -1,0 +1,28 @@
+# 真机来源：train1201/tomato_20261202_203104 的 scene_0001。
+# 两侧点簇约为 165×45×36 mm 和 105×63×53 mm，将低包件向内移形成不对称通道。
+table: horizontal
+target:
+  object: tomato
+  xy_m: [0.417, -0.227]
+  roll_deg: 0
+  pitch_deg: 0
+  yaw_deg: 0
+obstacles:
+  - name: obs_long_carton
+    type: box
+    size_m: [0.165, 0.045, 0.036]
+    mass_kg: 0.072
+    rgba: [0.80, 0.71, 0.52, 1.0]
+    xy_m: [0.463, -0.150]
+    roll_deg: 0
+    pitch_deg: 0
+    yaw_deg: -14
+  - name: obs_short_carton
+    type: box
+    size_m: [0.105, 0.063, 0.053]
+    mass_kg: 0.085
+    rgba: [0.44, 0.61, 0.72, 1.0]
+    xy_m: [0.431, -0.307]
+    roll_deg: 0
+    pitch_deg: 0
+    yaw_deg: 16

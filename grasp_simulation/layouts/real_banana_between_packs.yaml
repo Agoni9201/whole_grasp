@@ -1,0 +1,28 @@
+# 真机来源：train1201/banana_20261202_134654 的 scene_0001。
+# 两处点簇的观测净空约 8–14 mm。将障碍向外微移，为较长的仿真香蕉网格保留这一级别的净空。
+table: horizontal
+target:
+  object: banana
+  xy_m: [0.479, 0.217]
+  roll_deg: -64.85
+  pitch_deg: 0.23
+  yaw_deg: -46
+obstacles:
+  - name: obs_near_carton
+    type: box
+    size_m: [0.090, 0.066, 0.062]
+    mass_kg: 0.083
+    rgba: [0.66, 0.46, 0.30, 1.0]
+    xy_m: [0.379, 0.191]
+    roll_deg: 0
+    pitch_deg: 0
+    yaw_deg: 14
+  - name: obs_diagonal_pack
+    type: box
+    size_m: [0.148, 0.049, 0.043]
+    mass_kg: 0.078
+    rgba: [0.44, 0.61, 0.41, 1.0]
+    xy_m: [0.518, 0.303]
+    roll_deg: 0
+    pitch_deg: 0
+    yaw_deg: -58

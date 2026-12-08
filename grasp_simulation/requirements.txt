@@ -1,0 +1,9 @@
+# MuJoCo simulation and camera/FK acceptance tests
+mujoco==3.2.3
+numpy
+scipy
+opencv-python-headless
+PyYAML
+pytest
+# RGB-D point clouds
+open3d

@@ -1,0 +1,28 @@
+# 真机来源：train1201/bottle_20261202_173449 的 scene_0001。
+# 两件低矮包件取自瓶子两侧点簇。仿真瓶以稳定的侧卧角放置，包件略向外移以留出瓶身净空。
+table: horizontal
+target:
+  object: bottle
+  xy_m: [0.507, 0.060]
+  roll_deg: -89.62
+  pitch_deg: 19.67
+  yaw_deg: -109.87
+obstacles:
+  - name: obs_straight_pack
+    type: box
+    size_m: [0.163, 0.042, 0.036]
+    mass_kg: 0.060
+    rgba: [0.81, 0.74, 0.57, 1.0]
+    xy_m: [0.576, 0.158]
+    roll_deg: 0
+    pitch_deg: 0
+    yaw_deg: 1
+  - name: obs_diagonal_pack
+    type: box
+    size_m: [0.143, 0.049, 0.043]
+    mass_kg: 0.067
+    rgba: [0.41, 0.55, 0.37, 1.0]
+    xy_m: [0.599, -0.059]
+    roll_deg: 0
+    pitch_deg: 0
+    yaw_deg: -55

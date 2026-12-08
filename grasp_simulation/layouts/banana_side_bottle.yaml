@@ -1,0 +1,17 @@
+# 桌面布局：香蕉 + 侧边放倒水瓶
+# 坐标系：原点在机械臂底座正下方，xy_m=[前(+x), 左(+y)]（米）
+# 姿态（度，桌面系 roll -> pitch -> yaw）：roll_deg=左右侧翻, pitch_deg=前后放倒, yaw_deg=水平旋转
+table: tilted
+target:
+  object: banana
+  xy_m: [0.40, -0.05]
+  roll_deg: 0
+  pitch_deg: 0
+  yaw_deg: 10
+obstacles:
+  - name: obs_bottle
+    object: bottle
+    xy_m: [0.345, 0.06]
+    roll_deg: 5
+    pitch_deg: 90
+    yaw_deg: 45

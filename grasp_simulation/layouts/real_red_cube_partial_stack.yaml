@@ -1,0 +1,29 @@
+# 真机来源：train1201/red cube_20261202_164100 的 scene_0001。
+# 以红方块和邻近矮包的点云位置为基准，在仿真中加一只偏心小盒，保留红方块可见边缘。
+table: tilted
+target:
+  object: red_cube
+  xy_m: [0.474, 0.216]
+  roll_deg: 0
+  pitch_deg: 0
+  yaw_deg: -37
+obstacles:
+  - name: obs_low_pack
+    type: box
+    size_m: [0.074, 0.057, 0.028]
+    mass_kg: 0.045
+    rgba: [0.72, 0.66, 0.48, 1.0]
+    xy_m: [0.392, 0.190]
+    roll_deg: 0
+    pitch_deg: 0
+    yaw_deg: 33
+  - name: obs_top_box
+    type: box
+    size_m: [0.027, 0.023, 0.028]
+    mass_kg: 0.018
+    rgba: [0.25, 0.51, 0.73, 1.0]
+    stack_on: target
+    xy_offset_m: [0.005, -0.004]
+    roll_deg: 0
+    pitch_deg: 0
+    yaw_deg: -37

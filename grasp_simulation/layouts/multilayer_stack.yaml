@@ -1,0 +1,31 @@
+# 桌面布局：多层堆叠遮挡（先清 obs_top -> 再清 obs_mid -> 最后抓 target）
+# 坐标系：原点在机械臂底座正下方，xy_m=[前(+x), 左(+y)]（米）
+# 姿态（度，桌面系 roll -> pitch -> yaw）：roll_deg=左右侧翻, pitch_deg=前后放倒, yaw_deg=水平旋转
+table: tilted
+target:
+  object: red_cube
+  xy_m: [0.394475, -0.066017]
+  roll_deg: 0
+  pitch_deg: 0
+  yaw_deg: 0.94169
+obstacles:
+  - name: obs_mid
+    type: box
+    size_m: [0.054, 0.052, 0.040]   # [长, 宽, 高]（米）
+    mass_kg: 0.036
+    rgba: [0.24, 0.49, 0.71, 1.0]
+    stack_on: target
+    xy_offset_m: [0.003, 0.00005]
+    roll_deg: 0
+    pitch_deg: 0
+    yaw_deg: 0.94169
+  - name: obs_top
+    type: box
+    size_m: [0.036, 0.036, 0.036]   # [长, 宽, 高]（米）
+    mass_kg: 0.026
+    rgba: [0.88, 0.64, 0.23, 1.0]
+    stack_on: obs_mid
+    xy_offset_m: [-0.00303, 0.00195]
+    roll_deg: 0
+    pitch_deg: 0
+    yaw_deg: 0.94169

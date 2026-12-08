@@ -1,0 +1,143 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mujoco model="nero7">
+  <compiler angle="radian" autolimits="true" />
+  <option timestep="0.002" integrator="implicitfast" gravity="0 0 -9.82" />
+  <asset>
+    <mesh name="nero_base_link" file="../nero_description/meshes/base_link.stl" />
+    <mesh name="nero_link1" file="../nero_description/meshes/link1.stl" />
+    <mesh name="nero_link2" file="../nero_description/meshes/link2.stl" />
+    <mesh name="nero_link3" file="../nero_description/meshes/link3.stl" />
+    <mesh name="nero_link4" file="../nero_description/meshes/link4.stl" />
+    <mesh name="nero_link5" file="../nero_description/meshes/link5.stl" />
+    <mesh name="nero_link6" file="../nero_description/meshes/link6.stl" />
+    <mesh name="nero_link7" file="../nero_description/meshes/link7.stl" />
+    <mesh name="nero_gripper_flange" file="../nero_description/meshes/gripper_flange.stl" />
+    <mesh name="nero_gripper_base" file="../nero_description/meshes/gripper_base.stl" />
+    <mesh name="nero_gripper_link1" file="../nero_description/meshes/gripper_link1.stl" />
+    <mesh name="nero_gripper_link2" file="../nero_description/meshes/gripper_link2.stl" />
+  </asset>
+  <worldbody>
+    <body name="nero_base" pos="0.94 0.6 0.745" quat="0 0 0 1" gravcomp="1">
+      <inertial mass="1.06458435" pos="-0.00319465997 -5.467608e-05 0.0432175846" fullinertia="0.00102659855152 0.00114399299508 0.00090872933022 0.00000186219753 -0.00000295298037 -0.00000078763492" />
+      <geom name="base_link__visual" type="mesh" mesh="nero_base_link" contype="0" conaffinity="0" group="2" />
+      <geom name="base_link__collision" type="mesh" mesh="nero_base_link" contype="1" conaffinity="1" group="3" rgba="0.5 0.5 0.5 0" />
+      <body name="nero_link1" pos="0 0 0.138" quat="1 0 0 0" gravcomp="1">
+        <inertial mass="0.76710504" pos="-0.00076810578 -5.718031e-05 -0.00686372765" fullinertia="0.00066689512233 0.00054501235592 0.00051509465737 0.00000273938306 0.00001463284987 0.00000183168344" />
+        <joint name="joint1" type="hinge" axis="0 0 1" range="-2.70526 2.70526" />
+        <geom name="link1__visual" type="mesh" mesh="nero_link1" contype="0" conaffinity="0" group="2" />
+        <geom name="link1__collision" type="mesh" mesh="nero_link1" contype="1" conaffinity="1" group="3" rgba="0.5 0.5 0.5 0" />
+        <body name="nero_link2" pos="0 0 0" quat="1.89468533e-08 1.89468528e-08 0.707106791 -0.707106772" gravcomp="1">
+          <inertial mass="0.69381908" pos="0.00079686657 -0.0789032593 0.00111849422" fullinertia="0.00201093857656 0.00063544232555 0.00181943989593 -0.00002399426785 -0.00000072824714 0.00005831284343" />
+          <joint name="joint2" type="hinge" axis="0 0 1" range="-1.74 1.74" />
+          <geom name="link2__visual" type="mesh" mesh="nero_link2" contype="0" conaffinity="0" group="2" />
+          <geom name="link2__collision" type="mesh" mesh="nero_link2" contype="1" conaffinity="1" group="3" rgba="0.5 0.5 0.5 0" />
+          <body name="nero_link3" pos="0 -0.31 0" quat="-1.37921911e-08 1.37921907e-08 -0.707106772 0.707106791" gravcomp="1">
+            <inertial mass="0.67246544" pos="0.00014513363 -0.00121378766 -0.0486113679" fullinertia="0.00343229961910 0.00338662526897 0.00028853579710 -0.00000026976739 0.00000305078107 -0.00003550220027" />
+            <joint name="joint3" type="hinge" axis="0 0 1" range="-2.75 2.75" />
+            <geom name="link3__visual" type="mesh" mesh="nero_link3" contype="0" conaffinity="0" group="2" />
+            <geom name="link3__collision" type="mesh" mesh="nero_link3" contype="1" conaffinity="1" group="3" rgba="0.5 0.5 0.5 0" />
+            <body name="nero_link4" pos="0 0 0" quat="-1.37921911e-08 1.37921907e-08 -0.707106772 0.707106791" gravcomp="1">
+              <inertial mass="0.48451414" pos="-0.00031334623 -0.0567519242 0.00076056133" fullinertia="0.00050386693505 0.00023502068202 0.00040149523118 -0.00000529675237 0.00000006134740 0.00001815932566" />
+              <joint name="joint4" type="hinge" axis="0 0 1" range="-1.01 2.14" />
+              <geom name="link4__visual" type="mesh" mesh="nero_link4" contype="0" conaffinity="0" group="2" />
+              <geom name="link4__collision" type="mesh" mesh="nero_link4" contype="1" conaffinity="1" group="3" rgba="0.5 0.5 0.5 0" />
+              <body name="nero_link5" pos="0 -0.27001 0" quat="0.500000013 0.5 -0.5 0.499999987" gravcomp="1">
+                <inertial mass="0.58368405" pos="0.00265591357 0.00201195753 -0.116208554" fullinertia="0.00089537686723 0.00085866122972 0.00021774946532 0.00000648218232 -0.00001463346849 -0.00004035185637" />
+                <joint name="joint5" type="hinge" axis="0 0 1" range="-2.75 2.75" />
+                <geom name="link5__visual" type="mesh" mesh="nero_link5" contype="0" conaffinity="0" group="2" />
+                <geom name="link5__collision" type="mesh" mesh="nero_link5" contype="1" conaffinity="1" group="3" rgba="0.5 0.5 0.5 0" />
+                <body name="nero_link6" pos="0 0 0" quat="0.500000013 0.5 -0.5 0.499999987" gravcomp="1">
+                  <inertial mass="0.3140406" pos="9.501505e-05 0.00107831174 -0.0001911099" fullinertia="0.00006027211661 0.00004699514792 0.00005756771792 -0.00000024650903 0.00000015701294 0.00000004170875" />
+                  <joint name="joint6" type="hinge" axis="0 0 1" range="-0.73 0.95" />
+                  <geom name="link6__visual" type="mesh" mesh="nero_link6" contype="0" conaffinity="0" group="2" />
+                  <geom name="link6__collision" type="mesh" mesh="nero_link6" contype="1" conaffinity="1" group="3" rgba="0.5 0.5 0.5 0" />
+                  <body name="nero_link7" pos="0 -0.0235 0" quat="0.707106791 0.707106772 0 0" gravcomp="1">
+                    <inertial mass="0.000001" pos="-0.00014 -0.0001 -0.00275" fullinertia="1.1000000000000001e-07 1.1000000000000001e-07 1.9999999999999999e-07 0 0 0" />
+                    <joint name="joint7" type="hinge" axis="0 0 1" range="-1.5707963 1.5707963" />
+                    <geom name="link7__visual" type="mesh" mesh="nero_link7" contype="0" conaffinity="0" group="2" />
+                    <geom name="link7__collision" type="mesh" mesh="nero_link7" contype="1" conaffinity="1" group="3" rgba="0.5 0.5 0.5 0" />
+                    <!-- SDK flange is coincident with link7. PARK optical pose (2026-11-26)
+                         right-multiplied by Rx(pi) to obtain the MuJoCo camera axes. -->
+                    <site name="flange_site" size="0.003" group="3" rgba="0 0 0 0" />
+                    <site name="tcp" pos="0.165 0 -0.025" size="0.003" group="3" rgba="0 0 0 0" />
+                    <!-- CP0F4630000K color pinhole. Effective fovy = 54.9717696 degrees.
+                         principalpixel = ((W-1)/2-cx, cy-(H-1)/2) in GL pixel coordinates.
+                         sensorsize specifies a virtual film gate in metres. -->
+                    <camera name="orbbec_wrist_cam" mode="fixed" ipd="0"
+                            pos="0.07817630864800165 -0.1016637053536398 -0.008350142733456314"
+                            quat="0.1730144541685535 0.6815113742834447 0.18870421561140152 -0.6855647047372945"
+                            resolution="1280 720" sensorsize="0.0064 0.0036"
+                            focalpixel="691.7088623046875 691.9697265625"
+                            principalpixel="-2.6622314453125 6.7967224121094" />
+                    <!-- Orbbec Gemini 335 wrist camera body (90x25x30 mm) and mounting plate (5x30x110 mm),
+                         aligned with whole_grasp_latest/real_nero_grasp/collision.py:gemini_335_boxes.
+                         Front face sits 2 mm behind the optical origin to prevent pinhole self-clipping. -->
+                    <geom name="orbbec_camera_body__visual" type="box" size="0.045 0.0125 0.015"
+                          pos="0.06321410 -0.10973848 -0.02500000"
+                          quat="0.68151137 -0.17301445 0.68556470 0.18870422"
+                          contype="0" conaffinity="0" group="2" rgba="0.14 0.15 0.18 1" />
+                    <geom name="orbbec_camera_body__collision" type="box" size="0.045 0.0125 0.015"
+                          pos="0.06321410 -0.10973848 -0.02500000"
+                          quat="0.68151137 -0.17301445 0.68556470 0.18870422"
+                          contype="1" conaffinity="1" group="3" rgba="0.5 0.5 0.5 0" />
+                    <geom name="orbbec_camera_plate__visual" type="box" size="0.0025 0.015 0.055"
+                          pos="0.05017695 -0.06215689 -0.02500000"
+                          quat="0.70710678 0.70710678 0.00000000 0.00000000"
+                          contype="0" conaffinity="0" group="2" rgba="0.34 0.37 0.42 1" />
+                    <geom name="orbbec_camera_plate__collision" type="box" size="0.0025 0.015 0.055"
+                          pos="0.05017695 -0.06215689 -0.02500000"
+                          quat="0.70710678 0.70710678 0.00000000 0.00000000"
+                          contype="1" conaffinity="1" group="3" rgba="0.5 0.5 0.5 0" />
+                    <body name="nero_gripper_flange" pos="0.032 0 -0.0235" quat="0.4999981633974483 -0.4999999999966269 0.5000018366025516 -0.4999999999966269" gravcomp="1">
+                      <inertial mass="0.04771096" pos="0.000253201 -0.000322696 -0.010082901" fullinertia="3.614107e-05 1.7824164e-05 2.695944e-05 0 0 0" />
+                      <geom name="gripper_flange__visual" type="mesh" mesh="nero_gripper_flange" contype="0" conaffinity="0" group="2" />
+                      <geom name="gripper_flange__collision" type="mesh" mesh="nero_gripper_flange" contype="1" conaffinity="1" group="3" rgba="0.5 0.5 0.5 0" />
+                      <body name="nero_gripper_base" pos="0 0 0.006" quat="1 0 0 0" gravcomp="1">
+                        <inertial mass="0.45" pos="-0.000183807162235591 8.05033155577911E-05 0.0321436689908876" fullinertia="0.00092934 0.00071447 0.00039442 3.4e-07 -7.38e-06 5e-08" />
+                        <geom name="gripper_base__visual" type="mesh" mesh="nero_gripper_base" contype="0" conaffinity="0" group="2" />
+                        <geom name="gripper_base__collision" type="mesh" mesh="nero_gripper_base" contype="1" conaffinity="1" group="3" rgba="0.5 0.5 0.5 0" />
+                        <body name="nero_gripper_link1" pos="0 0 0.138" quat="1.894685333030549e-08 1.894685282262653e-08 0.7071067717131208 0.7071067906599737" gravcomp="1">
+                          <inertial mass="0.025" pos="0.00065123185041968 -0.0491929869131989 0.00972258769184025" fullinertia="7.371e-05 7.81e-06 7.47e-05 -1.13e-06 2.1e-07 -1.372e-05" />
+                          <joint name="gripper_joint1" type="slide" axis="0 0 1" range="0 0.05" />
+                          <geom name="gripper_link1__visual" type="mesh" mesh="nero_gripper_link1" contype="0" conaffinity="0" group="2" />
+                          <geom name="gripper_link1__collision" type="mesh" mesh="nero_gripper_link1" contype="1" conaffinity="1" group="3" rgba="0.5 0.5 0.5 0" condim="6" friction="2.0 0.005 0.0001" />
+                        </body>
+                        <body name="nero_gripper_link2" pos="0 0 0.138" quat="0.7071067906599739 0.707106771713121 0 0" gravcomp="1">
+                          <inertial mass="0.025" pos="0.00065123185041968 -0.0491929869131989 0.00972258769184025" fullinertia="7.371e-05 7.81e-06 7.47e-05 -1.13e-06 2.1e-07 -1.372e-05" />
+                          <joint name="gripper_joint2" type="slide" axis="0 0 -1" range="-0.05 0" />
+                          <geom name="gripper_link2__visual" type="mesh" mesh="nero_gripper_link2" contype="0" conaffinity="0" group="2" />
+                          <geom name="gripper_link2__collision" type="mesh" mesh="nero_gripper_link2" contype="1" conaffinity="1" group="3" rgba="0.5 0.5 0.5 0" condim="6" friction="2.0 0.005 0.0001" />
+                        </body>
+                        <site name="grasp_link" pos="0 0 0.15" size="0.003" rgba="0 0 0 0" group="3" />
+                      </body>
+                    </body>
+                  </body>
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+  <actuator>
+    <position name="nero_joint1" joint="joint1" kp="180" dampratio="1" forcerange="-100 100" ctrlrange="-2.70526 2.70526" />
+    <position name="nero_joint2" joint="joint2" kp="180" dampratio="1" forcerange="-100 100" ctrlrange="-1.74 1.74" />
+    <position name="nero_joint3" joint="joint3" kp="180" dampratio="1" forcerange="-100 100" ctrlrange="-2.75 2.75" />
+    <position name="nero_joint4" joint="joint4" kp="180" dampratio="1" forcerange="-100 100" ctrlrange="-1.01 2.14" />
+    <position name="nero_joint5" joint="joint5" kp="180" dampratio="1" forcerange="-100 100" ctrlrange="-2.75 2.75" />
+    <position name="nero_joint6" joint="joint6" kp="180" dampratio="1" forcerange="-100 100" ctrlrange="-0.73 0.95" />
+    <position name="nero_joint7" joint="joint7" kp="180" dampratio="1" forcerange="-100 100" ctrlrange="-1.5707963 1.5707963" />
+    <position name="nero_gripper" joint="gripper_joint1" kp="250" dampratio="1" forcerange="-80 80" ctrlrange="0 0.05" />
+  </actuator>
+  <equality>
+    <!-- 默认软联动在负载下可相差数毫米；收紧两指反向同步约束。 -->
+    <joint joint1="gripper_joint1" joint2="gripper_joint2" polycoef="0 -1 0 0 0"
+           solref="0.005 1" solimp="0.95 0.99 0.001" />
+  </equality>
+  <contact>
+    <exclude body1="nero_base" body2="nero_link1" />
+    <exclude body1="nero_link5" body2="nero_link7" />
+    <exclude body1="nero_link5" body2="nero_gripper_flange" />
+  </contact>
+</mujoco>

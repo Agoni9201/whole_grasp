@@ -1,0 +1,19 @@
+# 真机来源：train1201/tissue_20261202_200914 和 tissue_20261202_191606 的 scene_0001。
+# 保留纸巾包实测位置和偏航，将另一场约 80 mm 高的点簇用窄盒近侧摆放，形成单侧遮挡。
+table: tilted
+target:
+  object: tissue
+  xy_m: [0.459, -0.205]
+  roll_deg: 0
+  pitch_deg: 0
+  yaw_deg: -31
+obstacles:
+  - name: obs_upright_carton
+    type: box
+    size_m: [0.055, 0.034, 0.080]
+    mass_kg: 0.065
+    rgba: [0.32, 0.52, 0.71, 1.0]
+    xy_m: [0.442, -0.134]
+    roll_deg: 0
+    pitch_deg: 0
+    yaw_deg: -5

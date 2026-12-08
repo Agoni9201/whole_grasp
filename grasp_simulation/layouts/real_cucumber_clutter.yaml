@@ -1,0 +1,46 @@
+# 真机来源：train1201/cucumber_20261201_222503 的 scene_0001。
+# 按桌面上方点云重建细长包件、矮盒和高盒。近侧包件略向外移，为较长的仿真黄瓜保留约 16–24 mm 净空。
+table: horizontal
+target:
+  object: cucumber
+  xy_m: [0.470, -0.182]
+  roll_deg: 0
+  pitch_deg: 0
+  yaw_deg: 47
+obstacles:
+  - name: obs_long_pack
+    type: box
+    size_m: [0.162, 0.051, 0.035]
+    mass_kg: 0.072
+    rgba: [0.25, 0.48, 0.32, 1.0]
+    xy_m: [0.388, -0.104]
+    roll_deg: 0
+    pitch_deg: 0
+    yaw_deg: -77
+  - name: obs_small_carton
+    type: box
+    size_m: [0.072, 0.057, 0.061]
+    mass_kg: 0.075
+    rgba: [0.69, 0.43, 0.21, 1.0]
+    xy_m: [0.425, -0.310]
+    roll_deg: 0
+    pitch_deg: 0
+    yaw_deg: -58
+  - name: obs_tall_carton
+    type: box
+    size_m: [0.070, 0.028, 0.130]
+    mass_kg: 0.100
+    rgba: [0.57, 0.69, 0.82, 1.0]
+    xy_m: [0.331, -0.247]
+    roll_deg: 0
+    pitch_deg: 0
+    yaw_deg: -1
+  - name: obs_far_pack
+    type: box
+    size_m: [0.138, 0.076, 0.043]
+    mass_kg: 0.095
+    rgba: [0.75, 0.71, 0.44, 1.0]
+    xy_m: [0.610, -0.147]
+    roll_deg: 0
+    pitch_deg: 0
+    yaw_deg: -57

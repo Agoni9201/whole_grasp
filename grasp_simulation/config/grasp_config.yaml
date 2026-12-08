@@ -1,0 +1,46 @@
+# 抓取生成与推理全局配置文件（改完保存即生效，无需在命令行敲参数）
+# 适用于：compare_grasp_models.py / run_sim_closed_loop.py / run_three_layer_benchmark.py
+
+# 1. 抓取模型总开关（选哪一档就自动绑定对应的权重与在线梯度开关，绝不会配错）：
+#   graspgenx        -> 原生冻结 GraspGen-X（无权重、无残差、无在线梯度）
+#   graspgenx_guided -> 原生 GraspGen-X + 在线梯度引导（无权重、无残差、开 guidance_scale）
+#   stage1           -> Stage 1 纯残差 Adapter（自动绑定 stage1_ckpt、开 residual_strength、关在线梯度）
+#   stage1_guided    -> Stage 1 纯残差 + 在线梯度引导（自动绑定 stage1_ckpt、同时开残差和在线梯度）
+#   stage2           -> Stage 2 梯度蒸馏 Adapter（自动绑定 stage2_ckpt、开 residual_strength、关在线梯度）
+#   stage2_guided    -> Stage 2 梯度蒸馏 + 在线梯度引导（自动绑定 stage2_ckpt、同时开残差和在线梯度）
+#   heuristic        -> 纯几何启发式（CPU，不走 GPU，适合快速测清障流程）
+grasp_model: stage2_guided
+
+# 2. 各阶段绑定的权重路径（按 grasp_model 自动选用，不用每次切模式手动改路径）
+#   Stage 1 备选：../genx_adapter/outputs/stage1_1201_run01/best.pt（148ep 组会版, val loss 0.5104）
+#               或 ../genx_adapter/outputs/stage1_1201_run02_500ep/best.pt（500ep 长训版, val loss 0.5540）
+stage1_ckpt: ../genx_adapter/outputs/stage1_1201_run01/best.pt
+stage2_ckpt: ../genx_adapter/outputs/stage2_1201_run01/best.pt   # Stage 2 显式几何梯度蒸馏版（含 512 失败样本）
+
+# 3. 残差强度与在线梯度引导
+residual_strength: 0.5    # 残差强度（仅 stage1* / stage2* 生效，如 0.3 / 0.5 / 0.8 / 1.0）
+guidance_scale: 3.0       # *_guided 默认使用 Exp A：SDF、TCP 枢轴、平移 3.0 / 旋转 4.5、各裁剪 0.15、障碍权重 12.0、t=5..16
+
+# 4. 扩散采样参数
+count: 32                 # 每轮生成的候选抓姿数量
+passes: 1                 # 采样轮数
+topk: 32                  # 返回前 K 个高分候选
+seed: 42                  # 扩散与对比随机种子
+
+# 4. 过滤与执行参数（对齐真机默认值）
+filter_mode: table_only   # table_only（仅桌面过滤+IK，对齐真机）或 full（额外开启障碍/路径碰撞过滤）
+table_margin_m: -0.015    # 桌面净空过滤阈值（米）；-0.015 = -15 mm
+repair_budget: 0          # 局部微调后处理次数（0=关闭，对齐真机）
+hold_pose: hardware       # hardware（抬升8cm后运动到真机持物姿态）或 lift_only（仅垂直抬升）
+center_view_first: true   # 三层框架对齐真机多视角：全局定位 -> 飞目标正上方中心视角 -> 球面侧视
+
+# 5. L3 大模型云端 API 配置（--vlm-mode vlm 时生效）
+# 通过环境变量 VLM_API_KEY 或 DASHSCOPE_API_KEY 提供密钥。
+#   轻量首选：qwen3.5-flash / qwen3-omni-flash / qwen3.5-omni-flash / qwen3.8-omni-flash
+#   进阶视觉：qwen3-vl-plus / qwen3.5-omni-plus
+# API Key 可直接填在下方 api_key，或通过环境变量 VLM_API_KEY / DASHSCOPE_API_KEY 传入（环境变量优先）
+vlm:
+  api_base: https://dashscope.aliyuncs.com/compatible-mode/v1
+  model_name: qwen3.5-flash
+  api_key: ""
+  timeout_s: 15.0
