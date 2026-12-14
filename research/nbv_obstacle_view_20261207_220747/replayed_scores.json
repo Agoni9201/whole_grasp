@@ -1,0 +1,1215 @@
+{
+  "run_id": "2026-12-07_22-07-47_204349_p292965",
+  "original_observation_reproduced": true,
+  "original_score_reproduced": true,
+  "replay_score_difference": {
+    "total_gain": 0.0,
+    "geometry_gain": 0.0,
+    "grasp_gain": 0.0,
+    "visible_roi_voxels": 0
+  },
+  "saved_score": {
+    "candidate_id": 70,
+    "tilt_deg": 75.0,
+    "azimuth_deg": 90.0,
+    "radius_m": 0.5000025136400678,
+    "total_gain": 2224.20507410739,
+    "geometry_gain": 2219.416089638252,
+    "grasp_gain": 4.788984469138086,
+    "weighted_grasp_gain": 4.788984469138086,
+    "grasp_share": 0.0021531218163684768,
+    "visible_roi_voxels": 334393,
+    "rays_in_roi": 10500
+  },
+  "observation": {
+    "observation_index": 1,
+    "map_version": 1,
+    "candidate_id": null,
+    "occupied_voxels": 12362,
+    "free_voxels": 658993,
+    "unobserved_voxels": 864645,
+    "target_region_voxels": 6037,
+    "eval_roi_voxels": 546201,
+    "valid": true,
+    "reason": "accepted"
+  },
+  "target_projection": {
+    "points": 2918,
+    "valid_measured_depth": 2918,
+    "occluded_by_more_than_20mm": 2918,
+    "blocking_depth_gap_mm": [
+      39.02255543933359,
+      51.48446988963828,
+      77.61705358865467,
+      106.29601894813123,
+      121.54535627445873
+    ],
+    "expected_target_pixel_bounds": [
+      [
+        606,
+        325
+      ],
+      [
+        690,
+        495
+      ]
+    ]
+  },
+  "fixed_pool_center_base": [
+    -0.42668639999729685,
+    -0.0939257790569172,
+    0.004403119131067723
+  ],
+  "target_median_base": [
+    -0.3913350201887491,
+    -0.0425359740665433,
+    0.01703064197840254
+  ],
+  "actual_camera_pose": [
+    [
+      -0.2589331980492516,
+      0.9658952302848246,
+      -5.5326422279453184e-05,
+      -0.4266822475139224
+    ],
+    [
+      0.249976776171268,
+      0.0669574115255314,
+      -0.9659339089279456,
+      0.3890364285174445
+    ],
+    [
+      -0.9329872508898538,
+      -0.25012618646360596,
+      -0.2587888724852106,
+      0.13386546487129244
+    ],
+    [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ]
+  ],
+  "ranked_scores": [
+    {
+      "candidate_id": 70,
+      "tilt_deg": 75.0,
+      "azimuth_deg": 90.0,
+      "radius_m": 0.5000025136400678,
+      "total_gain": 2224.20507410739,
+      "geometry_gain": 2219.416089638252,
+      "grasp_gain": 4.788984469138086,
+      "weighted_grasp_gain": 4.788984469138086,
+      "grasp_share": 0.0021531218163684768,
+      "visible_roi_voxels": 334393,
+      "rays_in_roi": 10500
+    },
+    {
+      "candidate_id": 62,
+      "tilt_deg": 60.0,
+      "azimuth_deg": 90.0,
+      "radius_m": 0.49999846322934244,
+      "total_gain": 1764.9590799263974,
+      "geometry_gain": 1762.1059668716339,
+      "grasp_gain": 2.8531130547635257,
+      "weighted_grasp_gain": 2.8531130547635257,
+      "grasp_share": 0.001616532126559278,
+      "visible_roi_voxels": 375772,
+      "rays_in_roi": 11270
+    },
+    {
+      "candidate_id": 53,
+      "tilt_deg": 55.0,
+      "azimuth_deg": 90.0,
+      "radius_m": 0.5000013897119568,
+      "total_gain": 1646.6409303904168,
+      "geometry_gain": 1644.0946346572257,
+      "grasp_gain": 2.546295733191073,
+      "weighted_grasp_gain": 2.546295733191073,
+      "grasp_share": 0.0015463576097232983,
+      "visible_roi_voxels": 377581,
+      "rays_in_roi": 11668
+    },
+    {
+      "candidate_id": 44,
+      "tilt_deg": 45.0,
+      "azimuth_deg": 90.0,
+      "radius_m": 0.5000016023576412,
+      "total_gain": 1211.4791548488922,
+      "geometry_gain": 1202.8595834215432,
+      "grasp_gain": 8.619571427349001,
+      "weighted_grasp_gain": 8.619571427349001,
+      "grasp_share": 0.0071149151785646035,
+      "visible_roi_voxels": 379038,
+      "rays_in_roi": 12497
+    },
+    {
+      "candidate_id": 63,
+      "tilt_deg": 60.933856446045475,
+      "azimuth_deg": 274.9745376132032,
+      "radius_m": 0.42109326624475074,
+      "total_gain": 1179.5106854059368,
+      "geometry_gain": 1105.4537157334953,
+      "grasp_gain": 74.05696967244148,
+      "weighted_grasp_gain": 74.05696967244148,
+      "grasp_share": 0.06278617954779635,
+      "visible_roi_voxels": 347504,
+      "rays_in_roi": 10329
+    },
+    {
+      "candidate_id": 71,
+      "tilt_deg": 74.97623658757291,
+      "azimuth_deg": 273.38063471654647,
+      "radius_m": 0.3746078750545923,
+      "total_gain": 1174.9108883991184,
+      "geometry_gain": 1100.1706471099797,
+      "grasp_gain": 74.7402412891388,
+      "weighted_grasp_gain": 74.7402412891388,
+      "grasp_share": 0.06361354042005393,
+      "visible_roi_voxels": 321661,
+      "rays_in_roi": 9446
+    },
+    {
+      "candidate_id": 54,
+      "tilt_deg": 56.76490876123533,
+      "azimuth_deg": 276.4313488147102,
+      "radius_m": 0.4409297394273739,
+      "total_gain": 1126.780375907146,
+      "geometry_gain": 1054.2031579706302,
+      "grasp_gain": 72.57721793651581,
+      "weighted_grasp_gain": 72.57721793651581,
+      "grasp_share": 0.06441114833765675,
+      "visible_roi_voxels": 357918,
+      "rays_in_roi": 9133
+    },
+    {
+      "candidate_id": 45,
+      "tilt_deg": 45.0,
+      "azimuth_deg": 270.0,
+      "radius_m": 0.43424194717243203,
+      "total_gain": 1122.362188620805,
+      "geometry_gain": 1050.3358629777424,
+      "grasp_gain": 72.02632564306259,
+      "weighted_grasp_gain": 72.02632564306259,
+      "grasp_share": 0.06417387040770758,
+      "visible_roi_voxels": 359800,
+      "rays_in_roi": 10552
+    },
+    {
+      "candidate_id": 33,
+      "tilt_deg": 35.0,
+      "azimuth_deg": 112.5,
+      "radius_m": 0.47289207351136553,
+      "total_gain": 1101.0233908093426,
+      "geometry_gain": 1064.6787817573997,
+      "grasp_gain": 36.344609051942825,
+      "weighted_grasp_gain": 36.344609051942825,
+      "grasp_share": 0.03300984280200128,
+      "visible_roi_voxels": 352878,
+      "rays_in_roi": 13721
+    },
+    {
+      "candidate_id": 32,
+      "tilt_deg": 35.0,
+      "azimuth_deg": 90.0,
+      "radius_m": 0.5000006100438649,
+      "total_gain": 1092.8549162102038,
+      "geometry_gain": 1067.4594976817364,
+      "grasp_gain": 25.395418528467417,
+      "weighted_grasp_gain": 25.395418528467417,
+      "grasp_share": 0.02323768521491719,
+      "visible_roi_voxels": 373422,
+      "rays_in_roi": 13310
+    },
+    {
+      "candidate_id": 64,
+      "tilt_deg": 60.0,
+      "azimuth_deg": 292.5,
+      "radius_m": 0.5000009785630237,
+      "total_gain": 1038.5003347002669,
+      "geometry_gain": 971.131777075748,
+      "grasp_gain": 67.36855762451887,
+      "weighted_grasp_gain": 67.36855762451887,
+      "grasp_share": 0.06487100232275116,
+      "visible_roi_voxels": 370733,
+      "rays_in_roi": 7319
+    },
+    {
+      "candidate_id": 55,
+      "tilt_deg": 55.0,
+      "azimuth_deg": 292.5,
+      "radius_m": 0.5000010594408499,
+      "total_gain": 1031.0405118116441,
+      "geometry_gain": 962.1405739584269,
+      "grasp_gain": 68.89993785321712,
+      "weighted_grasp_gain": 68.89993785321712,
+      "grasp_share": 0.06682563591235892,
+      "visible_roi_voxels": 378021,
+      "rays_in_roi": 7856
+    },
+    {
+      "candidate_id": 34,
+      "tilt_deg": 35.91523601385925,
+      "azimuth_deg": 123.107440534482,
+      "radius_m": 0.4211635517583844,
+      "total_gain": 978.784461033972,
+      "geometry_gain": 939.7167129344065,
+      "grasp_gain": 39.067748099565506,
+      "weighted_grasp_gain": 39.067748099565506,
+      "grasp_share": 0.039914556937586616,
+      "visible_roi_voxels": 292671,
+      "rays_in_roi": 14309
+    },
+    {
+      "candidate_id": 19,
+      "tilt_deg": 30.0,
+      "azimuth_deg": 112.5,
+      "radius_m": 0.48532436908445903,
+      "total_gain": 968.9122083040762,
+      "geometry_gain": 932.6457486900377,
+      "grasp_gain": 36.26645961403847,
+      "weighted_grasp_gain": 36.26645961403847,
+      "grasp_share": 0.03743007808469771,
+      "visible_roi_voxels": 362615,
+      "rays_in_roi": 13720
+    },
+    {
+      "candidate_id": 36,
+      "tilt_deg": 35.0,
+      "azimuth_deg": 270.0,
+      "radius_m": 0.4625113671179067,
+      "total_gain": 966.9264755455915,
+      "geometry_gain": 900.06884396655,
+      "grasp_gain": 66.85763157904148,
+      "weighted_grasp_gain": 66.85763157904148,
+      "grasp_share": 0.06914448333966328,
+      "visible_roi_voxels": 373555,
+      "rays_in_roi": 10791
+    },
+    {
+      "candidate_id": 72,
+      "tilt_deg": 75.0,
+      "azimuth_deg": 292.5,
+      "radius_m": 0.4999999999967304,
+      "total_gain": 964.8214995727825,
+      "geometry_gain": 900.1249899432945,
+      "grasp_gain": 64.69650962948799,
+      "weighted_grasp_gain": 64.69650962948799,
+      "grasp_share": 0.06705541870505087,
+      "visible_roi_voxels": 359468,
+      "rays_in_roi": 8030
+    },
+    {
+      "candidate_id": 18,
+      "tilt_deg": 30.0,
+      "azimuth_deg": 90.0,
+      "radius_m": 0.499999357917179,
+      "total_gain": 955.9631101154534,
+      "geometry_gain": 925.9775984548776,
+      "grasp_gain": 29.985511660575867,
+      "weighted_grasp_gain": 29.985511660575867,
+      "grasp_share": 0.03136680834572629,
+      "visible_roi_voxels": 374662,
+      "rays_in_roi": 13596
+    },
+    {
+      "candidate_id": 35,
+      "tilt_deg": 28.50824178310843,
+      "azimuth_deg": 256.8130288971497,
+      "radius_m": 0.42979053736104617,
+      "total_gain": 949.214053381397,
+      "geometry_gain": 882.8668387720124,
+      "grasp_gain": 66.34721460938454,
+      "weighted_grasp_gain": 66.34721460938454,
+      "grasp_share": 0.06989699991591468,
+      "visible_roi_voxels": 329220,
+      "rays_in_roi": 11576
+    },
+    {
+      "candidate_id": 46,
+      "tilt_deg": 45.0,
+      "azimuth_deg": 292.5,
+      "radius_m": 0.5000012223579843,
+      "total_gain": 934.5296195020295,
+      "geometry_gain": 868.2261361201621,
+      "grasp_gain": 66.30348338186741,
+      "weighted_grasp_gain": 66.30348338186741,
+      "grasp_share": 0.07094850928020631,
+      "visible_roi_voxels": 390004,
+      "rays_in_roi": 8974
+    },
+    {
+      "candidate_id": 23,
+      "tilt_deg": 26.821557124716858,
+      "azimuth_deg": 252.4948413512463,
+      "radius_m": 0.4237641631894302,
+      "total_gain": 934.1852120285625,
+      "geometry_gain": 868.5021735405321,
+      "grasp_gain": 65.68303848803043,
+      "weighted_grasp_gain": 65.68303848803043,
+      "grasp_share": 0.07031050978146097,
+      "visible_roi_voxels": 319762,
+      "rays_in_roi": 12576
+    },
+    {
+      "candidate_id": 24,
+      "tilt_deg": 30.0,
+      "azimuth_deg": 270.0,
+      "radius_m": 0.4762124547722217,
+      "total_gain": 884.7803059701431,
+      "geometry_gain": 821.4864725653637,
+      "grasp_gain": 63.293833404779434,
+      "weighted_grasp_gain": 63.293833404779434,
+      "grasp_share": 0.07153621410614364,
+      "visible_roi_voxels": 380739,
+      "rays_in_roi": 10791
+    },
+    {
+      "candidate_id": 37,
+      "tilt_deg": 35.0,
+      "azimuth_deg": 292.5,
+      "radius_m": 0.5000004606436128,
+      "total_gain": 871.8105552699041,
+      "geometry_gain": 806.3237516041469,
+      "grasp_gain": 65.48680366575718,
+      "weighted_grasp_gain": 65.48680366575718,
+      "grasp_share": 0.07511586464502383,
+      "visible_roi_voxels": 393204,
+      "rays_in_roi": 10037
+    },
+    {
+      "candidate_id": 22,
+      "tilt_deg": 21.62676327222297,
+      "azimuth_deg": 233.21171966765178,
+      "radius_m": 0.40635329285372,
+      "total_gain": 867.7931031155898,
+      "geometry_gain": 806.3989705312564,
+      "grasp_gain": 61.39413258433342,
+      "weighted_grasp_gain": 61.39413258433342,
+      "grasp_share": 0.07074743088405917,
+      "visible_roi_voxels": 288628,
+      "rays_in_roi": 14400
+    },
+    {
+      "candidate_id": 8,
+      "tilt_deg": 20.0,
+      "azimuth_deg": 225.0,
+      "radius_m": 0.4055590646730474,
+      "total_gain": 816.3829875590686,
+      "geometry_gain": 760.7097402664308,
+      "grasp_gain": 55.673247292637825,
+      "weighted_grasp_gain": 55.673247292637825,
+      "grasp_share": 0.06819501158285668,
+      "visible_roi_voxels": 286052,
+      "rays_in_roi": 14400
+    },
+    {
+      "candidate_id": 9,
+      "tilt_deg": 20.0,
+      "azimuth_deg": 247.5,
+      "radius_m": 0.44647472969417845,
+      "total_gain": 794.5434784641918,
+      "geometry_gain": 736.0370295247492,
+      "grasp_gain": 58.506448939442635,
+      "weighted_grasp_gain": 58.506448939442635,
+      "grasp_share": 0.07363530193782766,
+      "visible_roi_voxels": 339575,
+      "rays_in_roi": 13199
+    },
+    {
+      "candidate_id": 25,
+      "tilt_deg": 30.0,
+      "azimuth_deg": 292.5,
+      "radius_m": 0.5000000000161655,
+      "total_gain": 792.8073776966825,
+      "geometry_gain": 729.0599184936776,
+      "grasp_gain": 63.74745920300484,
+      "weighted_grasp_gain": 63.74745920300484,
+      "grasp_share": 0.08040724770777015,
+      "visible_roi_voxels": 392686,
+      "rays_in_roi": 10573
+    },
+    {
+      "candidate_id": 10,
+      "tilt_deg": 20.0,
+      "azimuth_deg": 270.0,
+      "radius_m": 0.5000031283624575,
+      "total_gain": 723.1323421315752,
+      "geometry_gain": 662.5281269566618,
+      "grasp_gain": 60.604215174913406,
+      "weighted_grasp_gain": 60.604215174913406,
+      "grasp_share": 0.08380791681405167,
+      "visible_roi_voxels": 390601,
+      "rays_in_roi": 11411
+    },
+    {
+      "candidate_id": 4,
+      "tilt_deg": 20.0,
+      "azimuth_deg": 90.0,
+      "radius_m": 0.5000042085058359,
+      "total_gain": 694.5163361885607,
+      "geometry_gain": 657.5765518256485,
+      "grasp_gain": 36.93978436291218,
+      "weighted_grasp_gain": 36.93978436291218,
+      "grasp_share": 0.05318778326458696,
+      "visible_roi_voxels": 373960,
+      "rays_in_roi": 13767
+    },
+    {
+      "candidate_id": 17,
+      "tilt_deg": 30.0,
+      "azimuth_deg": 67.5,
+      "radius_m": 0.4999999734438913,
+      "total_gain": 669.6362870057872,
+      "geometry_gain": 652.1182235089889,
+      "grasp_gain": 17.518063496798277,
+      "weighted_grasp_gain": 17.518063496798277,
+      "grasp_share": 0.026160564827107227,
+      "visible_roi_voxels": 380023,
+      "rays_in_roi": 13790
+    },
+    {
+      "candidate_id": 11,
+      "tilt_deg": 20.0,
+      "azimuth_deg": 292.5,
+      "radius_m": 0.4999999953611551,
+      "total_gain": 664.3202338957074,
+      "geometry_gain": 609.1945572339775,
+      "grasp_gain": 55.12567666172981,
+      "weighted_grasp_gain": 55.12567666172981,
+      "grasp_share": 0.08298057751223648,
+      "visible_roi_voxels": 388753,
+      "rays_in_roi": 11947
+    },
+    {
+      "candidate_id": 20,
+      "tilt_deg": 26.752728871762635,
+      "azimuth_deg": 130.0555295555923,
+      "radius_m": 0.4284298362410847,
+      "total_gain": 642.6538462236156,
+      "geometry_gain": 602.8140923574199,
+      "grasp_gain": 39.83975386619568,
+      "weighted_grasp_gain": 39.83975386619568,
+      "grasp_share": 0.06199255493498312,
+      "visible_roi_voxels": 304119,
+      "rays_in_roi": 14391
+    },
+    {
+      "candidate_id": 3,
+      "tilt_deg": 20.0,
+      "azimuth_deg": 67.5,
+      "radius_m": 0.49999519268273085,
+      "total_gain": 621.6474261904106,
+      "geometry_gain": 584.8059257442102,
+      "grasp_gain": 36.84150044620037,
+      "weighted_grasp_gain": 36.84150044620037,
+      "grasp_share": 0.05926430142560555,
+      "visible_roi_voxels": 374637,
+      "rays_in_roi": 13886
+    },
+    {
+      "candidate_id": 5,
+      "tilt_deg": 20.0,
+      "azimuth_deg": 112.5,
+      "radius_m": 0.49999200136171834,
+      "total_gain": 618.9087005337947,
+      "geometry_gain": 582.9277648112052,
+      "grasp_gain": 35.98093572258949,
+      "weighted_grasp_gain": 35.98093572258949,
+      "grasp_share": 0.05813609615046089,
+      "visible_roi_voxels": 374647,
+      "rays_in_roi": 13759
+    },
+    {
+      "candidate_id": 26,
+      "tilt_deg": 30.0,
+      "azimuth_deg": 315.0,
+      "radius_m": 0.4999986675289542,
+      "total_gain": 616.6047592460076,
+      "geometry_gain": 574.5785998179475,
+      "grasp_gain": 42.026159428060055,
+      "weighted_grasp_gain": 42.026159428060055,
+      "grasp_share": 0.06815737114882181,
+      "visible_roi_voxels": 397626,
+      "rays_in_roi": 11395
+    },
+    {
+      "candidate_id": 21,
+      "tilt_deg": 21.664852452867333,
+      "azimuth_deg": 149.70572113554147,
+      "radius_m": 0.4079175720717926,
+      "total_gain": 601.3951467783032,
+      "geometry_gain": 559.5911298603593,
+      "grasp_gain": 41.804016917943954,
+      "weighted_grasp_gain": 41.804016917943954,
+      "grasp_share": 0.06951172975354003,
+      "visible_roi_voxels": 274656,
+      "rays_in_roi": 14400
+    },
+    {
+      "candidate_id": 12,
+      "tilt_deg": 20.0,
+      "azimuth_deg": 315.0,
+      "radius_m": 0.4999999977221514,
+      "total_gain": 591.3421971761336,
+      "geometry_gain": 539.9260039888968,
+      "grasp_gain": 51.416193187236786,
+      "weighted_grasp_gain": 51.416193187236786,
+      "grasp_share": 0.08694829057146124,
+      "visible_roi_voxels": 389200,
+      "rays_in_roi": 12671
+    },
+    {
+      "candidate_id": 7,
+      "tilt_deg": 20.0,
+      "azimuth_deg": 157.5,
+      "radius_m": 0.40893623290112857,
+      "total_gain": 591.2842327838971,
+      "geometry_gain": 549.4753264671399,
+      "grasp_gain": 41.8089063167572,
+      "weighted_grasp_gain": 41.8089063167572,
+      "grasp_share": 0.07070864399666403,
+      "visible_roi_voxels": 270422,
+      "rays_in_roi": 14400
+    },
+    {
+      "candidate_id": 6,
+      "tilt_deg": 20.0,
+      "azimuth_deg": 135.0,
+      "radius_m": 0.45166639932153463,
+      "total_gain": 563.9313172995116,
+      "geometry_gain": 524.4960935114887,
+      "grasp_gain": 39.435223788022995,
+      "weighted_grasp_gain": 39.435223788022995,
+      "grasp_share": 0.06992912537091535,
+      "visible_roi_voxels": 321946,
+      "rays_in_roi": 14391
+    },
+    {
+      "candidate_id": 13,
+      "tilt_deg": 20.0,
+      "azimuth_deg": 337.5,
+      "radius_m": 0.4999999999362362,
+      "total_gain": 520.563552950149,
+      "geometry_gain": 472.3087184770158,
+      "grasp_gain": 48.25483447313309,
+      "weighted_grasp_gain": 48.25483447313309,
+      "grasp_share": 0.09269729738023773,
+      "visible_roi_voxels": 387835,
+      "rays_in_roi": 13685
+    },
+    {
+      "candidate_id": 31,
+      "tilt_deg": 35.0,
+      "azimuth_deg": 67.5,
+      "radius_m": 0.49999835770309803,
+      "total_gain": 519.0514863596746,
+      "geometry_gain": 511.3597315491626,
+      "grasp_gain": 7.691754810512066,
+      "weighted_grasp_gain": 7.691754810512066,
+      "grasp_share": 0.014818866745681747,
+      "visible_roi_voxels": 382236,
+      "rays_in_roi": 13694
+    },
+    {
+      "candidate_id": 38,
+      "tilt_deg": 35.0,
+      "azimuth_deg": 315.0,
+      "radius_m": 0.50000005700433,
+      "total_gain": 517.001897376211,
+      "geometry_gain": 482.7532119342998,
+      "grasp_gain": 34.24868544191122,
+      "weighted_grasp_gain": 34.24868544191122,
+      "grasp_share": 0.06624479642284407,
+      "visible_roi_voxels": 399736,
+      "rays_in_roi": 10405
+    },
+    {
+      "candidate_id": 2,
+      "tilt_deg": 20.0,
+      "azimuth_deg": 45.0,
+      "radius_m": 0.4999999989486691,
+      "total_gain": 499.64879681114417,
+      "geometry_gain": 459.21353075597744,
+      "grasp_gain": 40.43526605516672,
+      "weighted_grasp_gain": 40.43526605516672,
+      "grasp_share": 0.08092737601537811,
+      "visible_roi_voxels": 378424,
+      "rays_in_roi": 13928
+    },
+    {
+      "candidate_id": 0,
+      "tilt_deg": 20.0,
+      "azimuth_deg": 0.0,
+      "radius_m": 0.4999999998973039,
+      "total_gain": 495.90227584998826,
+      "geometry_gain": 451.72177675824383,
+      "grasp_gain": 44.18049909174442,
+      "weighted_grasp_gain": 44.18049909174442,
+      "grasp_share": 0.08909114001547583,
+      "visible_roi_voxels": 386630,
+      "rays_in_roi": 13911
+    },
+    {
+      "candidate_id": 1,
+      "tilt_deg": 20.0,
+      "azimuth_deg": 22.5,
+      "radius_m": 0.4999999291745112,
+      "total_gain": 467.5150149493249,
+      "geometry_gain": 425.30463188428,
+      "grasp_gain": 42.21038306504488,
+      "weighted_grasp_gain": 42.21038306504488,
+      "grasp_share": 0.09028668965770044,
+      "visible_roi_voxels": 384697,
+      "rays_in_roi": 14066
+    },
+    {
+      "candidate_id": 27,
+      "tilt_deg": 30.0,
+      "azimuth_deg": 337.5,
+      "radius_m": 0.5000000016676223,
+      "total_gain": 454.1171098018813,
+      "geometry_gain": 419.45319954704524,
+      "grasp_gain": 34.66391025483608,
+      "weighted_grasp_gain": 34.66391025483608,
+      "grasp_share": 0.07633253516908663,
+      "visible_roi_voxels": 401609,
+      "rays_in_roi": 13641
+    },
+    {
+      "candidate_id": 14,
+      "tilt_deg": 30.0,
+      "azimuth_deg": 0.0,
+      "radius_m": 0.49999959564458135,
+      "total_gain": 422.9417356424851,
+      "geometry_gain": 381.8433417924566,
+      "grasp_gain": 41.098393850028515,
+      "weighted_grasp_gain": 41.098393850028515,
+      "grasp_share": 0.09717270816888406,
+      "visible_roi_voxels": 391551,
+      "rays_in_roi": 13976
+    },
+    {
+      "candidate_id": 15,
+      "tilt_deg": 30.0,
+      "azimuth_deg": 22.5,
+      "radius_m": 0.5000000047424016,
+      "total_gain": 411.35894385290777,
+      "geometry_gain": 375.3351363719765,
+      "grasp_gain": 36.02380748093128,
+      "weighted_grasp_gain": 36.02380748093128,
+      "grasp_share": 0.08757268565385208,
+      "visible_roi_voxels": 396156,
+      "rays_in_roi": 14349
+    },
+    {
+      "candidate_id": 16,
+      "tilt_deg": 30.0,
+      "azimuth_deg": 45.0,
+      "radius_m": 0.4999999410335939,
+      "total_gain": 397.0686963629931,
+      "geometry_gain": 369.6546419133454,
+      "grasp_gain": 27.414054449647665,
+      "weighted_grasp_gain": 27.414054449647665,
+      "grasp_share": 0.06904108709840533,
+      "visible_roi_voxels": 392108,
+      "rays_in_roi": 13975
+    },
+    {
+      "candidate_id": 69,
+      "tilt_deg": 75.0,
+      "azimuth_deg": 67.5,
+      "radius_m": 0.4999982076154563,
+      "total_gain": 392.28615979018986,
+      "geometry_gain": 390.8043547194208,
+      "grasp_gain": 1.4818050707690418,
+      "weighted_grasp_gain": 1.4818050707690418,
+      "grasp_share": 0.003777357507492922,
+      "visible_roi_voxels": 349588,
+      "rays_in_roi": 11168
+    },
+    {
+      "candidate_id": 47,
+      "tilt_deg": 45.0,
+      "azimuth_deg": 315.0,
+      "radius_m": 0.49999994417116256,
+      "total_gain": 352.1113715459055,
+      "geometry_gain": 331.8200849076661,
+      "grasp_gain": 20.2912866382394,
+      "weighted_grasp_gain": 20.2912866382394,
+      "grasp_share": 0.057627467551396534,
+      "visible_roi_voxels": 400412,
+      "rays_in_roi": 9717
+    },
+    {
+      "candidate_id": 28,
+      "tilt_deg": 35.0,
+      "azimuth_deg": 0.0,
+      "radius_m": 0.4999962860853637,
+      "total_gain": 304.794505670399,
+      "geometry_gain": 281.54431363727207,
+      "grasp_gain": 23.25019203312695,
+      "weighted_grasp_gain": 23.25019203312695,
+      "grasp_share": 0.0762815326411081,
+      "visible_roi_voxels": 393349,
+      "rays_in_roi": 12435
+    },
+    {
+      "candidate_id": 29,
+      "tilt_deg": 35.0,
+      "azimuth_deg": 22.5,
+      "radius_m": 0.4999999938740904,
+      "total_gain": 272.6580979888698,
+      "geometry_gain": 253.73704070126618,
+      "grasp_gain": 18.921057287603617,
+      "weighted_grasp_gain": 18.921057287603617,
+      "grasp_share": 0.06939481140360626,
+      "visible_roi_voxels": 397975,
+      "rays_in_roi": 13541
+    },
+    {
+      "candidate_id": 39,
+      "tilt_deg": 35.0,
+      "azimuth_deg": 337.5,
+      "radius_m": 0.4999999982976319,
+      "total_gain": 270.2211706321691,
+      "geometry_gain": 249.99469986744268,
+      "grasp_gain": 20.2264707647264,
+      "weighted_grasp_gain": 20.2264707647264,
+      "grasp_share": 0.07485154000853289,
+      "visible_roi_voxels": 407645,
+      "rays_in_roi": 13583
+    },
+    {
+      "candidate_id": 30,
+      "tilt_deg": 35.0,
+      "azimuth_deg": 45.0,
+      "radius_m": 0.4999999179266854,
+      "total_gain": 259.19685136544,
+      "geometry_gain": 241.05754466372028,
+      "grasp_gain": 18.13930670171976,
+      "weighted_grasp_gain": 18.13930670171976,
+      "grasp_share": 0.06998274325541581,
+      "visible_roi_voxels": 398807,
+      "rays_in_roi": 13999
+    },
+    {
+      "candidate_id": 56,
+      "tilt_deg": 55.0,
+      "azimuth_deg": 315.0,
+      "radius_m": 0.4999999921018953,
+      "total_gain": 226.73983922908894,
+      "geometry_gain": 214.09658225682153,
+      "grasp_gain": 12.643256972267409,
+      "weighted_grasp_gain": 12.643256972267409,
+      "grasp_share": 0.05576107408055963,
+      "visible_roi_voxels": 399890,
+      "rays_in_roi": 8809
+    },
+    {
+      "candidate_id": 43,
+      "tilt_deg": 45.0,
+      "azimuth_deg": 67.5,
+      "radius_m": 0.5000000875619472,
+      "total_gain": 220.05970856748502,
+      "geometry_gain": 218.86056545414942,
+      "grasp_gain": 1.1991431133355945,
+      "weighted_grasp_gain": 1.1991431133355945,
+      "grasp_share": 0.005449171595934642,
+      "visible_roi_voxels": 386018,
+      "rays_in_roi": 12639
+    },
+    {
+      "candidate_id": 65,
+      "tilt_deg": 60.0,
+      "azimuth_deg": 315.0,
+      "radius_m": 0.4999997273594228,
+      "total_gain": 185.9979256678744,
+      "geometry_gain": 175.96745019501762,
+      "grasp_gain": 10.030475472856779,
+      "weighted_grasp_gain": 10.030475472856779,
+      "grasp_share": 0.05392788890972693,
+      "visible_roi_voxels": 401371,
+      "rays_in_roi": 8550
+    },
+    {
+      "candidate_id": 74,
+      "tilt_deg": 75.0,
+      "azimuth_deg": 337.5,
+      "radius_m": 0.4999988968362014,
+      "total_gain": 183.45624709786955,
+      "geometry_gain": 171.05246214760575,
+      "grasp_gain": 12.403784950263798,
+      "weighted_grasp_gain": 12.403784950263798,
+      "grasp_share": 0.06761167933216618,
+      "visible_roi_voxels": 398127,
+      "rays_in_roi": 9914
+    },
+    {
+      "candidate_id": 73,
+      "tilt_deg": 75.0,
+      "azimuth_deg": 315.0,
+      "radius_m": 0.5000040968035262,
+      "total_gain": 178.16271643795713,
+      "geometry_gain": 169.57544521080504,
+      "grasp_gain": 8.587271227152087,
+      "weighted_grasp_gain": 8.587271227152087,
+      "grasp_share": 0.04819903624528813,
+      "visible_roi_voxels": 395916,
+      "rays_in_roi": 9416
+    },
+    {
+      "candidate_id": 61,
+      "tilt_deg": 60.0,
+      "azimuth_deg": 67.5,
+      "radius_m": 0.5000002531057136,
+      "total_gain": 130.68563585860537,
+      "geometry_gain": 130.36146198927307,
+      "grasp_gain": 0.32417386933229864,
+      "weighted_grasp_gain": 0.32417386933229864,
+      "grasp_share": 0.0024805623602201917,
+      "visible_roi_voxels": 390004,
+      "rays_in_roi": 11873
+    },
+    {
+      "candidate_id": 67,
+      "tilt_deg": 75.45634459614718,
+      "azimuth_deg": 24.497787704806306,
+      "radius_m": 0.7027742954689881,
+      "total_gain": 129.2074373033763,
+      "geometry_gain": 122.23397262067806,
+      "grasp_gain": 6.97346468269825,
+      "weighted_grasp_gain": 6.97346468269825,
+      "grasp_share": 0.053971078045025406,
+      "visible_roi_voxels": 341656,
+      "rays_in_roi": 5561
+    },
+    {
+      "candidate_id": 58,
+      "tilt_deg": 60.0,
+      "azimuth_deg": 0.0,
+      "radius_m": 0.549998757911575,
+      "total_gain": 95.6930448893152,
+      "geometry_gain": 85.8943442102216,
+      "grasp_gain": 9.7987006790936,
+      "weighted_grasp_gain": 9.7987006790936,
+      "grasp_share": 0.10239720859992922,
+      "visible_roi_voxels": 439986,
+      "rays_in_roi": 12933
+    },
+    {
+      "candidate_id": 52,
+      "tilt_deg": 55.0,
+      "azimuth_deg": 67.5,
+      "radius_m": 0.5000056740653384,
+      "total_gain": 85.8357377693978,
+      "geometry_gain": 85.63504108468665,
+      "grasp_gain": 0.2006966847111471,
+      "weighted_grasp_gain": 0.2006966847111471,
+      "grasp_share": 0.0023381483042684303,
+      "visible_roi_voxels": 391047,
+      "rays_in_roi": 12097
+    },
+    {
+      "candidate_id": 41,
+      "tilt_deg": 45.0,
+      "azimuth_deg": 22.5,
+      "radius_m": 0.4999999999858336,
+      "total_gain": 68.23589999143,
+      "geometry_gain": 64.3671497344781,
+      "grasp_gain": 3.8687502569518983,
+      "weighted_grasp_gain": 3.8687502569518983,
+      "grasp_share": 0.05669669862107467,
+      "visible_roi_voxels": 356788,
+      "rays_in_roi": 11079
+    },
+    {
+      "candidate_id": 40,
+      "tilt_deg": 45.0,
+      "azimuth_deg": 0.0,
+      "radius_m": 0.4999999372287639,
+      "total_gain": 64.20192419061428,
+      "geometry_gain": 59.3905695641785,
+      "grasp_gain": 4.8113546264357865,
+      "weighted_grasp_gain": 4.8113546264357865,
+      "grasp_share": 0.07494097236324206,
+      "visible_roi_voxels": 357658,
+      "rays_in_roi": 11053
+    },
+    {
+      "candidate_id": 49,
+      "tilt_deg": 55.0,
+      "azimuth_deg": 0.0,
+      "radius_m": 0.49999995236938444,
+      "total_gain": 63.600908532609864,
+      "geometry_gain": 56.93366044653736,
+      "grasp_gain": 6.6672480860725045,
+      "weighted_grasp_gain": 6.6672480860725045,
+      "grasp_share": 0.10482944725001893,
+      "visible_roi_voxels": 379738,
+      "rays_in_roi": 10326
+    },
+    {
+      "candidate_id": 42,
+      "tilt_deg": 45.0,
+      "azimuth_deg": 45.0,
+      "radius_m": 0.49999826650663226,
+      "total_gain": 56.9708986641697,
+      "geometry_gain": 53.460671733678076,
+      "grasp_gain": 3.5102269304916263,
+      "weighted_grasp_gain": 3.5102269304916263,
+      "grasp_share": 0.061614385814477035,
+      "visible_roi_voxels": 409984,
+      "rays_in_roi": 14363
+    },
+    {
+      "candidate_id": 66,
+      "tilt_deg": 60.0,
+      "azimuth_deg": 337.5,
+      "radius_m": 0.49999999984223364,
+      "total_gain": 52.434563539435885,
+      "geometry_gain": 47.64257511680739,
+      "grasp_gain": 4.791988422628492,
+      "weighted_grasp_gain": 4.791988422628492,
+      "grasp_share": 0.0913898791018724,
+      "visible_roi_voxels": 419698,
+      "rays_in_roi": 12201
+    },
+    {
+      "candidate_id": 59,
+      "tilt_deg": 60.0,
+      "azimuth_deg": 22.5,
+      "radius_m": 0.676616053036513,
+      "total_gain": 48.43562892334916,
+      "geometry_gain": 45.27912477380045,
+      "grasp_gain": 3.1565041495487094,
+      "weighted_grasp_gain": 3.1565041495487094,
+      "grasp_share": 0.06516905467551526,
+      "visible_roi_voxels": 396033,
+      "rays_in_roi": 6409
+    },
+    {
+      "candidate_id": 50,
+      "tilt_deg": 55.0,
+      "azimuth_deg": 22.5,
+      "radius_m": 0.49999999865536504,
+      "total_gain": 43.29723145411591,
+      "geometry_gain": 40.824810065042776,
+      "grasp_gain": 2.4724213890731335,
+      "weighted_grasp_gain": 2.4724213890731335,
+      "grasp_share": 0.057103452254060945,
+      "visible_roi_voxels": 350968,
+      "rays_in_roi": 11266
+    },
+    {
+      "candidate_id": 48,
+      "tilt_deg": 45.0,
+      "azimuth_deg": 337.5,
+      "radius_m": 0.49999755465253237,
+      "total_gain": 42.37698596645904,
+      "geometry_gain": 38.598802619379136,
+      "grasp_gain": 3.778183347079903,
+      "weighted_grasp_gain": 3.778183347079903,
+      "grasp_share": 0.08915649050808609,
+      "visible_roi_voxels": 420554,
+      "rays_in_roi": 12930
+    },
+    {
+      "candidate_id": 57,
+      "tilt_deg": 55.0,
+      "azimuth_deg": 337.5,
+      "radius_m": 0.49999747622582136,
+      "total_gain": 28.99641600251807,
+      "geometry_gain": 26.133236038504673,
+      "grasp_gain": 2.8631799640133977,
+      "weighted_grasp_gain": 2.8631799640133977,
+      "grasp_share": 0.09874254679491276,
+      "visible_roi_voxels": 414314,
+      "rays_in_roi": 12514
+    },
+    {
+      "candidate_id": 68,
+      "tilt_deg": 75.0,
+      "azimuth_deg": 45.0,
+      "radius_m": 0.4999914387617621,
+      "total_gain": 21.42649195752024,
+      "geometry_gain": 20.43197188411291,
+      "grasp_gain": 0.9945200734073296,
+      "weighted_grasp_gain": 0.9945200734073296,
+      "grasp_share": 0.04641544100541733,
+      "visible_roi_voxels": 395921,
+      "rays_in_roi": 12359
+    },
+    {
+      "candidate_id": 51,
+      "tilt_deg": 55.0,
+      "azimuth_deg": 45.0,
+      "radius_m": 0.5000020408376685,
+      "total_gain": 5.674427743221578,
+      "geometry_gain": 5.4212900541377635,
+      "grasp_gain": 0.2531376890838146,
+      "weighted_grasp_gain": 0.2531376890838146,
+      "grasp_share": 0.04461025860910852,
+      "visible_roi_voxels": 436633,
+      "rays_in_roi": 13250
+    },
+    {
+      "candidate_id": 60,
+      "tilt_deg": 60.0,
+      "azimuth_deg": 45.0,
+      "radius_m": 0.4999980569456378,
+      "total_gain": 3.318918342977484,
+      "geometry_gain": 3.179314512394556,
+      "grasp_gain": 0.1396038305829279,
+      "weighted_grasp_gain": 0.1396038305829279,
+      "grasp_share": 0.042063050716001006,
+      "visible_roi_voxels": 447178,
+      "rays_in_roi": 13199
+    }
+  ],
+  "visibility_details": [
+    {
+      "candidate_id": 70,
+      "by_region": {
+        "known_target_surface": {
+          "voxels": 310,
+          "visibility_above_001": 15,
+          "mean_visibility": 0.015597838908433914,
+          "geometry_gain": 3.490761026740074
+        },
+        "hypothesized_target_region": {
+          "voxels": 6037,
+          "visibility_above_001": 3121,
+          "mean_visibility": 0.2843471169471741,
+          "geometry_gain": 1715.2589742410928
+        },
+        "unobserved": {
+          "voxels": 173886,
+          "visibility_above_001": 52683,
+          "mean_visibility": 0.08636968582868576,
+          "geometry_gain": 2215.925328611511
+        }
+      },
+      "gain_behind_actual_side_depth_by_20mm": 503.3604984991025,
+      "gain_with_actual_side_depth": 2206.7286447698903,
+      "total_geometry_gain": 2219.416089638252
+    },
+    {
+      "candidate_id": 62,
+      "by_region": {
+        "known_target_surface": {
+          "voxels": 310,
+          "visibility_above_001": 0,
+          "mean_visibility": 0.0,
+          "geometry_gain": 0.0
+        },
+        "hypothesized_target_region": {
+          "voxels": 6037,
+          "visibility_above_001": 2511,
+          "mean_visibility": 0.22487510740756989,
+          "geometry_gain": 1357.571118189022
+        },
+        "unobserved": {
+          "voxels": 173886,
+          "visibility_above_001": 39999,
+          "mean_visibility": 0.0562472939491272,
+          "geometry_gain": 1762.1059668716337
+        }
+      }
+    },
+    {
+      "candidate_id": 53,
+      "by_region": {
+        "known_target_surface": {
+          "voxels": 310,
+          "visibility_above_001": 0,
+          "mean_visibility": 0.0,
+          "geometry_gain": 0.0
+        },
+        "hypothesized_target_region": {
+          "voxels": 6037,
+          "visibility_above_001": 2300,
+          "mean_visibility": 0.20807233452796936,
+          "geometry_gain": 1256.1326575730927
+        },
+        "unobserved": {
+          "voxels": 173886,
+          "visibility_above_001": 39295,
+          "mean_visibility": 0.0619952566921711,
+          "geometry_gain": 1644.0946346572257
+        }
+      }
+    },
+    {
+      "candidate_id": 23,
+      "by_region": {
+        "known_target_surface": {
+          "voxels": 310,
+          "visibility_above_001": 126,
+          "mean_visibility": 0.3873721659183502,
+          "geometry_gain": 86.6930114030838
+        },
+        "hypothesized_target_region": {
+          "voxels": 6037,
+          "visibility_above_001": 843,
+          "mean_visibility": 0.1080789566040039,
+          "geometry_gain": 617.9679696261883
+        },
+        "unobserved": {
+          "voxels": 173886,
+          "visibility_above_001": 23375,
+          "mean_visibility": 0.051387473940849304,
+          "geometry_gain": 778.9214496588107
+        }
+      }
+    },
+    {
+      "candidate_id": 21,
+      "by_region": {
+        "known_target_surface": {
+          "voxels": 310,
+          "visibility_above_001": 123,
+          "mean_visibility": 0.3722444474697113,
+          "geometry_gain": 83.30745768547058
+        },
+        "hypothesized_target_region": {
+          "voxels": 6037,
+          "visibility_above_001": 430,
+          "mean_visibility": 0.06710889935493469,
+          "geometry_gain": 371.93582770228386
+        },
+        "unobserved": {
+          "voxels": 173886,
+          "visibility_above_001": 23538,
+          "mean_visibility": 0.043792761862277985,
+          "geometry_gain": 473.3959596962512
+        }
+      }
+    },
+    {
+      "candidate_id": 7,
+      "by_region": {
+        "known_target_surface": {
+          "voxels": 310,
+          "visibility_above_001": 124,
+          "mean_visibility": 0.38004645705223083,
+          "geometry_gain": 85.0535301566124
+        },
+        "hypothesized_target_region": {
+          "voxels": 6037,
+          "visibility_above_001": 412,
+          "mean_visibility": 0.06533405184745789,
+          "geometry_gain": 360.27042692899704
+        },
+        "unobserved": {
+          "voxels": 173886,
+          "visibility_above_001": 17667,
+          "mean_visibility": 0.03863651677966118,
+          "geometry_gain": 460.8121557122303
+        }
+      }
+    }
+  ],
+  "limits": "A saved-scene replay reproduces this score; only candidate 70 has a measured new RGB-D frame."
+}

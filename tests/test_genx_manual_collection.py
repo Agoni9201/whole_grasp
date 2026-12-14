@@ -78,6 +78,8 @@ def test_residual_preflight_uses_genx_worker(tmp_path, monkeypatch, worker_statu
     monkeypatch.setattr("real_nero_grasp.graspgenx_integration.graspgenx_worker_launch", worker)
     run = mock.Mock(return_value=SimpleNamespace(returncode=worker_status, stderr="GenX CUDA unavailable\n"))
     monkeypatch.setattr(subprocess, "run", run)
+    preload = mock.Mock()
+    monkeypatch.setattr("real_nero_grasp.genx_preload.start_graspgenx_preload", preload)
     helpers = mock.Mock(side_effect=AssertionError("GenX preflight must not import GraspNet"))
     monkeypatch.setattr("real_nero_grasp.visualization.get_graspnet_helpers", helpers)
     ik = mock.Mock()
@@ -86,9 +88,11 @@ def test_residual_preflight_uses_genx_worker(tmp_path, monkeypatch, worker_statu
         with pytest.raises(RuntimeError, match="GenX CUDA unavailable"):
             grasp_preflight(args)
         ik.assert_not_called()
+        preload.assert_not_called()
     else:
         grasp_preflight(args)
         ik.assert_called_once_with(args)
+        preload.assert_called_once_with(args)
     worker.assert_called_once_with(args, "--check")
     run.assert_called_once_with(command, env=env, capture_output=True, text=True, check=False)
     helpers.assert_not_called()

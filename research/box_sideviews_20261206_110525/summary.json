@@ -1,0 +1,158 @@
+{
+  "run_id": "2026-12-06_11-05-25_487699_p54460",
+  "exact_archived_clouds": true,
+  "side_view_registration_keep": [
+    true,
+    true
+  ],
+  "views": {
+    "center": {
+      "points": 6229,
+      "below_65mm": 858,
+      "below_40mm": 858,
+      "bounds_base_m": [
+        [
+          -0.582841599742938,
+          -0.482280093083606,
+          -0.006039083652228272
+        ],
+        [
+          -0.38489439806113995,
+          -0.31794406670256414,
+          0.08762702209637724
+        ]
+      ]
+    },
+    "side1": {
+      "points": 6340,
+      "below_65mm": 948,
+      "below_40mm": 626,
+      "bounds_base_m": [
+        [
+          -0.581677641053179,
+          -0.4786177471555593,
+          0.0002406147436334015
+        ],
+        [
+          -0.38750716410828634,
+          -0.31432555890424596,
+          0.08754853976676513
+        ]
+      ]
+    },
+    "side2": {
+      "points": 6668,
+      "below_65mm": 973,
+      "below_40mm": 829,
+      "bounds_base_m": [
+        [
+          -0.5802633501921611,
+          -0.4845397364344087,
+          -0.0015918816732048264
+        ],
+        [
+          -0.37850811597186296,
+          -0.31687848449990497,
+          0.08705430760998219
+        ]
+      ]
+    },
+    "fused": {
+      "points": 4757,
+      "below_65mm": 1219,
+      "below_40mm": 1022,
+      "bounds_base_m": [
+        [
+          -0.5828415751457214,
+          -0.48450231552124023,
+          -0.005762932356446981
+        ],
+        [
+          -0.37915793061256403,
+          -0.3145046532154083,
+          0.08762702345848078
+        ]
+      ]
+    },
+    "focused": {
+      "points": 3329,
+      "below_65mm": 718,
+      "below_40mm": 638,
+      "bounds_base_m": [
+        [
+          -0.5556792616844177,
+          -0.46163851022720337,
+          -0.005535518284887075
+        ],
+        [
+          -0.399167537689209,
+          -0.32925277948379517,
+          0.08599036931991572
+        ]
+      ]
+    }
+  },
+  "lower_surface_proxy": "base Z < 65 mm is a height-band diagnostic, not a surface classification",
+  "focus": {
+    "input_points": 4757,
+    "retained_points": 3329,
+    "removed_points": 1428,
+    "removed_below_65mm": 501,
+    "mode": "elongated longitudinal 15%..85%; trims both ends, not a lower-height crop"
+  },
+  "logged_invalid_depth_inside_mask": {
+    "center": 7402,
+    "side1": 480,
+    "side2": 6287
+  },
+  "manual_side_patch_screening": {
+    "side1": {
+      "caveat": "manually selected visible side-face patch, not a complete surface mask",
+      "polygon_pixels": [
+        [
+          513,
+          151
+        ],
+        [
+          540,
+          115
+        ],
+        [
+          622,
+          486
+        ],
+        [
+          604,
+          475
+        ]
+      ],
+      "pixels": 9280,
+      "target_mask_fraction": 0.032327586206896554,
+      "valid_depth_fraction": 0.9998922413793103
+    },
+    "side2": {
+      "caveat": "manually selected visible side-face patch, not a complete surface mask",
+      "polygon_pixels": [
+        [
+          538,
+          205
+        ],
+        [
+          553,
+          245
+        ],
+        [
+          615,
+          529
+        ],
+        [
+          598,
+          506
+        ]
+      ],
+      "pixels": 3080,
+      "target_mask_fraction": 0.6103896103896104,
+      "valid_depth_fraction": 0.7607142857142857
+    }
+  }
+}

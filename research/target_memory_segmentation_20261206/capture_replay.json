@@ -1,0 +1,9 @@
+{
+  "source_run": "2026-12-06_12-55-39_021023_p150146",
+  "reference": "CPU-reconstructed center YOLO mask; original mask unavailable",
+  "current_detector_candidates": 0,
+  "selection": "memory_rgbd",
+  "target_points": 12378,
+  "scene_points": 53808,
+  "note": "Offline perception replay only; does not bypass later workspace/fusion/path checks"
+}

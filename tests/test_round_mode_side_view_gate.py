@@ -66,7 +66,7 @@ def test_tall_cube_precise_overlap_accepts_novel_sides(gate, center_delta, pairs
 
 
 @pytest.mark.parametrize("field,value", [
-    ("pairs", 59), ("overlap_ratio", 0.079),
+    ("pairs", 31), ("overlap_ratio", 0.079),
     ("median", 0.0081), ("p95", 0.0201),
     ("median", float("nan")), ("median", float("inf")),
     ("median", float("-inf")), ("p95", float("nan")),
@@ -112,6 +112,6 @@ def test_original_all_point_acceptance_is_preserved(gate, median, inlier):
     })
 
 
-@pytest.mark.parametrize("pairs,expected", [(290, True), (59, False)])
-def test_non_round_overlap_gate_is_unchanged(gate, pairs, expected):
+@pytest.mark.parametrize("pairs,expected", [(290, True), (59, True), (32, True), (31, False)])
+def test_non_round_overlap_gate_uses_visible_surface_support(gate, pairs, expected):
     assert gate(round_mode=False, overlap_changes={"pairs": pairs}) is expected

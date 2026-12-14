@@ -58,6 +58,14 @@ class PostGraspRrtTests(unittest.TestCase):
                         np.testing.assert_allclose(stages[-1].joints, np.deg2rad(goal), atol=1e-12)
                         self.assertTrue(all(stage.phase == "carrying" for stage in stages))
                         self.assertTrue(all(ctx.attached_target_tcp is empty for ctx, _ in calls))
+                        self.assertTrue(all(abs(ctx.min_tcp_z - .194) < 1e-9 for ctx, _ in calls))
+                        self.assertTrue(all(abs(stage.runtime_min_tcp_z_slack - .004) < 1e-9 for stage in stages))
+                        from real_nero_grasp.execution import _collision_context_for_planned_stage
+                        plan = SimpleNamespace(safety_scene=context.scene, attached_target_tcp=empty,
+                                               closed_gripper_width=.05)
+                        measured_context = _collision_context_for_planned_stage(plan, stages[0])
+                        self.assertAlmostEqual(measured_context.min_tcp_z, .194)
+                        self.assertAlmostEqual(measured_context.runtime_min_tcp_z_slack, .004)
                         self.assertEqual(sum(step == 1. for _, step in calls), len(stages))
                         q = np.zeros(7)
                         for stage in stages:

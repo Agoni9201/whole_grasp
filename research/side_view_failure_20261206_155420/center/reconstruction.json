@@ -1,0 +1,12 @@
+{
+  "label": "center",
+  "detected_instances": 7,
+  "selected_label": "game box",
+  "score": 0.9368987083435059,
+  "distance_to_logged_target_m": 0.025832495359475197,
+  "raw_cloud_counts": [
+    10618,
+    29023,
+    27258
+  ]
+}

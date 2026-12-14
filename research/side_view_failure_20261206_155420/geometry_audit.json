@@ -1,0 +1,4536 @@
+{
+  "run": "/home/yx/yx/panda_ws/src/whole-grasp/logs/genx_collect_v2/train/game box_20261206_155420/workflow/2026-12-06_15-54-20_981862_p298558",
+  "method": "64 camera shell positions; bounded seed prefix for each sampled roll; no obstacle/path validation",
+  "limitations": [
+    "Uses saved argv plus current defaults; target center rounded to logged micrometres.",
+    "No full-rescue retry; success is only endpoint feasibility, not executable path."
+  ],
+  "radius_m": 0.3500091087427684,
+  "limits": {
+    "active_anchor_min_disparity_deg": 30.0,
+    "active_side_max_joint_delta_deg": 45.0,
+    "active_side_max_joint_l2_deg": 75.0,
+    "active_side_roll_samples": 16,
+    "active_side_roll_plan_candidates": 8,
+    "active_side_roll_ik_seed_limit": 8
+  },
+  "outcome_counts": {
+    "anchor_disparity": 24,
+    "roll_rejected": 36,
+    "endpoint_valid": 4
+  },
+  "positions": [
+    {
+      "tilt_deg": 20.0,
+      "azimuth_deg": 0.0,
+      "camera_position": [
+        -0.16056483446250877,
+        -0.319222,
+        0.382274976693432
+      ],
+      "anchor_disparity_deg": 24.813786743121906,
+      "reason": "anchor_disparity"
+    },
+    {
+      "tilt_deg": 20.0,
+      "azimuth_deg": 22.5,
+      "camera_position": [
+        -0.16967722822637385,
+        -0.27341090296311976,
+        0.382274976693432
+      ],
+      "anchor_disparity_deg": 19.685981454456083,
+      "reason": "anchor_disparity"
+    },
+    {
+      "tilt_deg": 20.0,
+      "azimuth_deg": 45.0,
+      "camera_position": [
+        -0.19562713017147582,
+        -0.23457413017147583,
+        0.382274976693432
+      ],
+      "anchor_disparity_deg": 14.005799466692118,
+      "reason": "anchor_disparity"
+    },
+    {
+      "tilt_deg": 20.0,
+      "azimuth_deg": 67.5,
+      "camera_position": [
+        -0.23446390296311975,
+        -0.20862422822637386,
+        0.382274976693432
+      ],
+      "anchor_disparity_deg": 8.326407174605844,
+      "reason": "anchor_disparity"
+    },
+    {
+      "tilt_deg": 20.0,
+      "azimuth_deg": 90.0,
+      "camera_position": [
+        -0.280275,
+        -0.19951183446250878,
+        0.382274976693432
+      ],
+      "anchor_disparity_deg": 4.999433934352583,
+      "reason": "anchor_disparity"
+    },
+    {
+      "tilt_deg": 20.0,
+      "azimuth_deg": 112.5,
+      "camera_position": [
+        -0.3260860970368802,
+        -0.20862422822637386,
+        0.382274976693432
+      ],
+      "anchor_disparity_deg": 8.328088931621691,
+      "reason": "anchor_disparity"
+    },
+    {
+      "tilt_deg": 20.0,
+      "azimuth_deg": 135.0,
+      "camera_position": [
+        -0.3649228698285242,
+        -0.23457413017147583,
+        0.382274976693432
+      ],
+      "anchor_disparity_deg": 14.007658887724673,
+      "reason": "anchor_disparity"
+    },
+    {
+      "tilt_deg": 20.0,
+      "azimuth_deg": 157.5,
+      "camera_position": [
+        -0.3908727717736261,
+        -0.27341090296311976,
+        0.382274976693432
+      ],
+      "anchor_disparity_deg": 19.687726929057956,
+      "reason": "anchor_disparity"
+    },
+    {
+      "tilt_deg": 20.0,
+      "azimuth_deg": 180.0,
+      "camera_position": [
+        -0.3999851655374912,
+        -0.319222,
+        0.382274976693432
+      ],
+      "anchor_disparity_deg": 24.815303275059907,
+      "reason": "anchor_disparity"
+    },
+    {
+      "tilt_deg": 20.0,
+      "azimuth_deg": 202.5,
+      "camera_position": [
+        -0.3908727717736261,
+        -0.36503309703688025,
+        0.382274976693432
+      ],
+      "anchor_disparity_deg": 29.098030260383347,
+      "reason": "anchor_disparity"
+    },
+    {
+      "tilt_deg": 20.0,
+      "azimuth_deg": 225.0,
+      "camera_position": [
+        -0.3649228698285242,
+        -0.4038698698285242,
+        0.382274976693432
+      ],
+      "anchor_disparity_deg": 32.32048823973853,
+      "reason": "roll_rejected",
+      "detail": "audit_t20_a225 has no feasible look-at roll among 8 full-circle samples; sample=roll=-157.5:PlanNotExecutable | roll=+22.5:PlanNotExecutable | roll=-67.5:PlanNotExecutable | roll=+112.5:PlanNotExecutable",
+      "solve_calls": [
+        0,
+        8
+      ]
+    },
+    {
+      "tilt_deg": 20.0,
+      "azimuth_deg": 247.5,
+      "camera_position": [
+        -0.3260860970368802,
+        -0.4298197717736262,
+        0.382274976693432
+      ],
+      "anchor_disparity_deg": 34.32190558224346,
+      "reason": "roll_rejected",
+      "detail": "audit_t20_a247.5 has no feasible look-at roll among 8 full-circle samples; sample=roll=-135.0:PlanNotExecutable | roll=+45.0:PlanNotExecutable | roll=-45.0:PlanNotExecutable | roll=+135.0:PlanNotExecutable",
+      "solve_calls": [
+        8,
+        16
+      ]
+    },
+    {
+      "tilt_deg": 20.0,
+      "azimuth_deg": 270.0,
+      "camera_position": [
+        -0.280275,
+        -0.43893216553749126,
+        0.382274976693432
+      ],
+      "anchor_disparity_deg": 35.000566162799466,
+      "reason": "roll_rejected",
+      "detail": "audit_t20_a270 has no feasible look-at roll among 8 full-circle samples; sample=roll=-112.5:jmax=48.9>45.0 | roll=+67.5:PlanNotExecutable | roll=+157.5:PlanNotExecutable | roll=-22.5:PlanNotExecutable",
+      "solve_calls": [
+        16,
+        24
+      ],
+      "minimum_returned_joint_max_deg": 48.94807480815331,
+      "minimum_returned_joint_l2_deg": 92.55493139951098
+    },
+    {
+      "tilt_deg": 20.0,
+      "azimuth_deg": 292.5,
+      "camera_position": [
+        -0.23446390296311975,
+        -0.4298197717736261,
+        0.382274976693432
+      ],
+      "anchor_disparity_deg": 34.321473608656824,
+      "reason": "roll_rejected",
+      "detail": "audit_t20_a292.5 has no feasible look-at roll among 8 full-circle samples; sample=roll=-90.0:jmax=50.4>45.0 | roll=+90.0:PlanNotExecutable | roll=+0.0:PlanNotExecutable | roll=-180.0:PlanNotExecutable",
+      "solve_calls": [
+        24,
+        32
+      ],
+      "minimum_returned_joint_max_deg": 42.3545093401944,
+      "minimum_returned_joint_l2_deg": 79.86306455552766
+    },
+    {
+      "tilt_deg": 20.0,
+      "azimuth_deg": 315.0,
+      "camera_position": [
+        -0.19562713017147582,
+        -0.40386986982852424,
+        0.382274976693432
+      ],
+      "anchor_disparity_deg": 32.3196464779663,
+      "reason": "roll_rejected",
+      "detail": "audit_t20_a315 has no feasible look-at roll among 8 full-circle samples; sample=roll=-67.5:jmax=58.5>45.0 | roll=+112.5:PlanNotExecutable | roll=+22.5:PlanNotExecutable | roll=-157.5:jmax=57.4>45.0",
+      "solve_calls": [
+        32,
+        40
+      ],
+      "minimum_returned_joint_max_deg": 45.18845016270013,
+      "minimum_returned_joint_l2_deg": 65.3852431887159
+    },
+    {
+      "tilt_deg": 20.0,
+      "azimuth_deg": 337.5,
+      "camera_position": [
+        -0.16967722822637385,
+        -0.3650330970368802,
+        0.382274976693432
+      ],
+      "anchor_disparity_deg": 29.09682109145663,
+      "reason": "anchor_disparity"
+    },
+    {
+      "tilt_deg": 30.0,
+      "azimuth_deg": 0.0,
+      "camera_position": [
+        -0.10527044562861582,
+        -0.319222,
+        0.3564907797271875
+      ],
+      "anchor_disparity_deg": 33.2253247708682,
+      "reason": "endpoint_valid",
+      "best_max_delta_deg": 41.367981598899696,
+      "best_l2_deg": 48.01871926296032,
+      "feasible_rolls": 1,
+      "solve_calls": [
+        40,
+        48
+      ],
+      "minimum_returned_joint_max_deg": 41.367981598899696,
+      "minimum_returned_joint_l2_deg": 48.018719262960325
+    },
+    {
+      "tilt_deg": 30.0,
+      "azimuth_deg": 22.5,
+      "camera_position": [
+        -0.11859187412001951,
+        -0.25225065645363576,
+        0.3564907797271875
+      ],
+      "anchor_disparity_deg": 27.619444781836975,
+      "reason": "anchor_disparity"
+    },
+    {
+      "tilt_deg": 30.0,
+      "azimuth_deg": 45.0,
+      "camera_position": [
+        -0.15652809286546437,
+        -0.19547509286546438,
+        0.3564907797271875
+      ],
+      "anchor_disparity_deg": 21.870287164667904,
+      "reason": "anchor_disparity"
+    },
+    {
+      "tilt_deg": 30.0,
+      "azimuth_deg": 67.5,
+      "camera_position": [
+        -0.2133036564536357,
+        -0.15753887412001952,
+        0.3564907797271875
+      ],
+      "anchor_disparity_deg": 17.04390899397709,
+      "reason": "anchor_disparity"
+    },
+    {
+      "tilt_deg": 30.0,
+      "azimuth_deg": 90.0,
+      "camera_position": [
+        -0.280275,
+        -0.14421744562861583,
+        0.3564907797271875
+      ],
+      "anchor_disparity_deg": 14.999433876186202,
+      "reason": "anchor_disparity"
+    },
+    {
+      "tilt_deg": 30.0,
+      "azimuth_deg": 112.5,
+      "camera_position": [
+        -0.34724634354636424,
+        -0.15753887412001952,
+        0.3564907797271875
+      ],
+      "anchor_disparity_deg": 17.045123760823284,
+      "reason": "anchor_disparity"
+    },
+    {
+      "tilt_deg": 30.0,
+      "azimuth_deg": 135.0,
+      "camera_position": [
+        -0.4040219071345356,
+        -0.19547509286546438,
+        0.3564907797271875
+      ],
+      "anchor_disparity_deg": 21.872053304756935,
+      "reason": "anchor_disparity"
+    },
+    {
+      "tilt_deg": 30.0,
+      "azimuth_deg": 157.5,
+      "camera_position": [
+        -0.4419581258799805,
+        -0.2522506564536357,
+        0.3564907797271875
+      ],
+      "anchor_disparity_deg": 27.621298963478235,
+      "reason": "anchor_disparity"
+    },
+    {
+      "tilt_deg": 30.0,
+      "azimuth_deg": 180.0,
+      "camera_position": [
+        -0.4552795543713842,
+        -0.319222,
+        0.3564907797271875
+      ],
+      "anchor_disparity_deg": 33.22702283253893,
+      "reason": "roll_rejected",
+      "detail": "audit_t30_a180 has no feasible look-at roll among 8 full-circle samples; sample=roll=+157.5:PlanNotExecutable | roll=-22.5:PlanNotExecutable | roll=+67.5:PlanNotExecutable | roll=-112.5:PlanNotExecutable",
+      "solve_calls": [
+        48,
+        56
+      ]
+    },
+    {
+      "tilt_deg": 30.0,
+      "azimuth_deg": 202.5,
+      "camera_position": [
+        -0.4419581258799805,
+        -0.38619334354636425,
+        0.3564907797271875
+      ],
+      "anchor_disparity_deg": 38.09564865609771,
+      "reason": "roll_rejected",
+      "detail": "audit_t30_a202.5 has no feasible look-at roll among 8 full-circle samples; sample=roll=-180.0:PlanNotExecutable | roll=+0.0:PlanNotExecutable | roll=+90.0:PlanNotExecutable | roll=-90.0:PlanNotExecutable",
+      "solve_calls": [
+        56,
+        64
+      ]
+    },
+    {
+      "tilt_deg": 30.0,
+      "azimuth_deg": 225.0,
+      "camera_position": [
+        -0.4040219071345356,
+        -0.4429689071345356,
+        0.3564907797271875
+      ],
+      "anchor_disparity_deg": 41.84101944179907,
+      "reason": "roll_rejected",
+      "detail": "audit_t30_a225 has no feasible look-at roll among 8 full-circle samples; sample=roll=-157.5:PlanNotExecutable | roll=+22.5:PlanNotExecutable | roll=+112.5:PlanNotExecutable | roll=-67.5:PlanNotExecutable",
+      "solve_calls": [
+        64,
+        72
+      ]
+    },
+    {
+      "tilt_deg": 30.0,
+      "azimuth_deg": 247.5,
+      "camera_position": [
+        -0.34724634354636424,
+        -0.4809051258799805,
+        0.3564907797271875
+      ],
+      "anchor_disparity_deg": 44.196946315023006,
+      "reason": "roll_rejected",
+      "detail": "audit_t30_a247.5 has no feasible look-at roll among 8 full-circle samples; sample=roll=-135.0:PlanNotExecutable | roll=+45.0:PlanNotExecutable | roll=-45.0:PlanNotExecutable | roll=+135.0:PlanNotExecutable",
+      "solve_calls": [
+        72,
+        80
+      ]
+    },
+    {
+      "tilt_deg": 30.0,
+      "azimuth_deg": 270.0,
+      "camera_position": [
+        -0.28027500000000005,
+        -0.4942265543713842,
+        0.3564907797271875
+      ],
+      "anchor_disparity_deg": 45.00056615956491,
+      "reason": "roll_rejected",
+      "detail": "audit_t30_a270 has no feasible look-at roll among 8 full-circle samples; sample=roll=-112.5:PlanNotExecutable | roll=+67.5:PlanNotExecutable | roll=+157.5:PlanNotExecutable | roll=-22.5:PlanNotExecutable",
+      "solve_calls": [
+        80,
+        88
+      ]
+    },
+    {
+      "tilt_deg": 30.0,
+      "azimuth_deg": 292.5,
+      "camera_position": [
+        -0.2133036564536357,
+        -0.48090512587998047,
+        0.3564907797271875
+      ],
+      "anchor_disparity_deg": 44.19643555067895,
+      "reason": "roll_rejected",
+      "detail": "audit_t30_a292.5 has no feasible look-at roll among 8 full-circle samples; sample=roll=-90.0:jmax=63.2>45.0 | roll=+90.0:PlanNotExecutable | roll=+0.0:PlanNotExecutable | roll=-180.0:PlanNotExecutable",
+      "solve_calls": [
+        88,
+        96
+      ],
+      "minimum_returned_joint_max_deg": 47.78391536215246,
+      "minimum_returned_joint_l2_deg": 99.84596707133053
+    },
+    {
+      "tilt_deg": 30.0,
+      "azimuth_deg": 315.0,
+      "camera_position": [
+        -0.15652809286546443,
+        -0.4429689071345356,
+        0.3564907797271875
+      ],
+      "anchor_disparity_deg": 41.84003313704544,
+      "reason": "roll_rejected",
+      "detail": "audit_t30_a315 has no feasible look-at roll among 8 full-circle samples; sample=roll=-67.5:jmax=69.3>45.0 | roll=+112.5:PlanNotExecutable | roll=+22.5:PlanNotExecutable | roll=-157.5:jmax=57.4>45.0",
+      "solve_calls": [
+        96,
+        104
+      ],
+      "minimum_returned_joint_max_deg": 54.612862036787725,
+      "minimum_returned_joint_l2_deg": 80.201037307471
+    },
+    {
+      "tilt_deg": 30.0,
+      "azimuth_deg": 337.5,
+      "camera_position": [
+        -0.11859187412001948,
+        -0.38619334354636425,
+        0.3564907797271875
+      ],
+      "anchor_disparity_deg": 38.09425535656565,
+      "reason": "roll_rejected",
+      "detail": "audit_t30_a337.5 has no feasible look-at roll among 8 full-circle samples; sample=roll=-45.0:jmax=59.4>45.0 | roll=+135.0:PlanNotExecutable | roll=+45.0:PlanNotExecutable | roll=-135.0:jmax=63.0>45.0",
+      "solve_calls": [
+        104,
+        112
+      ],
+      "minimum_returned_joint_max_deg": 51.14872647358114,
+      "minimum_returned_joint_l2_deg": 59.47056086598157
+    },
+    {
+      "tilt_deg": 35.0,
+      "azimuth_deg": 0.0,
+      "camera_position": [
+        -0.07951802271691713,
+        -0.319222,
+        0.34008467694640676
+      ],
+      "anchor_disparity_deg": 37.69776989346714,
+      "reason": "roll_rejected",
+      "detail": "audit_t35_a0 has no feasible look-at roll among 8 full-circle samples; sample=roll=-22.5:jmax=49.5>45.0 | roll=+157.5:PlanNotExecutable | roll=+67.5:PlanNotExecutable | roll=-112.5:jmax=77.2>45.0",
+      "solve_calls": [
+        112,
+        120
+      ],
+      "minimum_returned_joint_max_deg": 41.75547362919333,
+      "minimum_returned_joint_l2_deg": 50.6343741042085
+    },
+    {
+      "tilt_deg": 35.0,
+      "azimuth_deg": 22.5,
+      "camera_position": [
+        -0.09479973767932637,
+        -0.2423956308620695,
+        0.34008467694640676
+      ],
+      "anchor_disparity_deg": 31.998817254918105,
+      "reason": "roll_rejected",
+      "detail": "audit_t35_a22.5 has no feasible look-at roll among 8 full-circle samples; sample=roll=+0.0:PlanNotExecutable | roll=-180.0:jmax=171.2>45.0 | roll=+90.0:jmax=128.5>45.0 | roll=-90.0:jmax=94.2>45.0",
+      "solve_calls": [
+        120,
+        128
+      ],
+      "minimum_returned_joint_max_deg": 70.0567728940166,
+      "minimum_returned_joint_l2_deg": 115.29094421907249
+    },
+    {
+      "tilt_deg": 35.0,
+      "azimuth_deg": 45.0,
+      "camera_position": [
+        -0.13831837999261842,
+        -0.17726537999261843,
+        0.34008467694640676
+      ],
+      "anchor_disparity_deg": 26.33440012375257,
+      "reason": "anchor_disparity"
+    },
+    {
+      "tilt_deg": 35.0,
+      "azimuth_deg": 67.5,
+      "camera_position": [
+        -0.2034486308620695,
+        -0.13374673767932638,
+        0.34008467694640676
+      ],
+      "anchor_disparity_deg": 21.813411458226135,
+      "reason": "anchor_disparity"
+    },
+    {
+      "tilt_deg": 35.0,
+      "azimuth_deg": 90.0,
+      "camera_position": [
+        -0.280275,
+        -0.11846502271691714,
+        0.34008467694640676
+      ],
+      "anchor_disparity_deg": 19.99943386874738,
+      "reason": "anchor_disparity"
+    },
+    {
+      "tilt_deg": 35.0,
+      "azimuth_deg": 112.5,
+      "camera_position": [
+        -0.3571013691379305,
+        -0.13374673767932638,
+        0.34008467694640676
+      ],
+      "anchor_disparity_deg": 21.814510673983314,
+      "reason": "anchor_disparity"
+    },
+    {
+      "tilt_deg": 35.0,
+      "azimuth_deg": 135.0,
+      "camera_position": [
+        -0.42223162000738157,
+        -0.17726537999261843,
+        0.34008467694640676
+      ],
+      "anchor_disparity_deg": 26.33610143327094,
+      "reason": "anchor_disparity"
+    },
+    {
+      "tilt_deg": 35.0,
+      "azimuth_deg": 157.5,
+      "camera_position": [
+        -0.4657502623206736,
+        -0.24239563086206947,
+        0.34008467694640676
+      ],
+      "anchor_disparity_deg": 32.0006781451359,
+      "reason": "endpoint_valid",
+      "best_max_delta_deg": 41.520921921778275,
+      "best_l2_deg": 68.13892345755164,
+      "feasible_rolls": 1,
+      "solve_calls": [
+        128,
+        136
+      ],
+      "minimum_returned_joint_max_deg": 41.520921921778275,
+      "minimum_returned_joint_l2_deg": 68.13892345755166
+    },
+    {
+      "tilt_deg": 35.0,
+      "azimuth_deg": 180.0,
+      "camera_position": [
+        -0.4810319772830829,
+        -0.319222,
+        0.34008467694640676
+      ],
+      "anchor_disparity_deg": 37.699515352666374,
+      "reason": "roll_rejected",
+      "detail": "audit_t35_a180 has no feasible look-at roll among 8 full-circle samples; sample=roll=+157.5:PlanNotExecutable | roll=-22.5:PlanNotExecutable | roll=+67.5:PlanNotExecutable | roll=-112.5:PlanNotExecutable",
+      "solve_calls": [
+        136,
+        144
+      ]
+    },
+    {
+      "tilt_deg": 35.0,
+      "azimuth_deg": 202.5,
+      "camera_position": [
+        -0.4657502623206736,
+        -0.3960483691379305,
+        0.34008467694640676
+      ],
+      "anchor_disparity_deg": 42.74202325111437,
+      "reason": "roll_rejected",
+      "detail": "audit_t35_a202.5 has no feasible look-at roll among 8 full-circle samples; sample=roll=-180.0:PlanNotExecutable | roll=+0.0:PlanNotExecutable | roll=+90.0:PlanNotExecutable | roll=-90.0:PlanNotExecutable",
+      "solve_calls": [
+        144,
+        152
+      ]
+    },
+    {
+      "tilt_deg": 35.0,
+      "azimuth_deg": 225.0,
+      "camera_position": [
+        -0.42223162000738157,
+        -0.4611786200073816,
+        0.34008467694640676
+      ],
+      "anchor_disparity_deg": 46.66555192896971,
+      "reason": "roll_rejected",
+      "detail": "audit_t35_a225 has no feasible look-at roll among 8 full-circle samples; sample=roll=-157.5:PlanNotExecutable | roll=+22.5:PlanNotExecutable | roll=+112.5:PlanNotExecutable | roll=-67.5:PlanNotExecutable",
+      "solve_calls": [
+        152,
+        160
+      ]
+    },
+    {
+      "tilt_deg": 35.0,
+      "azimuth_deg": 247.5,
+      "camera_position": [
+        -0.35710136913793045,
+        -0.5046972623206736,
+        0.34008467694640676
+      ],
+      "anchor_disparity_deg": 49.15028718485149,
+      "reason": "roll_rejected",
+      "detail": "audit_t35_a247.5 has no feasible look-at roll among 8 full-circle samples; sample=roll=-135.0:PlanNotExecutable | roll=+45.0:PlanNotExecutable | roll=-45.0:PlanNotExecutable | roll=+135.0:PlanNotExecutable",
+      "solve_calls": [
+        160,
+        168
+      ]
+    },
+    {
+      "tilt_deg": 35.0,
+      "azimuth_deg": 270.0,
+      "camera_position": [
+        -0.28027500000000005,
+        -0.5199789772830828,
+        0.34008467694640676
+      ],
+      "anchor_disparity_deg": 50.00056615834935,
+      "reason": "roll_rejected",
+      "detail": "audit_t35_a270 has no feasible look-at roll among 8 full-circle samples; sample=roll=-112.5:PlanNotExecutable | roll=+67.5:PlanNotExecutable | roll=+157.5:PlanNotExecutable | roll=-22.5:PlanNotExecutable",
+      "solve_calls": [
+        168,
+        176
+      ]
+    },
+    {
+      "tilt_deg": 35.0,
+      "azimuth_deg": 292.5,
+      "camera_position": [
+        -0.20344863086206944,
+        -0.5046972623206736,
+        0.34008467694640676
+      ],
+      "anchor_disparity_deg": 49.1497471945169,
+      "reason": "roll_rejected",
+      "detail": "audit_t35_a292.5 has no feasible look-at roll among 8 full-circle samples; sample=roll=-90.0:jmax=74.0>45.0 | roll=+90.0:PlanNotExecutable | roll=+0.0:PlanNotExecutable | roll=-180.0:PlanNotExecutable",
+      "solve_calls": [
+        176,
+        184
+      ],
+      "minimum_returned_joint_max_deg": 52.84518460341608,
+      "minimum_returned_joint_l2_deg": 110.08589085514795
+    },
+    {
+      "tilt_deg": 35.0,
+      "azimuth_deg": 315.0,
+      "camera_position": [
+        -0.13831837999261845,
+        -0.46117862000738163,
+        0.34008467694640676
+      ],
+      "anchor_disparity_deg": 46.664514278278666,
+      "reason": "roll_rejected",
+      "detail": "audit_t35_a315 has no feasible look-at roll among 8 full-circle samples; sample=roll=-67.5:jmax=68.8>45.0 | roll=+112.5:PlanNotExecutable | roll=+22.5:PlanNotExecutable | roll=-157.5:jmax=57.4>45.0",
+      "solve_calls": [
+        184,
+        192
+      ],
+      "minimum_returned_joint_max_deg": 57.41792013738037,
+      "minimum_returned_joint_l2_deg": 88.82714919754791
+    },
+    {
+      "tilt_deg": 35.0,
+      "azimuth_deg": 337.5,
+      "camera_position": [
+        -0.09479973767932637,
+        -0.39604836913793046,
+        0.34008467694640676
+      ],
+      "anchor_disparity_deg": 42.740570281722135,
+      "reason": "roll_rejected",
+      "detail": "audit_t35_a337.5 has no feasible look-at roll among 8 full-circle samples; sample=roll=-45.0:jmax=64.2>45.0 | roll=+135.0:PlanNotExecutable | roll=+45.0:PlanNotExecutable | roll=-135.0:jmax=64.3>45.0",
+      "solve_calls": [
+        192,
+        200
+      ],
+      "minimum_returned_joint_max_deg": 55.91241780327954,
+      "minimum_returned_joint_l2_deg": 67.06385046180212
+    },
+    {
+      "tilt_deg": 45.0,
+      "azimuth_deg": 0.0,
+      "camera_position": [
+        -0.03278118573092875,
+        -0.319222,
+        0.3008678142690713
+      ],
+      "anchor_disparity_deg": 46.91972395551468,
+      "reason": "roll_rejected",
+      "detail": "audit_t45_a0 has no feasible look-at roll among 8 full-circle samples; sample=roll=-22.5:PlanNotExecutable | roll=+157.5:PlanNotExecutable | roll=+67.5:jmax=136.8>45.0 | roll=-112.5:jmax=78.0>45.0",
+      "solve_calls": [
+        200,
+        208
+      ],
+      "minimum_returned_joint_max_deg": 78.04301457174967,
+      "minimum_returned_joint_l2_deg": 90.3206143573289
+    },
+    {
+      "tilt_deg": 45.0,
+      "azimuth_deg": 22.5,
+      "camera_position": [
+        -0.05162053057365523,
+        -0.2245102176663838,
+        0.3008678142690713
+      ],
+      "anchor_disparity_deg": 41.14385442713421,
+      "reason": "roll_rejected",
+      "detail": "audit_t45_a22.5 has no feasible look-at roll among 8 full-circle samples; sample=roll=+0.0:PlanNotExecutable | roll=-180.0:jmax=158.6>45.0 | roll=+90.0:jmax=128.5>45.0 | roll=-90.0:PlanNotExecutable",
+      "solve_calls": [
+        208,
+        216
+      ],
+      "minimum_returned_joint_max_deg": 88.77222218218976,
+      "minimum_returned_joint_l2_deg": 131.61401182272266
+    },
+    {
+      "tilt_deg": 45.0,
+      "azimuth_deg": 45.0,
+      "camera_position": [
+        -0.10527044562861579,
+        -0.14421744562861583,
+        0.3008678142690713
+      ],
+      "anchor_disparity_deg": 35.6656419489023,
+      "reason": "roll_rejected",
+      "detail": "audit_t45_a45 has no feasible look-at roll among 8 full-circle samples; sample=roll=+22.5:PlanNotExecutable | roll=-157.5:jmax=178.3>45.0 | roll=+112.5:jmax=114.0>45.0 | roll=-67.5:PlanNotExecutable",
+      "solve_calls": [
+        216,
+        224
+      ],
+      "minimum_returned_joint_max_deg": 114.0119141828218,
+      "minimum_returned_joint_l2_deg": 158.61256189524025
+    },
+    {
+      "tilt_deg": 45.0,
+      "azimuth_deg": 67.5,
+      "camera_position": [
+        -0.18556321766638378,
+        -0.09056753057365524,
+        0.3008678142690713
+      ],
+      "anchor_disparity_deg": 31.558831419849106,
+      "reason": "roll_rejected",
+      "detail": "audit_t45_a67.5 has no feasible look-at roll among 8 full-circle samples; sample=roll=+45.0:PlanNotExecutable | roll=-135.0:jmax=175.2>45.0 | roll=+135.0:jmax=100.4>45.0 | roll=-45.0:jmax=125.8>45.0",
+      "solve_calls": [
+        224,
+        232
+      ],
+      "minimum_returned_joint_max_deg": 100.39882912428882,
+      "minimum_returned_joint_l2_deg": 131.2099264151124
+    },
+    {
+      "tilt_deg": 45.0,
+      "azimuth_deg": 90.0,
+      "camera_position": [
+        -0.280275,
+        -0.07172818573092876,
+        0.3008678142690713
+      ],
+      "anchor_disparity_deg": 29.999433861075598,
+      "reason": "anchor_disparity"
+    },
+    {
+      "tilt_deg": 45.0,
+      "azimuth_deg": 112.5,
+      "camera_position": [
+        -0.3749867823336162,
+        -0.09056753057365524,
+        0.3008678142690713
+      ],
+      "anchor_disparity_deg": 31.559793536024298,
+      "reason": "endpoint_valid",
+      "best_max_delta_deg": 29.82586201125153,
+      "best_l2_deg": 39.26092090659415,
+      "feasible_rolls": 1,
+      "solve_calls": [
+        232,
+        240
+      ],
+      "minimum_returned_joint_max_deg": 29.82586201125153,
+      "minimum_returned_joint_l2_deg": 39.26092090659416
+    },
+    {
+      "tilt_deg": 45.0,
+      "azimuth_deg": 135.0,
+      "camera_position": [
+        -0.4552795543713842,
+        -0.1442174456286158,
+        0.3008678142690713
+      ],
+      "anchor_disparity_deg": 35.66723773050178,
+      "reason": "endpoint_valid",
+      "best_max_delta_deg": 29.1337123236331,
+      "best_l2_deg": 57.27308907753748,
+      "feasible_rolls": 2,
+      "solve_calls": [
+        240,
+        248
+      ],
+      "minimum_returned_joint_max_deg": 29.1337123236331,
+      "minimum_returned_joint_l2_deg": 57.27308907753748
+    },
+    {
+      "tilt_deg": 45.0,
+      "azimuth_deg": 157.5,
+      "camera_position": [
+        -0.5089294694263448,
+        -0.22451021766638374,
+        0.3008678142690713
+      ],
+      "anchor_disparity_deg": 41.14570207406453,
+      "reason": "roll_rejected",
+      "detail": "audit_t45_a157.5 has no feasible look-at roll among 8 full-circle samples; sample=roll=+135.0:jmax=49.7>45.0 | roll=-45.0:PlanNotExecutable | roll=+45.0:PlanNotExecutable | roll=-135.0:PlanNotExecutable",
+      "solve_calls": [
+        248,
+        256
+      ],
+      "minimum_returned_joint_max_deg": 49.737598788618875,
+      "minimum_returned_joint_l2_deg": 82.54772908121224
+    },
+    {
+      "tilt_deg": 45.0,
+      "azimuth_deg": 180.0,
+      "camera_position": [
+        -0.5277688142690713,
+        -0.31922199999999995,
+        0.3008678142690713
+      ],
+      "anchor_disparity_deg": 46.921525479807215,
+      "reason": "roll_rejected",
+      "detail": "audit_t45_a180 has no feasible look-at roll among 8 full-circle samples; sample=roll=+157.5:PlanNotExecutable | roll=-22.5:PlanNotExecutable | roll=+67.5:PlanNotExecutable | roll=-112.5:PlanNotExecutable",
+      "solve_calls": [
+        256,
+        264
+      ]
+    },
+    {
+      "tilt_deg": 45.0,
+      "azimuth_deg": 202.5,
+      "camera_position": [
+        -0.5089294694263448,
+        -0.4139337823336162,
+        0.3008678142690713
+      ],
+      "anchor_disparity_deg": 52.19603208846443,
+      "reason": "roll_rejected",
+      "detail": "audit_t45_a202.5 has no feasible look-at roll among 8 full-circle samples; sample=roll=-180.0:PlanNotExecutable | roll=+0.0:PlanNotExecutable | roll=+90.0:PlanNotExecutable | roll=-90.0:PlanNotExecutable",
+      "solve_calls": [
+        264,
+        272
+      ]
+    },
+    {
+      "tilt_deg": 45.0,
+      "azimuth_deg": 225.0,
+      "camera_position": [
+        -0.45527955437138423,
+        -0.4942265543713842,
+        0.3008678142690713
+      ],
+      "anchor_disparity_deg": 56.38645234915165,
+      "reason": "roll_rejected",
+      "detail": "audit_t45_a225 has no feasible look-at roll among 8 full-circle samples; sample=roll=-157.5:PlanNotExecutable | roll=+22.5:PlanNotExecutable | roll=+112.5:PlanNotExecutable | roll=-67.5:PlanNotExecutable",
+      "solve_calls": [
+        272,
+        280
+      ]
+    },
+    {
+      "tilt_deg": 45.0,
+      "azimuth_deg": 247.5,
+      "camera_position": [
+        -0.37498678233361615,
+        -0.5478764694263448,
+        0.3008678142690713
+      ],
+      "anchor_disparity_deg": 59.07480164835135,
+      "reason": "roll_rejected",
+      "detail": "audit_t45_a247.5 has no feasible look-at roll among 8 full-circle samples; sample=roll=-135.0:PlanNotExecutable | roll=+45.0:PlanNotExecutable | roll=+135.0:PlanNotExecutable | roll=-45.0:PlanNotExecutable",
+      "solve_calls": [
+        280,
+        288
+      ]
+    },
+    {
+      "tilt_deg": 45.0,
+      "azimuth_deg": 270.0,
+      "camera_position": [
+        -0.28027500000000005,
+        -0.5667158142690712,
+        0.3008678142690713
+      ],
+      "anchor_disparity_deg": 60.0005661563719,
+      "reason": "roll_rejected",
+      "detail": "audit_t45_a270 has no feasible look-at roll among 8 full-circle samples; sample=roll=-112.5:PlanNotExecutable | roll=+67.5:PlanNotExecutable | roll=+157.5:PlanNotExecutable | roll=-22.5:PlanNotExecutable",
+      "solve_calls": [
+        288,
+        296
+      ]
+    },
+    {
+      "tilt_deg": 45.0,
+      "azimuth_deg": 292.5,
+      "camera_position": [
+        -0.18556321766638373,
+        -0.5478764694263447,
+        0.3008678142690713
+      ],
+      "anchor_disparity_deg": 59.07421464446469,
+      "reason": "roll_rejected",
+      "detail": "audit_t45_a292.5 has no feasible look-at roll among 8 full-circle samples; sample=roll=-90.0:PlanNotExecutable | roll=+90.0:PlanNotExecutable | roll=+0.0:PlanNotExecutable | roll=-180.0:PlanNotExecutable",
+      "solve_calls": [
+        296,
+        304
+      ]
+    },
+    {
+      "tilt_deg": 45.0,
+      "azimuth_deg": 315.0,
+      "camera_position": [
+        -0.10527044562861584,
+        -0.49422655437138424,
+        0.3008678142690713
+      ],
+      "anchor_disparity_deg": 56.38533507981734,
+      "reason": "roll_rejected",
+      "detail": "audit_t45_a315 has no feasible look-at roll among 8 full-circle samples; sample=roll=-67.5:jmax=68.4>45.0 | roll=+112.5:PlanNotExecutable | roll=+22.5:PlanNotExecutable | roll=-157.5:PlanNotExecutable",
+      "solve_calls": [
+        304,
+        312
+      ],
+      "minimum_returned_joint_max_deg": 65.2375363646686,
+      "minimum_returned_joint_l2_deg": 105.99286828844379
+    },
+    {
+      "tilt_deg": 45.0,
+      "azimuth_deg": 337.5,
+      "camera_position": [
+        -0.051620530573655204,
+        -0.41393378233361616,
+        0.3008678142690713
+      ],
+      "anchor_disparity_deg": 52.19449344974637,
+      "reason": "roll_rejected",
+      "detail": "audit_t45_a337.5 has no feasible look-at roll among 8 full-circle samples; sample=roll=-45.0:jmax=62.0>45.0 | roll=+135.0:PlanNotExecutable | roll=+45.0:PlanNotExecutable | roll=-135.0:jmax=69.9>45.0",
+      "solve_calls": [
+        312,
+        320
+      ],
+      "minimum_returned_joint_max_deg": 61.95873193746144,
+      "minimum_returned_joint_l2_deg": 87.44807732065883
+    }
+  ],
+  "ik_calls": [
+    {
+      "label": "audit_t20_a225_roll0_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t20_a225_roll0_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1641455520002637
+    },
+    {
+      "label": "audit_t20_a225_roll1_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t20_a225_roll1_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1629495669985772
+    },
+    {
+      "label": "audit_t20_a225_roll2_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t20_a225_roll2_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16470117999779177
+    },
+    {
+      "label": "audit_t20_a225_roll3_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t20_a225_roll3_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16368324599898187
+    },
+    {
+      "label": "audit_t20_a225_roll4_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t20_a225_roll4_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16430727599799866
+    },
+    {
+      "label": "audit_t20_a225_roll5_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t20_a225_roll5_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1633757159979723
+    },
+    {
+      "label": "audit_t20_a225_roll6_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t20_a225_roll6_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16489725599967642
+    },
+    {
+      "label": "audit_t20_a225_roll7_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t20_a225_roll7_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16459583200048655
+    },
+    {
+      "label": "audit_t20_a247.5_roll0_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t20_a247.5_roll0_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16318951200082665
+    },
+    {
+      "label": "audit_t20_a247.5_roll1_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t20_a247.5_roll1_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16291743900001165
+    },
+    {
+      "label": "audit_t20_a247.5_roll2_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t20_a247.5_roll2_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1628139540007396
+    },
+    {
+      "label": "audit_t20_a247.5_roll3_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t20_a247.5_roll3_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16305326699875877
+    },
+    {
+      "label": "audit_t20_a247.5_roll4_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t20_a247.5_roll4_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1629233200001181
+    },
+    {
+      "label": "audit_t20_a247.5_roll5_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t20_a247.5_roll5_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16258290100086015
+    },
+    {
+      "label": "audit_t20_a247.5_roll6_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t20_a247.5_roll6_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16288566000002902
+    },
+    {
+      "label": "audit_t20_a247.5_roll7_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t20_a247.5_roll7_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16289764899920556
+    },
+    {
+      "label": "audit_t20_a270_roll0_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        64.12224304016183,
+        28.981057828260088,
+        3.579695687497925,
+        58.523129360755476,
+        -27.52395782677512,
+        38.40643142999105,
+        87.43607480815331
+      ],
+      "delta_deg": [
+        47.45624304016184,
+        34.97605782826009,
+        -21.817304312502078,
+        -48.310870639244534,
+        -48.29495782677512,
+        22.81443142999105,
+        48.94807480815331
+      ],
+      "max_delta_deg": 48.94807480815331,
+      "l2_delta_deg": 107.39725263928852,
+      "seconds": 0.16343252200022107
+    },
+    {
+      "label": "audit_t20_a270_roll1_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t20_a270_roll1_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16283116300110123
+    },
+    {
+      "label": "audit_t20_a270_roll2_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t20_a270_roll2_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1626609280028788
+    },
+    {
+      "label": "audit_t20_a270_roll3_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t20_a270_roll3_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16276979299800587
+    },
+    {
+      "label": "audit_t20_a270_roll4_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t20_a270_roll4_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16310843500104966
+    },
+    {
+      "label": "audit_t20_a270_roll5_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        41.664879103010264,
+        28.534815594334667,
+        20.903782859905736,
+        56.39877810725624,
+        -15.820533427459784,
+        -11.588057062224655,
+        84.39624301653755
+      ],
+      "delta_deg": [
+        24.99887910301026,
+        34.52981559433467,
+        -4.4932171400942655,
+        -50.43522189274377,
+        -36.59153342745979,
+        -27.180057062224655,
+        45.908243016537554
+      ],
+      "max_delta_deg": 50.43522189274377,
+      "l2_delta_deg": 92.55493139951098,
+      "seconds": 0.16396472899941728
+    },
+    {
+      "label": "audit_t20_a270_roll6_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t20_a270_roll6_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16417560999980196
+    },
+    {
+      "label": "audit_t20_a270_roll7_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t20_a270_roll7_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16290774600201985
+    },
+    {
+      "label": "audit_t20_a292.5_roll0_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        67.01698743218014,
+        23.15678849593534,
+        7.429584449150396,
+        70.83910745493449,
+        -28.891189948231702,
+        47.953317530239666,
+        78.16538959932615
+      ],
+      "delta_deg": [
+        50.35098743218014,
+        29.151788495935346,
+        -17.967415550849605,
+        -35.99489254506552,
+        -49.6621899482317,
+        32.36131753023966,
+        39.67738959932615
+      ],
+      "max_delta_deg": 50.35098743218014,
+      "l2_delta_deg": 100.45592191095055,
+      "seconds": 0.1631798419984989
+    },
+    {
+      "label": "audit_t20_a292.5_roll1_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t20_a292.5_roll1_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16263145099946996
+    },
+    {
+      "label": "audit_t20_a292.5_roll2_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t20_a292.5_roll2_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16320596300283796
+    },
+    {
+      "label": "audit_t20_a292.5_roll3_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t20_a292.5_roll3_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16352141600145842
+    },
+    {
+      "label": "audit_t20_a292.5_roll4_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t20_a292.5_roll4_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1629959069978213
+    },
+    {
+      "label": "audit_t20_a292.5_roll5_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        42.63109959351092,
+        20.67907425016272,
+        23.093429405690404,
+        69.59939724637312,
+        -21.5835093401944,
+        -6.497458290115414,
+        74.80391576008394
+      ],
+      "delta_deg": [
+        25.965099593510917,
+        26.674074250162718,
+        -2.3035705943095968,
+        -37.2346027536269,
+        -42.3545093401944,
+        -22.089458290115417,
+        36.31591576008393
+      ],
+      "max_delta_deg": 42.3545093401944,
+      "l2_delta_deg": 79.86306455552766,
+      "seconds": 0.16394692399990163
+    },
+    {
+      "label": "audit_t20_a292.5_roll6_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t20_a292.5_roll6_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16304271199987852
+    },
+    {
+      "label": "audit_t20_a292.5_roll7_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t20_a292.5_roll7_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16308083100011572
+    },
+    {
+      "label": "audit_t20_a315_roll0_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        75.11813030604627,
+        16.065558417062633,
+        1.682918187841539,
+        84.15523349411299,
+        -18.250874198006642,
+        54.43098985440929,
+        61.43758070365567
+      ],
+      "delta_deg": [
+        58.45213030604627,
+        22.06055841706263,
+        -23.71408181215846,
+        -22.678766505887026,
+        -39.02187419800664,
+        38.838989854409284,
+        22.949580703655666
+      ],
+      "max_delta_deg": 58.45213030604627,
+      "l2_delta_deg": 92.40054629015731,
+      "seconds": 0.1634944439974788
+    },
+    {
+      "label": "audit_t20_a315_roll1_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t20_a315_roll1_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16271480700015672
+    },
+    {
+      "label": "audit_t20_a315_roll2_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t20_a315_roll2_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16295786000046064
+    },
+    {
+      "label": "audit_t20_a315_roll3_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        15.602999699033854,
+        36.292818699202456,
+        70.10706011253183,
+        62.19925856717467,
+        -33.95884512288245,
+        -41.82578025619791,
+        88.07078405399429
+      ],
+      "delta_deg": [
+        -1.0630003009661468,
+        42.28781869920246,
+        44.710060112531814,
+        -44.634741432825344,
+        -54.72984512288245,
+        -57.41778025619791,
+        49.58278405399429
+      ],
+      "max_delta_deg": 57.41778025619791,
+      "l2_delta_deg": 120.54563081790486,
+      "seconds": 0.1637774740011082
+    },
+    {
+      "label": "audit_t20_a315_roll4_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t20_a315_roll4_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16319318300156738
+    },
+    {
+      "label": "audit_t20_a315_roll5_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        37.2339452552024,
+        12.053355222304187,
+        29.86163591895897,
+        83.78153771271035,
+        -24.417450162700128,
+        -1.6682010293666678,
+        63.690915893191544
+      ],
+      "delta_deg": [
+        20.567945255202403,
+        18.04835522230419,
+        4.464635918958968,
+        -23.052462287289664,
+        -45.18845016270013,
+        -17.26020102936667,
+        25.20291589319154
+      ],
+      "max_delta_deg": 45.18845016270013,
+      "l2_delta_deg": 65.3852431887159,
+      "seconds": 0.16456518799896003
+    },
+    {
+      "label": "audit_t20_a315_roll6_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t20_a315_roll6_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16289169999799924
+    },
+    {
+      "label": "audit_t20_a315_roll7_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t20_a315_roll7_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16313314799845102
+    },
+    {
+      "label": "audit_t30_a0_roll0_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        -21.98748934074235,
+        -44.878615503754176,
+        75.86520991168568,
+        115.6623070933239,
+        34.550653708795345,
+        20.48674709580923,
+        27.459078335556157
+      ],
+      "delta_deg": [
+        -38.653489340742354,
+        -38.88361550375418,
+        50.468209911685676,
+        8.828307093323895,
+        13.779653708795346,
+        4.894747095809228,
+        -11.028921664443844
+      ],
+      "max_delta_deg": 50.468209911685676,
+      "l2_delta_deg": 77.2430031085623,
+      "seconds": 0.1638477390006301
+    },
+    {
+      "label": "audit_t30_a0_roll1_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t30_a0_roll1_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1648173850007879
+    },
+    {
+      "label": "audit_t30_a0_roll2_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t30_a0_roll2_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.164924119002535
+    },
+    {
+      "label": "audit_t30_a0_roll3_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        -31.589967068732406,
+        17.6674419802258,
+        103.32458216991478,
+        100.657309963275,
+        -55.78618874183285,
+        -33.40679100429448,
+        44.523392382212094
+      ],
+      "delta_deg": [
+        -48.2559670687324,
+        23.6624419802258,
+        77.92758216991477,
+        -6.176690036725013,
+        -76.55718874183285,
+        -48.99879100429448,
+        6.0353923822120885
+      ],
+      "max_delta_deg": 77.92758216991477,
+      "l2_delta_deg": 131.520795732109,
+      "seconds": 0.1642747439982486
+    },
+    {
+      "label": "audit_t30_a0_roll4_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        27.03904554751652,
+        -11.624161325538301,
+        36.75240202879234,
+        118.01321478432631,
+        -20.596981598899696,
+        4.30456072679219,
+        29.89301988644829
+      ],
+      "delta_deg": [
+        10.373045547516519,
+        -5.629161325538301,
+        11.355402028792335,
+        11.1792147843263,
+        -41.367981598899696,
+        -11.28743927320781,
+        -8.594980113551715
+      ],
+      "max_delta_deg": 41.367981598899696,
+      "l2_delta_deg": 48.018719262960325,
+      "seconds": 0.16420867699707742
+    },
+    {
+      "label": "audit_t30_a0_roll5_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t30_a0_roll5_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16428384599930723
+    },
+    {
+      "label": "audit_t30_a0_roll6_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        -42.691320401336945,
+        -73.9267821907956,
+        68.8380507224846,
+        95.53670183695907,
+        62.78404052291091,
+        54.43082177295086,
+        49.52538990763437
+      ],
+      "delta_deg": [
+        -59.35732040133694,
+        -67.9317821907956,
+        43.44105072248458,
+        -11.297298163040946,
+        42.013040522910906,
+        38.83882177295085,
+        11.037389907634369
+      ],
+      "max_delta_deg": 67.9317821907956,
+      "l2_delta_deg": 116.39650328582357,
+      "seconds": 0.16406979299790692
+    },
+    {
+      "label": "audit_t30_a0_roll7_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t30_a0_roll7_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16444034799860674
+    },
+    {
+      "label": "audit_t30_a180_roll0_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t30_a180_roll0_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1626091420002922
+    },
+    {
+      "label": "audit_t30_a180_roll1_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t30_a180_roll1_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1631173999994644
+    },
+    {
+      "label": "audit_t30_a180_roll2_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t30_a180_roll2_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1626158850012871
+    },
+    {
+      "label": "audit_t30_a180_roll3_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t30_a180_roll3_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16280770500088693
+    },
+    {
+      "label": "audit_t30_a180_roll4_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t30_a180_roll4_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16451478599992697
+    },
+    {
+      "label": "audit_t30_a180_roll5_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t30_a180_roll5_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1633022339992749
+    },
+    {
+      "label": "audit_t30_a180_roll6_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t30_a180_roll6_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16289214200151036
+    },
+    {
+      "label": "audit_t30_a180_roll7_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t30_a180_roll7_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1628387599994312
+    },
+    {
+      "label": "audit_t30_a202.5_roll0_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t30_a202.5_roll0_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16276458599895705
+    },
+    {
+      "label": "audit_t30_a202.5_roll1_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t30_a202.5_roll1_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1629815790001885
+    },
+    {
+      "label": "audit_t30_a202.5_roll2_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t30_a202.5_roll2_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16407136199995875
+    },
+    {
+      "label": "audit_t30_a202.5_roll3_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t30_a202.5_roll3_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1635304509982234
+    },
+    {
+      "label": "audit_t30_a202.5_roll4_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t30_a202.5_roll4_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16382686700308113
+    },
+    {
+      "label": "audit_t30_a202.5_roll5_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t30_a202.5_roll5_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1627567689974967
+    },
+    {
+      "label": "audit_t30_a202.5_roll6_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t30_a202.5_roll6_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1628169200012053
+    },
+    {
+      "label": "audit_t30_a202.5_roll7_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t30_a202.5_roll7_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16277172599802725
+    },
+    {
+      "label": "audit_t30_a225_roll0_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t30_a225_roll0_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1626211360016896
+    },
+    {
+      "label": "audit_t30_a225_roll1_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t30_a225_roll1_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16255499799808604
+    },
+    {
+      "label": "audit_t30_a225_roll2_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t30_a225_roll2_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16317125099885743
+    },
+    {
+      "label": "audit_t30_a225_roll3_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t30_a225_roll3_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16270129000258748
+    },
+    {
+      "label": "audit_t30_a225_roll4_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t30_a225_roll4_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16264421800224227
+    },
+    {
+      "label": "audit_t30_a225_roll5_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t30_a225_roll5_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16340999800013378
+    },
+    {
+      "label": "audit_t30_a225_roll6_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t30_a225_roll6_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1628438779989665
+    },
+    {
+      "label": "audit_t30_a225_roll7_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t30_a225_roll7_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16473170300014317
+    },
+    {
+      "label": "audit_t30_a247.5_roll0_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t30_a247.5_roll0_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1643194919997768
+    },
+    {
+      "label": "audit_t30_a247.5_roll1_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t30_a247.5_roll1_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.163760358998843
+    },
+    {
+      "label": "audit_t30_a247.5_roll2_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t30_a247.5_roll2_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16312141199887265
+    },
+    {
+      "label": "audit_t30_a247.5_roll3_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t30_a247.5_roll3_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16287747699971078
+    },
+    {
+      "label": "audit_t30_a247.5_roll4_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t30_a247.5_roll4_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16313892700054566
+    },
+    {
+      "label": "audit_t30_a247.5_roll5_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t30_a247.5_roll5_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1627886709975428
+    },
+    {
+      "label": "audit_t30_a247.5_roll6_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t30_a247.5_roll6_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1629845759998716
+    },
+    {
+      "label": "audit_t30_a247.5_roll7_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t30_a247.5_roll7_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1627019650004513
+    },
+    {
+      "label": "audit_t30_a270_roll0_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t30_a270_roll0_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16289681600028416
+    },
+    {
+      "label": "audit_t30_a270_roll1_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t30_a270_roll1_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16278642500037677
+    },
+    {
+      "label": "audit_t30_a270_roll2_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t30_a270_roll2_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1629488320031669
+    },
+    {
+      "label": "audit_t30_a270_roll3_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t30_a270_roll3_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1638078370015137
+    },
+    {
+      "label": "audit_t30_a270_roll4_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t30_a270_roll4_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16338575500049046
+    },
+    {
+      "label": "audit_t30_a270_roll5_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t30_a270_roll5_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16291533500043442
+    },
+    {
+      "label": "audit_t30_a270_roll6_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t30_a270_roll6_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1631903859997692
+    },
+    {
+      "label": "audit_t30_a270_roll7_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t30_a270_roll7_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16309930400166195
+    },
+    {
+      "label": "audit_t30_a292.5_roll0_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        79.89222241422564,
+        32.904142738309076,
+        -5.49041553074067,
+        60.92697574027536,
+        -36.937111725722076,
+        44.79719404134631,
+        89.02654126634961
+      ],
+      "delta_deg": [
+        63.22622241422564,
+        38.89914273830908,
+        -30.887415530740675,
+        -45.90702425972465,
+        -57.708111725722084,
+        29.205194041346314,
+        50.538541266349604
+      ],
+      "max_delta_deg": 63.22622241422564,
+      "l2_delta_deg": 123.73156223200164,
+      "seconds": 0.1635759560012957
+    },
+    {
+      "label": "audit_t30_a292.5_roll1_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t30_a292.5_roll1_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16295881399855716
+    },
+    {
+      "label": "audit_t30_a292.5_roll2_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t30_a292.5_roll2_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1629053369979374
+    },
+    {
+      "label": "audit_t30_a292.5_roll3_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t30_a292.5_roll3_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16326524400210474
+    },
+    {
+      "label": "audit_t30_a292.5_roll4_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t30_a292.5_roll4_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16284482599803596
+    },
+    {
+      "label": "audit_t30_a292.5_roll5_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        57.29441175125191,
+        28.533537424132252,
+        14.596692103404273,
+        59.55297791956803,
+        -27.01291536215246,
+        -3.7832138478688573,
+        84.4824151360868
+      ],
+      "delta_deg": [
+        40.62841175125191,
+        34.52853742413225,
+        -10.80030789659573,
+        -47.28102208043198,
+        -47.78391536215246,
+        -19.375213847868856,
+        45.99441513608681
+      ],
+      "max_delta_deg": 47.78391536215246,
+      "l2_delta_deg": 99.84596707133053,
+      "seconds": 0.16347900999971898
+    },
+    {
+      "label": "audit_t30_a292.5_roll6_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t30_a292.5_roll6_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1629702409991296
+    },
+    {
+      "label": "audit_t30_a292.5_roll7_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t30_a292.5_roll7_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16264618599961977
+    },
+    {
+      "label": "audit_t30_a315_roll0_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        -52.59755724335721,
+        -55.64992954247548,
+        84.86088821620427,
+        81.22245627676502,
+        24.678712358383383,
+        13.756562297287429,
+        66.89197285149957
+      ],
+      "delta_deg": [
+        -69.26355724335721,
+        -49.65492954247548,
+        59.46388821620427,
+        -25.611543723235,
+        3.9077123583833817,
+        -1.8354377027125732,
+        28.40397285149957
+      ],
+      "max_delta_deg": 69.26355724335721,
+      "l2_delta_deg": 110.8168862797253,
+      "seconds": 0.1636135650005599
+    },
+    {
+      "label": "audit_t30_a315_roll1_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t30_a315_roll1_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16252498500034562
+    },
+    {
+      "label": "audit_t30_a315_roll2_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t30_a315_roll2_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16291315199850942
+    },
+    {
+      "label": "audit_t30_a315_roll3_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        34.28557663316177,
+        31.715620627685407,
+        48.344130982556365,
+        60.25597125554495,
+        -31.201063996495712,
+        -41.825920137380365,
+        88.5043901567754
+      ],
+      "delta_deg": [
+        17.619576633161763,
+        37.71062062768541,
+        22.94713098255636,
+        -46.57802874445506,
+        -51.972063996495706,
+        -57.41792013738037,
+        50.0163901567754
+      ],
+      "max_delta_deg": 57.41792013738037,
+      "l2_delta_deg": 113.70213825685147,
+      "seconds": 0.16339924500061898
+    },
+    {
+      "label": "audit_t30_a315_roll4_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t30_a315_roll4_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16265071800080477
+    },
+    {
+      "label": "audit_t30_a315_roll5_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        51.91315238929946,
+        16.557615401711058,
+        25.75406555030647,
+        81.60577991414762,
+        -33.84186203678773,
+        7.90444863604748,
+        70.15770858489736
+      ],
+      "delta_deg": [
+        35.247152389299465,
+        22.552615401711055,
+        0.3570655503064703,
+        -25.22822008585239,
+        -54.612862036787725,
+        -7.6875513639525215,
+        31.669708584897357
+      ],
+      "max_delta_deg": 54.612862036787725,
+      "l2_delta_deg": 80.201037307471,
+      "seconds": 0.1637962199965841
+    },
+    {
+      "label": "audit_t30_a315_roll6_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t30_a315_roll6_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1631227680009033
+    },
+    {
+      "label": "audit_t30_a315_roll7_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t30_a315_roll7_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1624541799974395
+    },
+    {
+      "label": "audit_t30_a337.5_roll0_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        -35.99326591518585,
+        -47.960650341605586,
+        84.75704735731429,
+        99.63218324209907,
+        25.793354747777514,
+        22.963420348242146,
+        45.03565277413063
+      ],
+      "delta_deg": [
+        -52.659265915185856,
+        -41.96565034160558,
+        59.36004735731428,
+        -7.201816757900942,
+        5.022354747777515,
+        7.371420348242145,
+        6.5476527741306265
+      ],
+      "max_delta_deg": 59.36004735731428,
+      "l2_delta_deg": 90.73053027625659,
+      "seconds": 0.16344746799950371
+    },
+    {
+      "label": "audit_t30_a337.5_roll1_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t30_a337.5_roll1_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16244500000175321
+    },
+    {
+      "label": "audit_t30_a337.5_roll2_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t30_a337.5_roll2_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1625999040006718
+    },
+    {
+      "label": "audit_t30_a337.5_roll3_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        21.834371287556387,
+        15.047576840838715,
+        49.44558009149513,
+        83.20860815176832,
+        -42.200496985647426,
+        -41.825920137380365,
+        59.0766459950844
+      ],
+      "delta_deg": [
+        5.168371287556387,
+        21.042576840838716,
+        24.04858009149513,
+        -23.625391848231697,
+        -62.97149698564742,
+        -57.41792013738037,
+        20.588645995084395
+      ],
+      "max_delta_deg": 62.97149698564742,
+      "l2_delta_deg": 96.39561595682183,
+      "seconds": 0.16334284099866636
+    },
+    {
+      "label": "audit_t30_a337.5_roll4_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        -54.42683319729678,
+        -79.34249153203181,
+        66.57015270757923,
+        78.91954323488551,
+        41.41419843477655,
+        54.43098985440929,
+        77.8091153208371
+      ],
+      "delta_deg": [
+        -71.09283319729678,
+        -73.34749153203182,
+        41.17315270757923,
+        -27.914456765114508,
+        20.643198434776547,
+        38.838989854409284,
+        39.321115320837094
+      ],
+      "max_delta_deg": 73.34749153203182,
+      "l2_delta_deg": 128.02050511943884,
+      "seconds": 0.16354933900220203
+    },
+    {
+      "label": "audit_t30_a337.5_roll5_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        37.168475411327215,
+        3.677420368247551,
+        38.918621003768635,
+        101.41552399970855,
+        -30.37772647358114,
+        13.54598784711738,
+        52.28176285166579
+      ],
+      "delta_deg": [
+        20.502475411327215,
+        9.672420368247552,
+        13.521621003768633,
+        -5.418476000291451,
+        -51.14872647358114,
+        -2.0460121528826227,
+        13.793762851665788
+      ],
+      "max_delta_deg": 51.14872647358114,
+      "l2_delta_deg": 59.47056086598157,
+      "seconds": 0.1632640639982128
+    },
+    {
+      "label": "audit_t30_a337.5_roll6_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t30_a337.5_roll6_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16270186600013403
+    },
+    {
+      "label": "audit_t30_a337.5_roll7_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t30_a337.5_roll7_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16229434200067772
+    },
+    {
+      "label": "audit_t35_a0_roll0_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        -21.66976245906035,
+        -55.455833114051394,
+        74.76824165134349,
+        118.73500148279143,
+        40.320946567213554,
+        17.18664629640891,
+        26.82723293226883
+      ],
+      "delta_deg": [
+        -38.335762459060355,
+        -49.46083311405139,
+        49.37124165134348,
+        11.901001482791418,
+        19.549946567213556,
+        1.5946462964089079,
+        -11.66076706773117
+      ],
+      "max_delta_deg": 49.46083311405139,
+      "l2_delta_deg": 83.76081918380301,
+      "seconds": 0.16297924800164765
+    },
+    {
+      "label": "audit_t35_a0_roll1_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t35_a0_roll1_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1624038189984276
+    },
+    {
+      "label": "audit_t35_a0_roll2_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t35_a0_roll2_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16305855899918242
+    },
+    {
+      "label": "audit_t35_a0_roll3_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        28.530997111729825,
+        -4.649288913364755,
+        28.793802412099424,
+        105.85100956975096,
+        -56.38445739621951,
+        -38.72374240230891,
+        22.876161515234447
+      ],
+      "delta_deg": [
+        11.864997111729824,
+        1.3457110866352453,
+        3.396802412099422,
+        -0.9829904302490573,
+        -77.1554573962195,
+        -54.315742402308906,
+        -15.611838484765558
+      ],
+      "max_delta_deg": 77.1554573962195,
+      "l2_delta_deg": 96.44681234344183,
+      "seconds": 0.16590198400081135
+    },
+    {
+      "label": "audit_t35_a0_roll4_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        28.008891569118774,
+        -12.527951102428254,
+        41.82935401234795,
+        122.37793229057648,
+        -20.984473629193328,
+        12.696161472960016,
+        27.13204766409559
+      ],
+      "delta_deg": [
+        11.342891569118773,
+        -6.532951102428255,
+        16.432354012347943,
+        15.54393229057647,
+        -41.75547362919333,
+        -2.895838527039986,
+        -11.355952335904412
+      ],
+      "max_delta_deg": 41.75547362919333,
+      "l2_delta_deg": 50.6343741042085,
+      "seconds": 0.16610455399859347
+    },
+    {
+      "label": "audit_t35_a0_roll5_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        -68.13629336380285,
+        -39.36485245275513,
+        84.53985899450842,
+        81.22138976532649,
+        -133.12341058561302,
+        -41.825920137380365,
+        -89.59234355808377
+      ],
+      "delta_deg": [
+        -84.80229336380285,
+        -33.369852452755126,
+        59.14285899450841,
+        -25.612610234673525,
+        -153.89441058561303,
+        -57.41792013738037,
+        -128.08034355808377
+      ],
+      "max_delta_deg": 153.89441058561303,
+      "l2_delta_deg": 236.31280361823255,
+      "seconds": 0.1666315799993754
+    },
+    {
+      "label": "audit_t35_a0_roll6_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        -41.106288875445244,
+        -82.42245352466522,
+        65.56129298962483,
+        98.10503506646,
+        66.59673556951948,
+        54.43098985440929,
+        49.84267524318137
+      ],
+      "delta_deg": [
+        -57.77228887544524,
+        -76.42745352466522,
+        40.164292989624826,
+        -8.728964933540002,
+        45.82573556951948,
+        38.838989854409284,
+        11.354675243181362
+      ],
+      "max_delta_deg": 76.42745352466522,
+      "l2_delta_deg": 120.85343229555667,
+      "seconds": 0.165033081000729
+    },
+    {
+      "label": "audit_t35_a0_roll7_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t35_a0_roll7_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16323234999799752
+    },
+    {
+      "label": "audit_t35_a22.5_roll0_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t35_a22.5_roll0_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16322053499970934
+    },
+    {
+      "label": "audit_t35_a22.5_roll1_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        -70.6283984420958,
+        -31.330546860212603,
+        98.2118596839977,
+        78.98029375939414,
+        -150.41085796210282,
+        -8.399397876714753,
+        -89.999995674289
+      ],
+      "delta_deg": [
+        -87.2943984420958,
+        -25.335546860212602,
+        72.8148596839977,
+        -27.853706240605867,
+        -171.1818579621028,
+        -23.991397876714757,
+        -128.487995674289
+      ],
+      "max_delta_deg": 171.1818579621028,
+      "l2_delta_deg": 246.43054878818114,
+      "seconds": 0.16396015800273744
+    },
+    {
+      "label": "audit_t35_a22.5_roll2_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        80.16533398608115,
+        18.090947106221996,
+        7.833301844102617,
+        91.211713184756,
+        135.74268661063817,
+        8.46321506580971,
+        -89.999995674289
+      ],
+      "delta_deg": [
+        63.49933398608115,
+        24.085947106221997,
+        -17.563698155897388,
+        -15.622286815244014,
+        114.97168661063817,
+        -7.128784934190291,
+        -128.487995674289
+      ],
+      "max_delta_deg": 128.487995674289,
+      "l2_delta_deg": 186.9313000330808,
+      "seconds": 0.1643169039998611
+    },
+    {
+      "label": "audit_t35_a22.5_roll3_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        35.80531094456024,
+        -11.985235512572913,
+        4.0575900950350015,
+        118.37823471160733,
+        -73.38930914366645,
+        -36.53690980931254,
+        -10.209182066245766
+      ],
+      "delta_deg": [
+        19.13931094456024,
+        -5.990235512572913,
+        -21.339409904965002,
+        11.544234711607324,
+        -94.16030914366645,
+        -52.128909809312546,
+        -48.69718206624577
+      ],
+      "max_delta_deg": 94.16030914366645,
+      "l2_delta_deg": 122.25317383294724,
+      "seconds": 0.16429351400074665
+    },
+    {
+      "label": "audit_t35_a22.5_roll4_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        -33.09885271129466,
+        -76.0517728940166,
+        63.012769803026565,
+        113.47434380667424,
+        80.76135056759736,
+        44.642841732681944,
+        36.10557374113574
+      ],
+      "delta_deg": [
+        -49.764852711294665,
+        -70.0567728940166,
+        37.61576980302656,
+        6.640343806674226,
+        59.99035056759735,
+        29.050841732681945,
+        -2.382426258864262
+      ],
+      "max_delta_deg": 70.0567728940166,
+      "l2_delta_deg": 115.29094421907249,
+      "seconds": 0.16390880000108154
+    },
+    {
+      "label": "audit_t35_a22.5_roll5_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t35_a22.5_roll5_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16320760999951744
+    },
+    {
+      "label": "audit_t35_a22.5_roll6_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t35_a22.5_roll6_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16359608900165767
+    },
+    {
+      "label": "audit_t35_a22.5_roll7_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        -59.077556531073434,
+        -9.677292770459234,
+        95.37718389215836,
+        95.62974948273575,
+        -131.06646762116932,
+        -41.49815940192643,
+        -59.74114352403638
+      ],
+      "delta_deg": [
+        -75.74355653107344,
+        -3.682292770459233,
+        69.98018389215835,
+        -11.204250517264258,
+        -151.8374676211693,
+        -57.090159401926435,
+        -98.22914352403639
+      ],
+      "max_delta_deg": 151.8374676211693,
+      "l2_delta_deg": 216.18574077600482,
+      "seconds": 0.16602830499687116
+    },
+    {
+      "label": "audit_t35_a157.5_roll0_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        11.45035891624967,
+        28.78225634743439,
+        21.44769259337626,
+        65.31307807822174,
+        15.310923208127516,
+        10.582144723557787,
+        78.63469780061558
+      ],
+      "delta_deg": [
+        -5.215641083750332,
+        34.777256347434395,
+        -3.9493074066237424,
+        -41.520921921778275,
+        -5.460076791872485,
+        -5.009855276442214,
+        40.14669780061558
+      ],
+      "max_delta_deg": 41.520921921778275,
+      "l2_delta_deg": 68.13892345755166,
+      "seconds": 0.16444456200042623
+    },
+    {
+      "label": "audit_t35_a157.5_roll1_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t35_a157.5_roll1_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1629248130011547
+    },
+    {
+      "label": "audit_t35_a157.5_roll2_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t35_a157.5_roll2_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16318382999816095
+    },
+    {
+      "label": "audit_t35_a157.5_roll3_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t35_a157.5_roll3_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16307458899973426
+    },
+    {
+      "label": "audit_t35_a157.5_roll4_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        -3.3445185704735647,
+        41.2334003469481,
+        36.70929558889002,
+        61.13595491050354,
+        16.454874355380245,
+        -36.07473522631348,
+        80.48998840383017
+      ],
+      "delta_deg": [
+        -20.010518570473565,
+        47.2284003469481,
+        11.31229558889002,
+        -45.69804508949647,
+        -4.316125644619754,
+        -51.666735226313484,
+        42.00198840383016
+      ],
+      "max_delta_deg": 51.666735226313484,
+      "l2_delta_deg": 96.43375710136237,
+      "seconds": 0.16430704700178467
+    },
+    {
+      "label": "audit_t35_a157.5_roll5_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t35_a157.5_roll5_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16359623899916187
+    },
+    {
+      "label": "audit_t35_a157.5_roll6_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t35_a157.5_roll6_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16310652399988612
+    },
+    {
+      "label": "audit_t35_a157.5_roll7_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t35_a157.5_roll7_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16301832400131389
+    },
+    {
+      "label": "audit_t35_a180_roll0_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t35_a180_roll0_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16294863399889437
+    },
+    {
+      "label": "audit_t35_a180_roll1_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t35_a180_roll1_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16303787699871464
+    },
+    {
+      "label": "audit_t35_a180_roll2_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t35_a180_roll2_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16487442500147154
+    },
+    {
+      "label": "audit_t35_a180_roll3_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t35_a180_roll3_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16425614899708307
+    },
+    {
+      "label": "audit_t35_a180_roll4_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t35_a180_roll4_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16365191399745527
+    },
+    {
+      "label": "audit_t35_a180_roll5_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t35_a180_roll5_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1629861199980951
+    },
+    {
+      "label": "audit_t35_a180_roll6_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t35_a180_roll6_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16310122499999125
+    },
+    {
+      "label": "audit_t35_a180_roll7_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t35_a180_roll7_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1629496099994867
+    },
+    {
+      "label": "audit_t35_a202.5_roll0_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t35_a202.5_roll0_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16269788999852608
+    },
+    {
+      "label": "audit_t35_a202.5_roll1_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t35_a202.5_roll1_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16280284599997685
+    },
+    {
+      "label": "audit_t35_a202.5_roll2_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t35_a202.5_roll2_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16327389699654304
+    },
+    {
+      "label": "audit_t35_a202.5_roll3_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t35_a202.5_roll3_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1630922490003286
+    },
+    {
+      "label": "audit_t35_a202.5_roll4_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t35_a202.5_roll4_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16292501699717832
+    },
+    {
+      "label": "audit_t35_a202.5_roll5_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t35_a202.5_roll5_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16290157699768315
+    },
+    {
+      "label": "audit_t35_a202.5_roll6_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t35_a202.5_roll6_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16258804199969745
+    },
+    {
+      "label": "audit_t35_a202.5_roll7_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t35_a202.5_roll7_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16243149699948844
+    },
+    {
+      "label": "audit_t35_a225_roll0_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t35_a225_roll0_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1623433059976378
+    },
+    {
+      "label": "audit_t35_a225_roll1_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t35_a225_roll1_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1628160399995977
+    },
+    {
+      "label": "audit_t35_a225_roll2_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t35_a225_roll2_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1644372110022232
+    },
+    {
+      "label": "audit_t35_a225_roll3_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t35_a225_roll3_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16321169400180224
+    },
+    {
+      "label": "audit_t35_a225_roll4_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t35_a225_roll4_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1631401230006304
+    },
+    {
+      "label": "audit_t35_a225_roll5_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t35_a225_roll5_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16311020799912512
+    },
+    {
+      "label": "audit_t35_a225_roll6_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t35_a225_roll6_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16281464799976675
+    },
+    {
+      "label": "audit_t35_a225_roll7_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t35_a225_roll7_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16328491199965356
+    },
+    {
+      "label": "audit_t35_a247.5_roll0_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t35_a247.5_roll0_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16288675899704685
+    },
+    {
+      "label": "audit_t35_a247.5_roll1_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t35_a247.5_roll1_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1629324209970946
+    },
+    {
+      "label": "audit_t35_a247.5_roll2_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t35_a247.5_roll2_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16317894000167144
+    },
+    {
+      "label": "audit_t35_a247.5_roll3_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t35_a247.5_roll3_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1643967240015627
+    },
+    {
+      "label": "audit_t35_a247.5_roll4_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t35_a247.5_roll4_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16323445400121273
+    },
+    {
+      "label": "audit_t35_a247.5_roll5_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t35_a247.5_roll5_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16296850999788148
+    },
+    {
+      "label": "audit_t35_a247.5_roll6_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t35_a247.5_roll6_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16260507900005905
+    },
+    {
+      "label": "audit_t35_a247.5_roll7_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t35_a247.5_roll7_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1626437300001271
+    },
+    {
+      "label": "audit_t35_a270_roll0_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t35_a270_roll0_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1624577379989205
+    },
+    {
+      "label": "audit_t35_a270_roll1_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t35_a270_roll1_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16276420199938002
+    },
+    {
+      "label": "audit_t35_a270_roll2_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t35_a270_roll2_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16271869000047445
+    },
+    {
+      "label": "audit_t35_a270_roll3_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t35_a270_roll3_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16304801599835628
+    },
+    {
+      "label": "audit_t35_a270_roll4_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t35_a270_roll4_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1623256519997085
+    },
+    {
+      "label": "audit_t35_a270_roll5_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t35_a270_roll5_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1627646699998877
+    },
+    {
+      "label": "audit_t35_a270_roll6_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t35_a270_roll6_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16300565500205266
+    },
+    {
+      "label": "audit_t35_a270_roll7_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t35_a270_roll7_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16298995100078173
+    },
+    {
+      "label": "audit_t35_a292.5_roll0_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        90.68978059097756,
+        39.663599578555754,
+        -24.853498226963854,
+        55.628198040163724,
+        -28.44556507299541,
+        38.04535625611299,
+        89.999995674289
+      ],
+      "delta_deg": [
+        74.02378059097755,
+        45.65859957855576,
+        -50.250498226963856,
+        -51.205801959836286,
+        -49.21656507299541,
+        22.45335625611299,
+        51.511995674289
+      ],
+      "max_delta_deg": 74.02378059097755,
+      "l2_delta_deg": 135.2452724421835,
+      "seconds": 0.16345390499918722
+    },
+    {
+      "label": "audit_t35_a292.5_roll1_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t35_a292.5_roll1_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16389980500025558
+    },
+    {
+      "label": "audit_t35_a292.5_roll2_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t35_a292.5_roll2_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16416430699973716
+    },
+    {
+      "label": "audit_t35_a292.5_roll3_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t35_a292.5_roll3_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1628009430023667
+    },
+    {
+      "label": "audit_t35_a292.5_roll4_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t35_a292.5_roll4_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.162806508000358
+    },
+    {
+      "label": "audit_t35_a292.5_roll5_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        62.55632950872409,
+        33.19576497686837,
+        11.90870712935645,
+        53.98881539658393,
+        -29.71240200503285,
+        -3.423790371869715,
+        89.40305888907639
+      ],
+      "delta_deg": [
+        45.890329508724086,
+        39.190764976868365,
+        -13.488292870643551,
+        -52.84518460341608,
+        -50.48340200503285,
+        -19.015790371869716,
+        50.91505888907639
+      ],
+      "max_delta_deg": 52.84518460341608,
+      "l2_delta_deg": 110.08589085514795,
+      "seconds": 0.16371934199924
+    },
+    {
+      "label": "audit_t35_a292.5_roll6_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t35_a292.5_roll6_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16367203299887478
+    },
+    {
+      "label": "audit_t35_a292.5_roll7_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t35_a292.5_roll7_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1642357130003802
+    },
+    {
+      "label": "audit_t35_a315_roll0_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        -52.11729362163122,
+        -59.44006978337083,
+        86.0158240790335,
+        79.58270112209176,
+        22.994402049703844,
+        15.988821841963402,
+        67.69010555425
+      ],
+      "delta_deg": [
+        -68.78329362163122,
+        -53.44506978337083,
+        60.61882407903349,
+        -27.251298877908244,
+        2.2234020497038443,
+        0.39682184196340103,
+        29.20210555424999
+      ],
+      "max_delta_deg": 68.78329362163122,
+      "l2_delta_deg": 113.41365015683628,
+      "seconds": 0.16375385699939216
+    },
+    {
+      "label": "audit_t35_a315_roll1_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t35_a315_roll1_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16328989099929458
+    },
+    {
+      "label": "audit_t35_a315_roll2_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t35_a315_roll2_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16314849299669731
+    },
+    {
+      "label": "audit_t35_a315_roll3_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        44.984649436143926,
+        31.18421618721127,
+        36.30769748156885,
+        58.99419508456801,
+        -29.730996694084634,
+        -41.825920137380365,
+        89.15221777711534
+      ],
+      "delta_deg": [
+        28.31864943614392,
+        37.179216187211274,
+        10.910697481568848,
+        -47.839804915432,
+        -50.50199669408463,
+        -57.41792013738037,
+        50.66421777711533
+      ],
+      "max_delta_deg": 57.41792013738037,
+      "l2_delta_deg": 114.04412506579376,
+      "seconds": 0.16391135599769768
+    },
+    {
+      "label": "audit_t35_a315_roll4_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t35_a315_roll4_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16302710200034198
+    },
+    {
+      "label": "audit_t35_a315_roll5_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        59.643824272646164,
+        19.304515262834144,
+        22.00501548026963,
+        80.3001919174117,
+        -37.98082463045132,
+        11.293602323583375,
+        73.37785429148357
+      ],
+      "delta_deg": [
+        42.97782427264616,
+        25.299515262834145,
+        -3.3919845197303733,
+        -26.533808082588315,
+        -58.751824630451324,
+        -4.298397676416627,
+        34.889854291483566
+      ],
+      "max_delta_deg": 58.751824630451324,
+      "l2_delta_deg": 88.82714919754791,
+      "seconds": 0.16362192599990522
+    },
+    {
+      "label": "audit_t35_a315_roll6_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t35_a315_roll6_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16267793100269046
+    },
+    {
+      "label": "audit_t35_a315_roll7_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t35_a315_roll7_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1627690729983442
+    },
+    {
+      "label": "audit_t35_a337.5_roll0_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        -34.311460969887534,
+        -48.9577681968026,
+        89.62091939504559,
+        100.5160893959337,
+        24.929384017101246,
+        29.39751279801889,
+        40.972768162010375
+      ],
+      "delta_deg": [
+        -50.97746096988753,
+        -42.96276819680259,
+        64.22391939504558,
+        -6.317910604066308,
+        4.1583840171012465,
+        13.80551279801889,
+        2.4847681620103725
+      ],
+      "max_delta_deg": 64.22391939504558,
+      "l2_delta_deg": 93.93182213179819,
+      "seconds": 0.16347983900050167
+    },
+    {
+      "label": "audit_t35_a337.5_roll1_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t35_a337.5_roll1_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1626715910024359
+    },
+    {
+      "label": "audit_t35_a337.5_roll2_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t35_a337.5_roll2_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16306830599933164
+    },
+    {
+      "label": "audit_t35_a337.5_roll3_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        37.56674590097663,
+        12.429883672107438,
+        34.88039735191992,
+        85.63903752666468,
+        -43.519186448794564,
+        -38.814761899866255,
+        57.905772264298214
+      ],
+      "delta_deg": [
+        20.900745900976627,
+        18.424883672107438,
+        9.483397351919917,
+        -21.194962473335334,
+        -64.29018644879457,
+        -54.40676189986626,
+        19.41777226429821
+      ],
+      "max_delta_deg": 64.29018644879457,
+      "l2_delta_deg": 93.7328782812415,
+      "seconds": 0.16387733800002025
+    },
+    {
+      "label": "audit_t35_a337.5_roll4_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        -53.885226365269496,
+        -86.58605088559044,
+        62.45760058821071,
+        79.36649799647878,
+        42.30276094238719,
+        54.43098985440929,
+        80.19275832857433
+      ],
+      "delta_deg": [
+        -70.5512263652695,
+        -80.59105088559045,
+        37.060600588210704,
+        -27.467502003521222,
+        21.531760942387187,
+        38.838989854409284,
+        41.70475832857432
+      ],
+      "max_delta_deg": 80.59105088559045,
+      "l2_delta_deg": 131.57399262846536,
+      "seconds": 0.16328065500056255
+    },
+    {
+      "label": "audit_t35_a337.5_roll5_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        44.238844412590225,
+        5.694542353993408,
+        38.39897599187227,
+        103.14669795897547,
+        -35.14141780327954,
+        21.653930870192422,
+        54.458593063433625
+      ],
+      "delta_deg": [
+        27.57284441259022,
+        11.689542353993408,
+        13.001975991872268,
+        -3.6873020410245427,
+        -55.91241780327954,
+        6.06193087019242,
+        15.970593063433622
+      ],
+      "max_delta_deg": 55.91241780327954,
+      "l2_delta_deg": 67.06385046180212,
+      "seconds": 0.16367154800173012
+    },
+    {
+      "label": "audit_t35_a337.5_roll6_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t35_a337.5_roll6_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1642825390008511
+    },
+    {
+      "label": "audit_t35_a337.5_roll7_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t35_a337.5_roll7_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16451102800056105
+    },
+    {
+      "label": "audit_t45_a0_roll0_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a0_roll0_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16285840700220433
+    },
+    {
+      "label": "audit_t45_a0_roll1_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a0_roll1_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1629474850014958
+    },
+    {
+      "label": "audit_t45_a0_roll2_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        -56.62814455099983,
+        -47.71406562463841,
+        125.85639743174703,
+        78.73965678606659,
+        157.56339366097637,
+        23.965232775005365,
+        -88.65625654165854
+      ],
+      "delta_deg": [
+        -73.29414455099982,
+        -41.71906562463841,
+        100.45939743174702,
+        -28.094343213933428,
+        136.7923936609764,
+        8.373232775005363,
+        -127.14425654165855
+      ],
+      "max_delta_deg": 136.7923936609764,
+      "l2_delta_deg": 230.0909095926277,
+      "seconds": 0.16346082499876502
+    },
+    {
+      "label": "audit_t45_a0_roll3_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        31.805311334003058,
+        -8.56871232968855,
+        35.827558078756475,
+        115.41229608898344,
+        -57.27201457174967,
+        -23.462004968998954,
+        27.366871375981656
+      ],
+      "delta_deg": [
+        15.139311334003057,
+        -2.5737123296885493,
+        10.430558078756471,
+        8.578296088983427,
+        -78.04301457174967,
+        -39.05400496899895,
+        -11.121128624018345
+      ],
+      "max_delta_deg": 78.04301457174967,
+      "l2_delta_deg": 90.3206143573289,
+      "seconds": 0.16353001500101527
+    },
+    {
+      "label": "audit_t45_a0_roll4_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a0_roll4_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16293274100098643
+    },
+    {
+      "label": "audit_t45_a0_roll5_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        -52.323810254282016,
+        -44.338134389505306,
+        75.35007987923315,
+        91.91090887260994,
+        -124.77621033620096,
+        -41.825920137380365,
+        -75.23661251057625
+      ],
+      "delta_deg": [
+        -68.98981025428202,
+        -38.3431343895053,
+        49.953079879233144,
+        -14.923091127390078,
+        -145.54721033620095,
+        -57.41792013738037,
+        -113.72461251057625
+      ],
+      "max_delta_deg": 145.54721033620095,
+      "l2_delta_deg": 215.31812323207853,
+      "seconds": 0.16339168299964513
+    },
+    {
+      "label": "audit_t45_a0_roll6_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        -31.97258705122849,
+        -62.202152902592765,
+        97.75342884150902,
+        101.56823894464925,
+        112.32468953736328,
+        54.43098985440929,
+        -30.681478177530895
+      ],
+      "delta_deg": [
+        -48.6385870512285,
+        -56.20715290259276,
+        72.35642884150901,
+        -5.265761055350758,
+        91.55368953736327,
+        38.838989854409284,
+        -69.16947817753089
+      ],
+      "max_delta_deg": 91.55368953736327,
+      "l2_delta_deg": 159.57161130386103,
+      "seconds": 0.16317368099771556
+    },
+    {
+      "label": "audit_t45_a0_roll7_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a0_roll7_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1629924660010147
+    },
+    {
+      "label": "audit_t45_a22.5_roll0_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a22.5_roll0_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16254150100212428
+    },
+    {
+      "label": "audit_t45_a22.5_roll1_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        -52.76576536964565,
+        -44.780001671940546,
+        71.95714525149701,
+        94.1542323571377,
+        -137.77975472114122,
+        2.232654447677721,
+        -84.18597740010165
+      ],
+      "delta_deg": [
+        -69.43176536964565,
+        -38.78500167194054,
+        46.560145251497,
+        -12.679767642862307,
+        -158.5507547211412,
+        -13.359345552322281,
+        -122.67397740010165
+      ],
+      "max_delta_deg": 158.5507547211412,
+      "l2_delta_deg": 221.403226484498,
+      "seconds": 0.1633596169995144
+    },
+    {
+      "label": "audit_t45_a22.5_roll2_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        80.24099628138364,
+        18.82612443927629,
+        16.695687679154148,
+        101.03477374053105,
+        127.82377291474945,
+        -10.316846278810862,
+        -89.999995674289
+      ],
+      "delta_deg": [
+        63.57499628138363,
+        24.82112443927629,
+        -8.701312320845854,
+        -5.799226259468965,
+        107.05277291474945,
+        -25.908846278810863,
+        -128.487995674289
+      ],
+      "max_delta_deg": 128.487995674289,
+      "l2_delta_deg": 182.77839524559096,
+      "seconds": 0.1637463020015275
+    },
+    {
+      "label": "audit_t45_a22.5_roll3_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a22.5_roll3_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16286575399863068
+    },
+    {
+      "label": "audit_t45_a22.5_roll4_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        -30.06565038630944,
+        -94.76722218218976,
+        59.467891640794136,
+        120.94537495195122,
+        91.52127590129554,
+        45.40823318186671,
+        36.66381043165114
+      ],
+      "delta_deg": [
+        -46.73165038630944,
+        -88.77222218218976,
+        34.07089164079413,
+        14.111374951951213,
+        70.75027590129554,
+        29.816233181866718,
+        -1.824189568348863
+      ],
+      "max_delta_deg": 88.77222218218976,
+      "l2_delta_deg": 131.61401182272266,
+      "seconds": 0.1636233790013648
+    },
+    {
+      "label": "audit_t45_a22.5_roll5_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a22.5_roll5_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16260737399716163
+    },
+    {
+      "label": "audit_t45_a22.5_roll6_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        48.80759603900787,
+        18.28944332136091,
+        42.44047121890158,
+        90.48019763747413,
+        139.26924216890484,
+        -35.93722866256427,
+        -89.99699572594355
+      ],
+      "delta_deg": [
+        32.14159603900787,
+        24.28444332136091,
+        17.043471218901576,
+        -16.35380236252588,
+        118.49824216890484,
+        -51.52922866256427,
+        -128.48499572594358
+      ],
+      "max_delta_deg": 128.48499572594358,
+      "l2_delta_deg": 188.1122858205711,
+      "seconds": 0.16344022199700703
+    },
+    {
+      "label": "audit_t45_a22.5_roll7_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        31.74829297960228,
+        -7.921215320272111,
+        18.015479312229438,
+        110.24283017329505,
+        -121.15624967244744,
+        -39.3561479751307,
+        -32.06041118965406
+      ],
+      "delta_deg": [
+        15.082292979602277,
+        -1.9262153202721115,
+        -7.381520687770566,
+        3.408830173295037,
+        -141.92724967244743,
+        -54.9481479751307,
+        -70.54841118965408
+      ],
+      "max_delta_deg": 141.92724967244743,
+      "l2_delta_deg": 168.63277950820702,
+      "seconds": 0.164730028998747
+    },
+    {
+      "label": "audit_t45_a45_roll0_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a45_roll0_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16275145699910354
+    },
+    {
+      "label": "audit_t45_a45_roll1_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        -28.28399915747139,
+        -7.357403526483979,
+        65.45499569436438,
+        102.61465939748807,
+        -157.56339366097637,
+        -3.482550295765905,
+        -65.87934642482894
+      ],
+      "delta_deg": [
+        -44.94999915747139,
+        -1.3624035264839782,
+        40.05799569436437,
+        -4.2193406025119415,
+        -178.3343936609764,
+        -19.074550295765906,
+        -104.36734642482894
+      ],
+      "max_delta_deg": 178.3343936609764,
+      "l2_delta_deg": 216.11187346596537,
+      "seconds": 0.16352337599892053
+    },
+    {
+      "label": "audit_t45_a45_roll2_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        35.43145399436989,
+        -1.515636261016155,
+        47.749130620003896,
+        115.54365543304246,
+        134.7829141828218,
+        0.02748899734177059,
+        -66.24638503400614
+      ],
+      "delta_deg": [
+        18.765453994369892,
+        4.479363738983845,
+        22.352130620003894,
+        8.709655433042446,
+        114.0119141828218,
+        -15.56451100265823,
+        -104.73438503400614
+      ],
+      "max_delta_deg": 114.0119141828218,
+      "l2_delta_deg": 158.61256189524025,
+      "seconds": 0.16363836399978027
+    },
+    {
+      "label": "audit_t45_a45_roll3_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a45_roll3_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16300777300057234
+    },
+    {
+      "label": "audit_t45_a45_roll4_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a45_roll4_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16309165400161874
+    },
+    {
+      "label": "audit_t45_a45_roll5_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        11.456579247922798,
+        -5.656623847629785,
+        11.069673010229373,
+        114.36664726267968,
+        -128.44936045838844,
+        -11.92958903949363,
+        -59.953643617014414
+      ],
+      "delta_deg": [
+        -5.209420752077203,
+        0.33837615237021507,
+        -14.32732698977063,
+        7.532647262679668,
+        -149.22036045838843,
+        -27.52158903949363,
+        -98.44164361701442
+      ],
+      "max_delta_deg": 149.22036045838843,
+      "l2_delta_deg": 181.67051679636367,
+      "seconds": 0.16389007199904881
+    },
+    {
+      "label": "audit_t45_a45_roll6_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a45_roll6_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16293501799736987
+    },
+    {
+      "label": "audit_t45_a45_roll7_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        -22.19265634527719,
+        12.556116031487878,
+        100.28592851174415,
+        103.06669338620638,
+        153.5149639147515,
+        -20.403680196698048,
+        -71.86278608214782
+      ],
+      "delta_deg": [
+        -38.85865634527719,
+        18.55111603148788,
+        74.88892851174414,
+        -3.767306613793624,
+        132.7439639147515,
+        -35.99568019669805,
+        -110.35078608214782
+      ],
+      "max_delta_deg": 132.7439639147515,
+      "l2_delta_deg": 196.39406363051123,
+      "seconds": 0.16394760999901337
+    },
+    {
+      "label": "audit_t45_a67.5_roll0_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a67.5_roll0_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16332102500018664
+    },
+    {
+      "label": "audit_t45_a67.5_roll1_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        10.254765066561891,
+        7.498784383882884,
+        13.96870772959235,
+        95.48735808267658,
+        -154.4683489942306,
+        13.905298508088181,
+        -76.74922729361893
+      ],
+      "delta_deg": [
+        -6.41123493343811,
+        13.493784383882884,
+        -11.428292270407654,
+        -11.346641917323439,
+        -175.2393489942306,
+        -1.6867014919118202,
+        -115.23722729361894
+      ],
+      "max_delta_deg": 175.2393489942306,
+      "l2_delta_deg": 210.8881960887191,
+      "seconds": 0.16445193999970797
+    },
+    {
+      "label": "audit_t45_a67.5_roll2_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        -32.353728453846216,
+        -35.54833812939585,
+        56.151523780099254,
+        117.180032736442,
+        121.16982912428882,
+        54.43098985440929,
+        2.454153843688703
+      ],
+      "delta_deg": [
+        -49.01972845384622,
+        -29.553338129395847,
+        30.75452378009926,
+        10.346032736441995,
+        100.39882912428882,
+        38.838989854409284,
+        -36.0338461563113
+      ],
+      "max_delta_deg": 100.39882912428882,
+      "l2_delta_deg": 131.2099264151124,
+      "seconds": 0.1649124909999955
+    },
+    {
+      "label": "audit_t45_a67.5_roll3_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        -21.618235663160696,
+        11.269291117978456,
+        21.651691999673684,
+        122.30056239890578,
+        -105.03069902344164,
+        -15.950705351218579,
+        -72.31588001668895
+      ],
+      "delta_deg": [
+        -38.2842356631607,
+        17.264291117978456,
+        -3.7453080003263173,
+        15.466562398905777,
+        -125.80169902344164,
+        -31.542705351218583,
+        -110.80388001668896
+      ],
+      "max_delta_deg": 125.80169902344164,
+      "l2_delta_deg": 176.3958329932612,
+      "seconds": 0.163094966999779
+    },
+    {
+      "label": "audit_t45_a67.5_roll4_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a67.5_roll4_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16255866500068805
+    },
+    {
+      "label": "audit_t45_a67.5_roll5_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a67.5_roll5_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16298882599949138
+    },
+    {
+      "label": "audit_t45_a67.5_roll6_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        -38.501099679885165,
+        26.13950438030741,
+        105.65676102247788,
+        100.68283514431819,
+        154.0305738476044,
+        -1.779582511298902,
+        -71.83344496885552
+      ],
+      "delta_deg": [
+        -55.16709967988516,
+        32.13450438030741,
+        80.25976102247787,
+        -6.151164855681823,
+        133.25957384760437,
+        -17.371582511298904,
+        -110.32144496885552
+      ],
+      "max_delta_deg": 133.25957384760437,
+      "l2_delta_deg": 201.9559567042617,
+      "seconds": 0.16569174799951725
+    },
+    {
+      "label": "audit_t45_a67.5_roll7_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        0.036815908838906154,
+        11.599515806117465,
+        9.258610599087753,
+        103.89716792406414,
+        -129.5456308558741,
+        -1.324828766918879,
+        -79.39800461925114
+      ],
+      "delta_deg": [
+        -16.629184091161093,
+        17.594515806117464,
+        -16.13838940091225,
+        -2.9368320759358704,
+        -150.31663085587408,
+        -16.91682876691888,
+        -117.88600461925114
+      ],
+      "max_delta_deg": 150.31663085587408,
+      "l2_delta_deg": 193.99368040626385,
+      "seconds": 0.16340803100320045
+    },
+    {
+      "label": "audit_t45_a112.5_roll0_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        -7.57459063010798,
+        7.655913363184859,
+        12.71336351600527,
+        114.93578666015785,
+        33.45101872846892,
+        -34.4585223469703,
+        45.58736723342672
+      ],
+      "delta_deg": [
+        -24.24059063010798,
+        13.650913363184857,
+        -12.683636483994732,
+        8.101786660157831,
+        12.680018728468918,
+        -50.050522346970304,
+        7.099367233426716
+      ],
+      "max_delta_deg": 50.050522346970304,
+      "l2_delta_deg": 60.964792532776166,
+      "seconds": 0.1637360210006591
+    },
+    {
+      "label": "audit_t45_a112.5_roll1_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a112.5_roll1_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16286939999918104
+    },
+    {
+      "label": "audit_t45_a112.5_roll2_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        -21.416690748293288,
+        40.97598034617325,
+        86.81214909868424,
+        78.53887468801456,
+        146.41440453057166,
+        54.43098985440929,
+        -84.66630490991867
+      ],
+      "delta_deg": [
+        -38.08269074829328,
+        46.970980346173256,
+        61.41514909868424,
+        -28.29512531198545,
+        125.64340453057169,
+        38.838989854409284,
+        -123.15430490991868
+      ],
+      "max_delta_deg": 125.64340453057169,
+      "l2_delta_deg": 201.71939430142635,
+      "seconds": 0.1636196210019989
+    },
+    {
+      "label": "audit_t45_a112.5_roll3_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a112.5_roll3_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16284741899653454
+    },
+    {
+      "label": "audit_t45_a112.5_roll4_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        4.565569663702462,
+        4.083175340073152,
+        15.149692201888204,
+        103.19653443402179,
+        50.59686201125153,
+        29.18010093197145,
+        48.53652593271337
+      ],
+      "delta_deg": [
+        -12.100430336297539,
+        10.07817534007315,
+        -10.247307798111798,
+        -3.6374655659782213,
+        29.82586201125153,
+        13.588100931971448,
+        10.048525932713366
+      ],
+      "max_delta_deg": 29.82586201125153,
+      "l2_delta_deg": 39.26092090659416,
+      "seconds": 0.16339858200080926
+    },
+    {
+      "label": "audit_t45_a112.5_roll5_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        -51.15080878935388,
+        49.545243427988105,
+        75.01323970007091,
+        105.54171553617671,
+        -31.34073969725054,
+        -41.825920137380365,
+        21.15941866775086
+      ],
+      "delta_deg": [
+        -67.81680878935389,
+        55.54024342798811,
+        49.616239700070906,
+        -1.2922844638232986,
+        -52.11173969725054,
+        -57.41792013738037,
+        -17.328581332249144
+      ],
+      "max_delta_deg": 67.81680878935389,
+      "l2_delta_deg": 128.29657101297468,
+      "seconds": 0.16361317499831785
+    },
+    {
+      "label": "audit_t45_a112.5_roll6_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a112.5_roll6_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16285122800036334
+    },
+    {
+      "label": "audit_t45_a112.5_roll7_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a112.5_roll7_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1641547749968595
+    },
+    {
+      "label": "audit_t45_a135_roll0_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        -10.360965606308486,
+        23.138712323633104,
+        28.181105821616917,
+        88.55428050298072,
+        29.043019840892736,
+        -9.91159556306669,
+        63.79052121497941
+      ],
+      "delta_deg": [
+        -27.026965606308483,
+        29.1337123236331,
+        2.7841058216169148,
+        -18.279719497019293,
+        8.272019840892735,
+        -25.503595563066693,
+        25.3025212149794
+      ],
+      "max_delta_deg": 29.1337123236331,
+      "l2_delta_deg": 57.27308907753748,
+      "seconds": 0.16325114999926882
+    },
+    {
+      "label": "audit_t45_a135_roll1_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a135_roll1_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16282829199917614
+    },
+    {
+      "label": "audit_t45_a135_roll2_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a135_roll2_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16296810799758532
+    },
+    {
+      "label": "audit_t45_a135_roll3_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a135_roll3_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16286948199922335
+    },
+    {
+      "label": "audit_t45_a135_roll4_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a135_roll4_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16248364800048876
+    },
+    {
+      "label": "audit_t45_a135_roll5_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a135_roll5_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16236044399920502
+    },
+    {
+      "label": "audit_t45_a135_roll6_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        -30.957393820765848,
+        49.956565992726986,
+        62.39828505862474,
+        81.83994638968177,
+        -3.4758701029056263,
+        -41.825920137380365,
+        55.9454394869129
+      ],
+      "delta_deg": [
+        -47.62339382076585,
+        55.95156599272699,
+        37.00128505862473,
+        -24.994053610318232,
+        -24.24687010290563,
+        -57.41792013738037,
+        17.4574394869129
+      ],
+      "max_delta_deg": 57.41792013738037,
+      "l2_delta_deg": 107.61902082829181,
+      "seconds": 0.16356277400336694
+    },
+    {
+      "label": "audit_t45_a135_roll7_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        10.397511811963561,
+        23.961312333327356,
+        17.18915610110388,
+        73.43720424844525,
+        26.80614801384945,
+        48.140897727747124,
+        72.37959418115946
+      ],
+      "delta_deg": [
+        -6.26848818803644,
+        29.956312333327357,
+        -8.20784389889612,
+        -33.39679575155476,
+        6.035148013849452,
+        32.54889772774712,
+        33.891594181159455
+      ],
+      "max_delta_deg": 33.891594181159455,
+      "l2_delta_deg": 66.05969400243949,
+      "seconds": 0.1632886250008596
+    },
+    {
+      "label": "audit_t45_a157.5_roll0_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        7.752328641259322,
+        38.1536324145956,
+        22.425831945230804,
+        57.096401211381135,
+        18.142152693492232,
+        9.102255294816777,
+        85.96313136293367
+      ],
+      "delta_deg": [
+        -8.913671358740679,
+        44.1486324145956,
+        -2.971168054769199,
+        -49.737598788618875,
+        -2.6288473065077684,
+        -6.489744705183225,
+        47.47513136293366
+      ],
+      "max_delta_deg": 49.737598788618875,
+      "l2_delta_deg": 82.54772908121224,
+      "seconds": 0.16365950099861948
+    },
+    {
+      "label": "audit_t45_a157.5_roll1_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a157.5_roll1_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16287026300051366
+    },
+    {
+      "label": "audit_t45_a157.5_roll2_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a157.5_roll2_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.162710012999014
+    },
+    {
+      "label": "audit_t45_a157.5_roll3_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a157.5_roll3_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16217350700026145
+    },
+    {
+      "label": "audit_t45_a157.5_roll4_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        -3.4615308311875226,
+        50.99472480293431,
+        36.116500794805596,
+        52.86055454949684,
+        24.38771740993008,
+        -35.30465397514884,
+        88.98058773395019
+      ],
+      "delta_deg": [
+        -20.127530831187524,
+        56.989724802934305,
+        10.719500794805596,
+        -53.97344545050317,
+        3.61671740993008,
+        -50.896653975148844,
+        50.49258773395018
+      ],
+      "max_delta_deg": 56.989724802934305,
+      "l2_delta_deg": 108.78436555095061,
+      "seconds": 0.16292007100128103
+    },
+    {
+      "label": "audit_t45_a157.5_roll5_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a157.5_roll5_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1628089270016062
+    },
+    {
+      "label": "audit_t45_a157.5_roll6_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a157.5_roll6_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16274508300193702
+    },
+    {
+      "label": "audit_t45_a157.5_roll7_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a157.5_roll7_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16424378200099454
+    },
+    {
+      "label": "audit_t45_a180_roll0_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a180_roll0_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16278420200251276
+    },
+    {
+      "label": "audit_t45_a180_roll1_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a180_roll1_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16315873499843292
+    },
+    {
+      "label": "audit_t45_a180_roll2_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a180_roll2_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16265754900086904
+    },
+    {
+      "label": "audit_t45_a180_roll3_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a180_roll3_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16252115799943567
+    },
+    {
+      "label": "audit_t45_a180_roll4_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a180_roll4_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16294304699840723
+    },
+    {
+      "label": "audit_t45_a180_roll5_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a180_roll5_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1631639110019023
+    },
+    {
+      "label": "audit_t45_a180_roll6_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a180_roll6_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.163106826999865
+    },
+    {
+      "label": "audit_t45_a180_roll7_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a180_roll7_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1628927499987185
+    },
+    {
+      "label": "audit_t45_a202.5_roll0_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a202.5_roll0_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16299590000198805
+    },
+    {
+      "label": "audit_t45_a202.5_roll1_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a202.5_roll1_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16277498199997353
+    },
+    {
+      "label": "audit_t45_a202.5_roll2_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a202.5_roll2_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16267862400127342
+    },
+    {
+      "label": "audit_t45_a202.5_roll3_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a202.5_roll3_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16247889199803467
+    },
+    {
+      "label": "audit_t45_a202.5_roll4_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a202.5_roll4_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1628438150000875
+    },
+    {
+      "label": "audit_t45_a202.5_roll5_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a202.5_roll5_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1629563770002278
+    },
+    {
+      "label": "audit_t45_a202.5_roll6_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a202.5_roll6_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16305172499778564
+    },
+    {
+      "label": "audit_t45_a202.5_roll7_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a202.5_roll7_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1630567180000071
+    },
+    {
+      "label": "audit_t45_a225_roll0_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a225_roll0_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16307730600237846
+    },
+    {
+      "label": "audit_t45_a225_roll1_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a225_roll1_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1629218989983201
+    },
+    {
+      "label": "audit_t45_a225_roll2_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a225_roll2_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16293452099853312
+    },
+    {
+      "label": "audit_t45_a225_roll3_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a225_roll3_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1625056709999626
+    },
+    {
+      "label": "audit_t45_a225_roll4_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a225_roll4_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16276336900045862
+    },
+    {
+      "label": "audit_t45_a225_roll5_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a225_roll5_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16357648099801736
+    },
+    {
+      "label": "audit_t45_a225_roll6_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a225_roll6_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1631805520009948
+    },
+    {
+      "label": "audit_t45_a225_roll7_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a225_roll7_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16282965900245472
+    },
+    {
+      "label": "audit_t45_a247.5_roll0_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a247.5_roll0_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1626343479983916
+    },
+    {
+      "label": "audit_t45_a247.5_roll1_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a247.5_roll1_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16304795299947727
+    },
+    {
+      "label": "audit_t45_a247.5_roll2_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a247.5_roll2_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1627189519967942
+    },
+    {
+      "label": "audit_t45_a247.5_roll3_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a247.5_roll3_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16294271099832258
+    },
+    {
+      "label": "audit_t45_a247.5_roll4_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a247.5_roll4_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16296821300056763
+    },
+    {
+      "label": "audit_t45_a247.5_roll5_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a247.5_roll5_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16290857999774744
+    },
+    {
+      "label": "audit_t45_a247.5_roll6_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a247.5_roll6_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16231606400106102
+    },
+    {
+      "label": "audit_t45_a247.5_roll7_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a247.5_roll7_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16324581400112947
+    },
+    {
+      "label": "audit_t45_a270_roll0_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a270_roll0_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16220160399825545
+    },
+    {
+      "label": "audit_t45_a270_roll1_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a270_roll1_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16252523100047256
+    },
+    {
+      "label": "audit_t45_a270_roll2_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a270_roll2_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1621940889999678
+    },
+    {
+      "label": "audit_t45_a270_roll3_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a270_roll3_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1624714160025178
+    },
+    {
+      "label": "audit_t45_a270_roll4_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a270_roll4_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1626663679999183
+    },
+    {
+      "label": "audit_t45_a270_roll5_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a270_roll5_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16271394999785116
+    },
+    {
+      "label": "audit_t45_a270_roll6_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a270_roll6_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16284998999981326
+    },
+    {
+      "label": "audit_t45_a270_roll7_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a270_roll7_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1630276230025629
+    },
+    {
+      "label": "audit_t45_a292.5_roll0_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a292.5_roll0_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16244041900063166
+    },
+    {
+      "label": "audit_t45_a292.5_roll1_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a292.5_roll1_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16274993200204335
+    },
+    {
+      "label": "audit_t45_a292.5_roll2_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a292.5_roll2_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1625154149987793
+    },
+    {
+      "label": "audit_t45_a292.5_roll3_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a292.5_roll3_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16319826900144108
+    },
+    {
+      "label": "audit_t45_a292.5_roll4_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a292.5_roll4_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16341843400005018
+    },
+    {
+      "label": "audit_t45_a292.5_roll5_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a292.5_roll5_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16327492799973697
+    },
+    {
+      "label": "audit_t45_a292.5_roll6_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a292.5_roll6_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1630892210014281
+    },
+    {
+      "label": "audit_t45_a292.5_roll7_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a292.5_roll7_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16431967899916344
+    },
+    {
+      "label": "audit_t45_a315_roll0_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        -51.71177628373325,
+        -67.83515549000724,
+        87.32897407910836,
+        76.00747797560226,
+        20.242140090779984,
+        19.24643383358397,
+        70.07525899430651
+      ],
+      "delta_deg": [
+        -68.37777628373325,
+        -61.84015549000724,
+        61.93197407910836,
+        -30.82652202439776,
+        -0.5288599092200148,
+        3.654433833583971,
+        31.58725899430651
+      ],
+      "max_delta_deg": 68.37777628373325,
+      "l2_delta_deg": 119.56988962198467,
+      "seconds": 0.16400150899789878
+    },
+    {
+      "label": "audit_t45_a315_roll1_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a315_roll1_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16300693199809757
+    },
+    {
+      "label": "audit_t45_a315_roll2_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a315_roll2_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16258883400223567
+    },
+    {
+      "label": "audit_t45_a315_roll3_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a315_roll3_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16305046300112735
+    },
+    {
+      "label": "audit_t45_a315_roll4_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a315_roll4_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16339735799920163
+    },
+    {
+      "label": "audit_t45_a315_roll5_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        74.06195890377043,
+        25.705500342350938,
+        12.85909611394645,
+        77.299227010048,
+        -44.4665363646686,
+        15.496374857182289,
+        79.10601525246382
+      ],
+      "delta_deg": [
+        57.39595890377043,
+        31.700500342350935,
+        -12.537903886053552,
+        -29.534772989952003,
+        -65.2375363646686,
+        -0.09562514281771313,
+        40.61801525246382
+      ],
+      "max_delta_deg": 65.2375363646686,
+      "l2_delta_deg": 105.99286828844379,
+      "seconds": 0.1637470489986299
+    },
+    {
+      "label": "audit_t45_a315_roll6_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a315_roll6_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16271210500053712
+    },
+    {
+      "label": "audit_t45_a315_roll7_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a315_roll7_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1628039209972485
+    },
+    {
+      "label": "audit_t45_a337.5_roll0_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        -32.50839292259693,
+        -64.64027101079026,
+        87.35573193746144,
+        101.34136089129046,
+        30.61611932670058,
+        28.58669855265875,
+        41.19982940607533
+      ],
+      "delta_deg": [
+        -49.17439292259694,
+        -58.64527101079027,
+        61.95873193746144,
+        -5.492639108709544,
+        9.84511932670058,
+        12.994698552658749,
+        2.7118294060753305
+      ],
+      "max_delta_deg": 61.95873193746144,
+      "l2_delta_deg": 99.99792429181126,
+      "seconds": 0.1634735340012412
+    },
+    {
+      "label": "audit_t45_a337.5_roll1_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a337.5_roll1_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1627451549975376
+    },
+    {
+      "label": "audit_t45_a337.5_roll2_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a337.5_roll2_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16285007300029974
+    },
+    {
+      "label": "audit_t45_a337.5_roll3_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        49.03476130796604,
+        14.05261355791245,
+        34.08164789900126,
+        89.71756407798372,
+        -49.14802327746489,
+        -26.6947062369173,
+        64.00105380062038
+      ],
+      "delta_deg": [
+        32.36876130796605,
+        20.04761355791245,
+        8.684647899001256,
+        -17.116435922016294,
+        -69.91902327746489,
+        -42.2867062369173,
+        25.513053800620384
+      ],
+      "max_delta_deg": 69.91902327746489,
+      "l2_delta_deg": 95.63362515588832,
+      "seconds": 0.16338577299757162
+    },
+    {
+      "label": "audit_t45_a337.5_roll4_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a337.5_roll4_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.1629612700016878
+    },
+    {
+      "label": "audit_t45_a337.5_roll5_quick",
+      "seed_limit": 8,
+      "joints_deg": [
+        62.27759182639556,
+        11.38838839045493,
+        31.31753938585819,
+        105.76934307227356,
+        -45.02313367597718,
+        36.05947188525891,
+        60.41047736158796
+      ],
+      "delta_deg": [
+        45.61159182639555,
+        17.38338839045493,
+        5.920539385858187,
+        -1.064656927726452,
+        -65.79413367597718,
+        20.467471885258906,
+        21.92247736158796
+      ],
+      "max_delta_deg": 65.79413367597718,
+      "l2_delta_deg": 87.44807732065883,
+      "seconds": 0.1635389419971034
+    },
+    {
+      "label": "audit_t45_a337.5_roll6_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a337.5_roll6_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16336560899799224
+    },
+    {
+      "label": "audit_t45_a337.5_roll7_quick",
+      "seed_limit": 8,
+      "error_type": "PlanNotExecutable",
+      "error": "audit_t45_a337.5_roll7_quick IK failed: no valid joint solution for target flange pose",
+      "seconds": 0.16314118100126507
+    }
+  ]
+}

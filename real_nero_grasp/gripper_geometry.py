@@ -81,6 +81,17 @@ class _SolidCAD:
         distances[in_grid] *= np.where(self.solid[tuple(cells[in_grid].T)], -1., 1.)
         return distances.astype(float) - self.padding
 
+    def violating_indices(self, points, T_base_tcp, required):
+        """Exact failing samples for display, with an AABB broad phase."""
+        T_base_mesh = T_base_tcp @ self.T_tcp_mesh
+        local = (points - T_base_mesh[:3, 3]) @ T_base_mesh[:3, :3]
+        offsets = np.maximum(np.maximum(self.lower - local, local - self.upper), 0.)
+        indices = np.flatnonzero(np.einsum("ij,ij->i", offsets, offsets)
+                                 <= max(float(required) + self.padding, 0.) ** 2)
+        if not len(indices):
+            return indices
+        return indices[self._signed_clearances(local[indices]) < required]
+
     def _surface_distances(self, local):
         return self.scene.compute_distance(
             self.tensor(np.asarray(local, dtype=np.float32)), nthreads=1
@@ -116,6 +127,10 @@ class _BodyCAD:
         result = self.nearest(points, np.eye(4))
         self._tcp_query = (points.copy(), result)
         return result
+
+    def violating_indices_tcp(self, points, required):
+        return np.unique(np.concatenate([
+            part.violating_indices(points, np.eye(4), required) for part in self.parts]))
 
 
 def gripper_body_cad(args):

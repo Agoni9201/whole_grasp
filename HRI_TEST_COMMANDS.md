@@ -32,8 +32,8 @@
     - [当前：MIT 单视角识别、抓取和抬升（PARK＋GraspGenX，2026-11-12）](#hri-b814c1b7bb00)
     - [多视角观察与抓取：中心＋两个侧视（2026-11-12）](#hri-e874458f4c58)
     - [可选诊断：三份11月10日外参同批现场验证](#hri-b634b778fedf)
-    - [新相机夹指遮罩参考（本次已完成）](#hri-2509ba2be75d)% / 70%](#hri-7be84b907498)
-- [11. GraspNet 输入点数离线对比
+    - [新相机夹指遮罩参考（本次已完成）](#hri-2509ba2be75d)% / 70%(#hri-7be84b907498)
+- [11. GraspNet 输入点数离线对比]
 - [看状态、找日志与退出](#hri-2962f003e83f)
 
 <details>
@@ -179,7 +179,7 @@ sudo ip link set can0 up type can bitrate 1000000
 | 全局交接相机 | Orbbec Femto Bolt，`CL87B530020` |
 | 固件 | `V111`（设备反馈1.11）；查询失败按通信问题核对，不跳过检查 |
 | 腕部外参 | 抓取和视觉伺服共用 `config/2026-11-26_11-11-14_calibration.json`（PARK） |
-| YOLO Visible | `models/food18_visible_dual_v2_nov25_best.pt`（18 类实例分割） |
+| YOLO Visible | `models/food18_visible_dual_v3_nov26_manual_fix_best_renamed.pt`（实例分割） |
 | 桌面参考 | `--grasp-table-reference-z -0.008 --table-z -0.008` |
 | 桌面工作区外扩 | CLI默认20mm；11月21日GenX桌面筛选命令显式为`0.020`。11月12日单视角历史命令显式为`0`，复现实验时不要混改 |
 
@@ -395,6 +395,24 @@ E0 绕过 Adapter。E2 和 E3 在去噪中使用位置和旋转强度各 `0.75`�
 
 闭爪后的抬升前复查（`support_release ... live_preflight`）使用物体相对 TCP 的附着点云，计算它到掌部及安装法兰 CAD 表面的有符号距离；采集入口显式设置 `--motion-payload-robot-clearance 0.005`，规划、执行前复查及运行时的这项检查均保留 5 mm 余量。夹指与目标的正常接触继续允许。掌部 CAD 成为最紧约束时，路径日志标记 `geometry=body_cad`；负距离表示模型内穿透。环境、桌面、机械臂和相机仍执行各自的碰撞检查。
 
+**接近路径提前预留执行余量（2026-12-06）：** `collect_genx_adapter.sh` 的 `--graspgenx-finger-path-margin` 设置为 `0.001`。候选完整路径、虚拟预偏移验证及执行前复查，均要求接近阶段的夹指环境距离在已有 1 mm CAD 膨胀之外再保留 1 mm。当前运行时夹指跟踪余量为 2 mm，因此该阶段运行阈值仍为 0 mm，执行时继续按实测关节复查。规划间隙只有 0.54 mm 的候选会提前拒绝；该余量用于减少跟踪偏差导致的临界软停，不保证任意实际轨迹都安全。目标接触、桌面和掌部检查沿用各自策略。
+
+**预抓取与撤回夹指几何（2026-12-06）：** GenX 的 `free_open`（前往预抓取位及开爪撤回）也使用实际夹指 CAD 加 1 mm 膨胀，和最终 `target_approach` 共用距离计算；规划采样、执行前复查、运行时实测姿态及虚拟调姿失败点显示都由同一函数处理，不再用夹指胶囊距离作该阶段的环境判据。`free_open` 继续检查包含目标在内的完整场景，保留原有 `motion_path_min_clearance` 和运行时净空策略；`graspgenx_finger_path_margin` 仍只覆盖最终接近阶段。路径日志在夹指最紧时显示 `geometry=finger_cad`，策略日志注明 CAD 的适用阶段与 1 mm 膨胀。此次不调整闭爪阶段、掌部、机械臂、相机及桌面检查。
+
+抬升运行时从已观测最高 TCP 高度回落的默认允许总量为 **10 mm**：`--motion-support-downward-tolerance 0.001` 加 `--motion-runtime-support-drop-slack 0.009`。安全启动脚本同步使用该默认值；`MOTION_RUNTIME_SUPPORT_DROP_SLACK` 可覆盖后者。低于闭爪起点的约束仍使用原有 1 mm 容差。
+
+**抓后持物保持路径回落（2026-12-06）：** `--post-grasp-hold-runtime-downward-tolerance` 默认 `0.010` m，表示相对持物起点与保持终点中较低的 TCP 高度，运行时共允许下降 10 mm；不是额外再加 10 mm。规划仍最多下降 6 mm，阶段携带额外 4 mm 的 `runtime_min_tcp_z_slack`，并在子路径细分、独立规划进程和执行上下文之间保留。只有独立复查环境、附着物和桌面等约束通过时才容忍该高度偏差；超过总量时请求普通轨迹终止，其他危险仍按各自策略处理。计划文件记录运行高度补偿，日志明确输出 `planned_drop=6.0mm runtime_total_drop=10.0mm`。此参数不改变上述支撑释放回落保护。物理抓取成功与后续路径是否完成分别标注。
+
+**互补视角融合（2026-12-06 更新）：** 共同表面的融合点对要求按两份体素点云中较小者的 8% 计算，至少 12 对、最多 `--active-reg-min-pairs`（默认 60 对）。60 对仍是估计目标局部平移/ICP 的支持门槛，不再作为所有融合视角的固定下限。点数相差三倍及以上时，无论哪一侧更少，都只用已验证桌面坐标修正，避免把互补表面拉到一起；该分支仍检查重叠区误差与比例。用 `--no-active-fusion-partial-reference` 可恢复固定点对数策略。
+
+矩形盒子、平面木条等还支持独立的相邻平面判断，适用于局部侧面没有拍到共同边缘、共同点很少甚至为零的情况。要求桌面对齐明确通过、两片实测表面有足够平面支持、夹角为 65°–90°、侧面平面靠近参考面边界（默认最多 15 mm）、沿边方向覆盖相容，并限制可见侧面的延伸范围。通过时保留实测侧面、禁用目标局部平移及 ICP；采集、最终配准和诊断共用该证据，诊断不会再次用固定点数剔除。日志标记 `surface_gate=adjacent_measured_faces`，配准报告保存平面夹角、边界距离等。此规则基于几何，不按 `box` 或 `stick` 类名硬编码。用 `--no-active-fusion-complementary-faces` 关闭；`--active-fusion-face-boundary-tolerance` 调整边界容差（合法范围 0–30 mm，不含 0）。
+
+圆形目标（如 bell pepper）的采集检查和最终融合共用同一判断：桌面对齐和重叠区误差通过时，可保留全点 P95 超限的新侧面；普通参考仍保留原有中心偏移限制。日志打印 `required_pairs`、`partial_reference` 和 `surface_gate`，便于区分支持不足、配准误差及互补表面。无共同点的视角须独立通过上述相邻平面几何检查；桌面对齐失败、目标身份不明确或表面不相容不会因新规则放行。
+
+**主动视角目标记忆（2026-12-06）：** 初始目标有可靠分割时保存其掩码、颜色、轮廓、实测三维表面和相机位姿；中心视角经识别及工作区检查通过后，再加入中心记忆。中心及所有侧视角先按 YOLO 类别、三维位置和已有候选外观重识别；仍没有目标掩码时，默认启用独立的 RGB-D 记忆分割，YOLO 输出零候选也能运行。它将已有目标表面投影为身份种子，用记忆颜色、三维邻域和当前深度边界提取连通区域；有可靠桌面平面时排除桌面。仅返回当前实测像素，不复制旧点云或直接接受投影球；明显遮挡、无深度、越界和多个相似支持区域仍拒绝。重新分割得到的区域不会继续扩充身份记忆，避免自我确认漂移。`--no-active-memory-segmentation` 可关闭新增分割；工作区裁剪、融合和路径安全门槛继续生效。日志标记 `[active][memory]`，每个视角的永久诊断目录保存 `active_target_memory_segmentation_report.json`，恢复成功时还保存 `active_target_memory_mask.png`；未融合归档也保留恢复来源。
+
+**规划前清理跨视角残留（2026-12-06）：** 物理桌面配准之后、环境占据图构建之前，新增不受夹指边缘 100 px／相机深度 0.35 m 限制的残留清理。一个非目标点须被至少两个其他独立相机姿态拍到其后方 30 mm 以上的稳定实测表面，且没有两个视角支持该点，才会被剔除；目标 15 mm 邻域、桌面附近及连续细杆保留。目标保护区使用当前真正交给规划器的融合目标，避免原始初始／被拒侧视中的旧目标位置反过来保护残影。清理同时作用于显示场景和障碍源行，再生成供完整路径、执行前复查和运行监测共用的环境图；已删源行不会由其他消费者重新带入。原始归档不改写。采集脚本已有的 `--motion-gripper-fringe-filter` 会默认启用这一步，追加 `--no-motion-multiview-residual-filter` 可单独关闭；报告保存 `multiview_residual` 和当前目标保护来源，日志输出 `multiview_residual_additional_rows`。仅悬空但其他视角没有可用观测的点仍视为未知，不依靠距离或高度单独删除。
+
 ```bash
 # 采训练集（默认 train，只需写物体名）
 bash scripts/collect_genx_adapter.sh banana
@@ -404,20 +422,85 @@ bash scripts/collect_genx_adapter.sh radish
 bash scripts/collect_genx_adapter.sh carrot test
 ```
 
+**GenX 后台预加载（2026-12-04）：** 执行入口通过 CUDA/权重预检后，默认后台加载 GenX，与机械臂初始化、采图和主动视角流程重叠。第一份真实目标点云就绪后直接交给该进程；推理前仍重新读取实际关节和 Adapter 场景条件。没有提前生成虚拟候选，随机种子保持原设置。进程完成第一次推理即退出；同一轮的后续推理沿用原启动方式。取消或异常退出也会回收未使用的预加载进程。`graspgenx_preload/worker.log`、候选 JSON 的 `worker_timing` 和训练元数据分别记录加载及请求耗时；需对照旧方式时追加 `--no-graspgenx-preload`。
+
+同一份已保存点云的单次 GPU 离线对比：原方式请求耗时 6.03 s；后台加载就绪后请求耗时 1.27 s，前台等待减少 4.76 s。后台加载本身约 4.28 s，与前置流程重叠；40 条保留候选和 128 条原始候选的编号一致，位姿矩阵元素及分数最大差异小于 `1e-5`。这是离线样本测量，实际节省取决于前置流程可重叠的时长，不包含 IK 和路径规划提速。
+
+**概率主动视角分项计时（2026-12-07）：** `--active-view-strategy probabilistic_nbv` 自动在本轮 `probabilistic_nbv_*/audit.json` 和 `timing_steps.csv` 保存单调时钟实测耗时，无需增加参数。流程计时分别记录候选池加载、目标记忆、体素建图、视角评分、可行性检查、人工确认、确认后起点及路径复查、观察位移动、相机稳定等待、RGB-D 采集与目标识别、原始归档、重叠检查、点云配准、融合诊断、目标/场景/环境融合及预览等待。每轮评分继续拆为 GenX 抓取潜势计算、抓取区域映射、评分准备，以及逐候选的射线变换、可见性计算、收益求和和排序；可行性检查分别保存逐候选 IK/已有解的 FK 校验、末端碰撞和路径规划耗时，并在仓库检查器中细分自碰、环境碰撞及异步路径复查。被拒绝的候选也保留实际耗时，未执行的检查为空；复用评分记作本轮 0 秒，不重复累计上轮耗时。终端输出每轮汇总。`scope=workflow` 是互不重叠的流程阶段，其他 scope 是其内部明细，不能与父级相加；`motion_time_s` 仍是轨迹预计执行时间，不代表求解耗时。取消或异常退出会在现有清理流程中落盘；旧实验没有记录的分项耗时无法回填。
+
+**仿真证据选角对照（可选）**
+
+在现有奥比多视角实机命令中使用 `--active-view --active-view-strategy sim_evidence_nbv`。首轮对固定池 85 组机位评分，含两组暂定机位。每轮用实测目标、环境和已验收深度帧重新评分，实机规划器从当前关节状态验证端点和路径。选角沿用仿真的 `evidence_nbv` 几何接触探针。观察、融合、最终抓取的接口与模型配置沿用实机流程。评分和复核状态写入 `sim_evidence_nbv_*/audit.json`。
+
+当前候选池下，融合预览显示 **80×40 cm** 矩形工作区内的实测点。预览从通过配准的各帧取桌面裁剪前的场景点云，沿用背景配准校正并保留采集 RGB。未取得有效深度的位置保留为空白。规划和碰撞继续使用现有融合结果。
+
+加上 `--enable-clear-obstacle` 可启用清障。目标全不可见时，`--clear-largest-visible-fallback` 沿用实机的最大实例回退。实机与仿真共读 [grasp_config.yaml](grasp_simulation/config/grasp_config.yaml) 的 `vlm` 段，默认使用阿里云百炼 DashScope、`qwen3.5-flash` 和 15 秒请求超时。服务地址和模型仍可用 `VLM_API_BASE`、`VLM_MODEL_NAME` 覆盖。在启动实验的同一个 Bash 终端输入百炼密钥：
+
+```bash
+read -rs -p 'DashScope API Key: ' DASHSCOPE_API_KEY
+printf '\n'
+export DASHSCOPE_API_KEY
+```
+
+密钥优先级为 `VLM_API_KEY`、`DASHSCOPE_API_KEY`、配置文件中的 `vlm.api_key`。触发清障评估时，程序向配置的服务发送带实例编号的当前 RGB 图及深度几何摘要。模型可建议尝试原目标、选择现有规则筛出的挡物，或停止。实际抓取、放置、复拍、确认及轮数限制沿用实机清障。缺少百炼密钥时跳过网络请求，走实机规则。模型请求失败时也走实机规则。采集目录下的 `vlm_clear_*.json` 记录决策来源，`source: vlm` 表示模型返回了决策。
+
+在已导出密钥的终端启动香蕉实机实验。目标抓取仍要求三张有效观测。桌面验证以初始原始归档为基准，补看帧继续用于融合与碰撞场景。清障单视角规划使用本次清障帧的独立初始归档。
+
+后续本组实机实验使用 GraspGenX＋E3 Adapter 和反向预抓取，位置与旋转强度均为 0.75。候选筛选和抓取路径规划的开爪 CAD 桌面最小净空均为 2 mm。
+
+Visible 权重由奥比配置统一指定为 `food18_visible_dual_v3_nov26_manual_fix_best_renamed.pt`，终端用 `[YOLO26Visible]` 标记实际加载的权重。旧命令中的 `--yolo-weights` 会覆盖此配置，复用旧命令时应删掉该参数。Amodal 权重由 `--amodal-weights` 指定，终端用 `[YOLO26Amodal]` 标记。
+
+```bash
+cd /home/yx/yx/panda_ws/src/whole-grasp
+source /home/yx/miniconda3/etc/profile.d/conda.sh
+conda activate grasp_yolo26
+
+MOTION_SUPPORT_RELEASE_HEIGHT=0.025 bash scripts/run_grasp_safe.sh \
+  --config config/pipeline_orbbec.yaml --phase grasp --execute \
+  --calib-json config/2026-11-26_11-11-14_calibration.json --nero-firmware V111 \
+  --camera-self-mask-calibration config/orbbec_self_mask_20261202_cp0f_100mm_reference.json \
+  --target-class banana \
+  --amodal-weights models/food5_amodal_real_v2_best.pt \
+  --active-view --active-view-strategy sim_evidence_nbv --no-active-multiview-gate \
+  --probabilistic-nbv-config config/probabilistic_nbv.yaml \
+  --active-side-view-count 2 --grasp-required-view-count 3 --save-active-raw-views \
+  --active-capture-settle-seconds 1.0 \
+  --active-path-obstacle-cap 100000 --motion-path-obstacle-cap 100000 \
+  --table-workspace-crop --table-workspace-margin 0 --motion-compact-noise-filter \
+  --enable-clear-obstacle --clear-largest-visible-fallback \
+  --trajectory-executor move_j --preview-cloud --preview-final-grasp \
+  --grasp-generator graspgenx --nero-grasp-refine --graspgenx-contact-advance auto \
+  --grasp-reverse-pregrasp-search \
+  --genx-adapter-model E3 --genx-adapter-lambda-position 0.75 --genx-adapter-lambda-rotation 0.75 \
+  --graspgenx-table-margin 0.002 --graspgenx-table-path-margin 0.002 \
+  --grasp-close-pos-tol 0.004 --no-mgpc \
+  --save-dir logs/sim_evidence_nbv_real_20261209/banana_e3
+```
+
+做原预抓取姿态对照时，把命令里的 `--grasp-reverse-pregrasp-search` 换成 `--no-grasp-reverse-pregrasp-search`。原方式使用 `PREGRASP_OFFSET`（本启动脚本默认为 50 mm）和原有的自适应退距选项。
+
+可在这条 E3 命令中加上 `--graspgenx-table-first --graspgenx-topk-per-pass 20`。固定采样两轮，每轮先做桌面筛选，再保留至多 20 个合格姿态。合并后按 GenX 原始分排序，通过开口检查的候选全部进入 IK 和完整路径预检。原生可执行候选按原始分推荐，原生候选全失败后调用原有 Nero 局部精修。精修沿用现有预算。
+
 **采集规范与交互操作说明：**
 
 1. **轻微插桌候选保留（防多样性变差）**：`raw_grasps.json` 保留全部原生候选；执行队列优先排 `table_safe == True`，同时保留轻微擦桌（默认 `>= -15 mm`，可用 `--genx-adapter-collect-table-min-clearance` 调整）的高分斜抓/侧抓，供下发前虚拟预偏移使用。
 2. **下发前虚拟预偏移（安全修正碰撞/擦桌候选）**：
    - 当全部候选均未通过初始预检时自动弹出虚拟预偏移窗口；或 Top-1 候选失败时在终端输入 `v` 弹出（直接回车则跳过采用首个安全候选）。
    - 机械臂保持在高空观察位静止，点击虚拟平移/旋转/绕 approach 翻 180° 会实时重跑完整桌面+碰撞+IK 预检；状态变绿（`预检通过，可安全进入`）后点击`安全进入微调`，真机直接飞往无碰撞安全位姿，结果仍挂在原碰撞候选 `candidate_id` 名下。
+   - 调整姿态后点击 `验证当前姿态（IK + 完整路径）` 完成四项检查。第四项失败时只显示 `未通过`，3D 视图以紫色标记路径检查中受阻的点云；详细原因保留在终端日志。纯 IK 无解没有障碍点可标记。继续调整、切换候选或验证通过会清除旧高亮，重开预览保留当前高亮。状态区和按钮区位置固定，验证期间按钮暂时禁用。
 3. **到达后的示教微调与高空 `flip180` 重进**：
    - 到达前终端打印 `dJ7_from_obs` / `max_wrist_from_obs`；若原生位姿已经很好，不点动直接闭爪验证，保留 **20%–40% 零修正正样本（$\Delta T = 0$）**。
    - 严禁在物体旁原地大旋转：需要换侧时点击**`高空翻转180°重进`**，程序自动先撤回高空 → 绕 approach 轴翻 180° → 重新规划顺手路径安全重进（落盘为普通修正样本，不加额外标签）。
+人工监督点动以操作者指令为主：仅在本次 `jog` 的规划、异步路径检查、执行前复查与实测关节检查期间，把夹指与环境点云的间距降为提示项，允许该项负净空；日志标记 `[genx-manual][supervised-jog]` 和 `[advisory]`，距离仍按实际夹指 CAD 加 1 mm 膨胀计算。桌面 CAD、掌部、机械臂、相机、关节限位、力矩及硬件反馈保护继续有效。点动完成或异常时恢复原设置，自动到达、闭爪、抬升及持物移动不继承这一权限。异步路径检查仍运行，包括小于 2° 的点动；其他硬约束不通过时只拒绝尚未执行的点动并保留界面，实际运动中的其他保护仍按原策略停止。此权限不解除先前已经触发的终止状态。
+
+人工调整完成后，闭爪前完整复查会保留已成功执行点动的回退段权限：`manual_undo_jog` 标记 `supervised_finger_environment=true`，只对该段夹指与环境点云的间距作提示，不再在历史回退路径上恢复 1 mm 硬门槛、反复拒绝当前抓姿。标记随细分路点传到规划、执行前复查和运行上下文，桌面、掌部、相机及机械臂仍检查；新规划的抬升和持物段不继承该标记。计划文件保存此字段，原自动撤回段仍沿用其原有保护策略。
+
 4. **情况 B（执行中途触发实时碰撞软停）恢复**：
    - `before_close` 途中软停不会直接退出整场，而是写入 `runtime_interruptions`（不污染 `physical_grasp_success`）；
    - 确认物体未被碰移后在终端输入 `yes`，机械臂自动安全撤回高空并回到当前候选的虚拟预偏移窗口继续微调重进；若物体已移位输入 `no` 结束本场重拍。
 5. **P0 物理成败真值强制落盘**：
    - 闭爪抬起完成（或抓空）后，终端强制提示输入 `s`（成功抓稳）/ `f`（失败，并填原因如 `missed / slipped / collided / shifted`）/ `u`（未知），立即写入 `refined_grasps.json` 与 `scene_meta.json` 的 `physical_grasp_success`。
+   - 已记录闭爪执行、但因抬升／保持位复查失败、软停或异常退出而跳过上述提示时，程序先完成机械臂退出清理和后台进程回收，再在最终保存之前补确认。按实际观察填写，不根据程序异常自动判失败；原始流程状态与异常原因保留。已确认的 `s/f/u` 不重复询问，未闭爪的规划／采图／调姿失败不询问。确认时 Ctrl+C 取消会保存为未知并继续最终保存；已在正常确认提示中取消，也不会在退出后再次追问。
 6. **数据分布建议**：每场景真机只采 1–2 个物理验证样本；新增 60–100 场景，覆盖细长/紧凑多类物体、每物 4–6 个摆放朝向与桌面不同位置（充分变化 `q_generation_start`），60%–70% 单物 + 30%–40% 贴桌/邻近障碍杂乱场景，约 75%–85% 顺手低代价 + 15%–25% 必要时的另一侧保留双峰能力。
 
 ### GenX Adapter 静止预览

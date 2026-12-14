@@ -496,7 +496,7 @@ def check_runtime_collision_current(
                     getattr(
                         args,
                         "motion_runtime_support_drop_slack",
-                        0.005,
+                        0.009,
                     )
                 ),
                 0.0,
@@ -546,7 +546,7 @@ def check_runtime_collision_current(
             ):
                 support_state["strict_latched"] = True
 
-        # A one-command active-view return is planned against a strict TCP
+        # Active-view returns and configured carrying holds have a strict TCP
         # height floor, but Nero's move_j controller does not necessarily
         # advance all seven axes at the same fraction of the commanded edge.
         # That can produce a small, short-lived modeled TCP dip even when the
@@ -568,6 +568,12 @@ def check_runtime_collision_current(
             ),
             0.0,
         )
+        if str(context.phase) == "carrying":
+            from .post_grasp_rrt import HOLD_PLANNED_DOWNWARD_TOLERANCE_M
+            strict_downward_tolerance = HOLD_PLANNED_DOWNWARD_TOLERANCE_M
+            floor_origin = "lower carrying-start/hold-endpoint height"
+        else:
+            floor_origin = "side-view start"
         floor_margin = float(metrics.get("margin", float("nan")))
         is_explicit_runtime_floor_violation = (
             runtime_floor_slack > 0.0
@@ -586,6 +592,7 @@ def check_runtime_collision_current(
                 placed_target_base=context.placed_target_base,
                 min_tcp_z=None,
                 runtime_min_tcp_z_slack=0.0,
+                supervised_finger_environment=bool(getattr(context, "supervised_finger_environment", False)),
                 initial_support_release=context.initial_support_release,
                 closed_gripper_width=getattr(
                     context, "closed_gripper_width", None
@@ -633,7 +640,7 @@ def check_runtime_collision_current(
                 # environment result.
                 metrics = environment_metrics
             else:
-                # Environment is still clear, but the active-return height
+                # Environment is still clear, but the supplemental height
                 # envelope itself was exceeded.  Keep the original floor
                 # result so the ordinary trajectory-termination branch below
                 # aborts this workflow without entering electronic e-stop.
@@ -670,9 +677,9 @@ def check_runtime_collision_current(
             ):
                 print(
                     f"[protect][motion][warn] {label} modeled TCP crossed the "
-                    f"strict planned return floor by {-floor_margin * 1000.0:.1f}mm; "
+                    f"strict planned height floor by {-floor_margin * 1000.0:.1f}mm; "
                     f"within extra runtime slack={runtime_floor_slack * 1000.0:.1f}mm "
-                    f"(total allowed drop from the side-view start="
+                    f"(total allowed drop from the {floor_origin}="
                     f"{(runtime_floor_slack + strict_downward_tolerance) * 1000.0:.1f}mm). "
                     "Point-cloud collision and table guards remain active."
                 )

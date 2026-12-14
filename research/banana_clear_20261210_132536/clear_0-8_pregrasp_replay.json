@@ -1,0 +1,176 @@
+{
+  "case": "clear",
+  "source_run": "2026-12-10_13-25-36_732248_p441904",
+  "env_points": 31985,
+  "target_points": 650,
+  "endpoint_ik_calls": 8,
+  "endpoint_ik_seconds": 1.3184246650052955,
+  "endpoint_status_matches": 8,
+  "retained_solution_count_matches": 8,
+  "transit_checks": 15,
+  "transit_seconds": 36.74754330700671,
+  "trials": [
+    {
+      "label": "clear1_single_candidate0_fast_to_pregrasp",
+      "historical_status": "pass",
+      "replay_solutions": 2,
+      "historical_solutions": 2,
+      "endpoint_ik_seconds": 0.16360541500034742,
+      "transit_checks": [
+        {
+          "rank": 1,
+          "passed": false,
+          "reason": "offline_pregrasp_ik_option1 gripper_finger_-1 gets within -2.5mm of environment at sample 68; required >= 1.0mm",
+          "seconds": 3.170078338996973
+        },
+        {
+          "rank": 2,
+          "passed": true,
+          "margin_mm": 31.258549869060516,
+          "seconds": 2.5493716839991976
+        }
+      ]
+    },
+    {
+      "label": "clear1_single_candidate0_fallback1_fast_to_pregrasp",
+      "historical_status": "pass",
+      "replay_solutions": 2,
+      "historical_solutions": 2,
+      "endpoint_ik_seconds": 0.16455989799578674,
+      "transit_checks": [
+        {
+          "rank": 1,
+          "passed": false,
+          "reason": "offline_pregrasp_ik_option1 gripper_finger_-1 gets within -2.5mm of environment at sample 68; required >= 1.0mm",
+          "seconds": 1.8716902819869574
+        },
+        {
+          "rank": 2,
+          "passed": true,
+          "margin_mm": 31.24940800666809,
+          "seconds": 2.631249942991417
+        }
+      ]
+    },
+    {
+      "label": "clear1_single_candidate0_fallback2_fast_to_pregrasp",
+      "historical_status": "pass",
+      "replay_solutions": 2,
+      "historical_solutions": 2,
+      "endpoint_ik_seconds": 0.16533004499797244,
+      "transit_checks": [
+        {
+          "rank": 1,
+          "passed": false,
+          "reason": "offline_pregrasp_ik_option1 gripper_finger_-1 gets within -2.5mm of environment at sample 68; required >= 1.0mm",
+          "seconds": 1.7431392180005787
+        },
+        {
+          "rank": 2,
+          "passed": true,
+          "margin_mm": 31.25672447681427,
+          "seconds": 2.309218212001724
+        }
+      ]
+    },
+    {
+      "label": "clear1_single_candidate1_fast_to_pregrasp",
+      "historical_status": "pass",
+      "replay_solutions": 1,
+      "historical_solutions": 1,
+      "endpoint_ik_seconds": 0.1652905070077395,
+      "transit_checks": [
+        {
+          "rank": 1,
+          "passed": true,
+          "margin_mm": 17.77696269750595,
+          "seconds": 1.358467701007612
+        }
+      ]
+    },
+    {
+      "label": "clear1_single_candidate2_fast_to_pregrasp",
+      "historical_status": "pass",
+      "replay_solutions": 2,
+      "historical_solutions": 2,
+      "endpoint_ik_seconds": 0.16501096000138205,
+      "transit_checks": [
+        {
+          "rank": 1,
+          "passed": true,
+          "margin_mm": 15.582315951585768,
+          "seconds": 2.690292272003717
+        },
+        {
+          "rank": 2,
+          "passed": true,
+          "margin_mm": 13.184742398560045,
+          "seconds": 2.982083433002117
+        }
+      ]
+    },
+    {
+      "label": "clear1_single_candidate2_fallback1_fast_to_pregrasp",
+      "historical_status": "pass",
+      "replay_solutions": 2,
+      "historical_solutions": 2,
+      "endpoint_ik_seconds": 0.16494141300790943,
+      "transit_checks": [
+        {
+          "rank": 1,
+          "passed": true,
+          "margin_mm": 15.58434437215328,
+          "seconds": 2.6343229389894987
+        },
+        {
+          "rank": 2,
+          "passed": true,
+          "margin_mm": 14.121834516525267,
+          "seconds": 2.5991401610081084
+        }
+      ]
+    },
+    {
+      "label": "clear1_single_candidate2_fallback2_fast_to_pregrasp",
+      "historical_status": "pass",
+      "replay_solutions": 2,
+      "historical_solutions": 2,
+      "endpoint_ik_seconds": 0.16454744199290872,
+      "transit_checks": [
+        {
+          "rank": 1,
+          "passed": true,
+          "margin_mm": 15.582690343260763,
+          "seconds": 2.5264688520110212
+        },
+        {
+          "rank": 2,
+          "passed": true,
+          "margin_mm": 13.939490869641302,
+          "seconds": 2.5460080170014407
+        }
+      ]
+    },
+    {
+      "label": "clear1_single_candidate2_fallback3_fast_to_pregrasp",
+      "historical_status": "pass",
+      "replay_solutions": 2,
+      "historical_solutions": 2,
+      "endpoint_ik_seconds": 0.16513898500124924,
+      "transit_checks": [
+        {
+          "rank": 1,
+          "passed": true,
+          "margin_mm": 15.583988606929777,
+          "seconds": 2.4819439880084246
+        },
+        {
+          "rank": 2,
+          "passed": true,
+          "margin_mm": 13.56586194783449,
+          "seconds": 2.654068265997921
+        }
+      ]
+    }
+  ]
+}

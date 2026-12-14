@@ -101,6 +101,28 @@ def fusion_payload(path, limit):
                 note=f"视角：{names}。同一 camera0 坐标。末级过滤前的融合点云已通过逐视角过滤和适用的桌面裁剪。")
 
 
+def registered_payload(path, limit):
+    """Show post-registration inputs and removed source returns in one frame."""
+    stages = []
+    with np.load(path / "registered_scene.npz", allow_pickle=False) as data:
+        transform = data["T_base_camera"].copy()
+        for key, label in (("scene", "配准后 · 净化场景"),
+                           ("environment", "配准后 · 净化环境输入（目标另列）")):
+            points, colors = data[key + "_points"], data[key + "_colors"]
+            rgb = (np.clip(np.rint(colors * 255), 0, 255).astype(np.uint8)
+                   if len(colors) else np.full(points.shape, (87, 159, 170), dtype=np.uint8))
+            stages.append(cloud_payload(label, points, rgb, limit))
+    removed_file = path / "gripper_fringe_removed.npz"
+    if removed_file.is_file():
+        with np.load(removed_file, allow_pickle=False) as data:
+            points = np.vstack([data[key] for key in data.files]) if data.files else np.empty((0, 3))
+        camera = (points - transform[:3, 3]) @ transform[:3, :3]
+        stages.append(cloud_payload("夹爪邻域 · 已剔除的各视角观测点", camera,
+                                    np.full(camera.shape, (235, 65, 40), dtype=np.uint8), limit))
+    return dict(label=f"夹爪邻域净化 · {path.name}", stages=stages, default=1,
+                note="各面板使用同一配准后虚拟 camera0 坐标。剔除点按原视角分别计数，可能重复；环境输入后续仍会经过规划器过滤。")
+
+
 PAGE = """<!doctype html>
 <html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RGB 与点云过滤对照</title>
@@ -210,6 +232,8 @@ def main():
     groups = [view_payload(p.parent, args.max_display_points) for p in sorted(root.glob("views/*/view.json"))
               if (p.parent / "depth_m.npy").is_file() and (p.parent / "color.png").is_file()]
     groups += [fusion_payload(p.parent, args.max_display_points) for p in sorted(root.glob("fusion/*/fusion.json"))]
+    groups += [registered_payload(p.parent, args.max_display_points)
+               for p in sorted(root.glob("fusion_registered/*/registered_scene.npz"))]
     if not groups:
         parser.error(f"no recorded RGB-D or fusion stages in {root}")
     output = root / "pointcloud-comparison.html"

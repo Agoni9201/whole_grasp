@@ -1,0 +1,40 @@
+{
+  "generator": "graspgenx",
+  "native_full_routes": 0,
+  "refined_full_routes": 0,
+  "input_candidates": 40,
+  "refinement_only_candidates": 39,
+  "route_attempts": 3,
+  "geometry_samples": 1218,
+  "attempts": [
+    {
+      "idx": 0,
+      "family": "level_jaws",
+      "generator_index": 34,
+      "from_table_rejected_pool": false,
+      "advance_m": 0.0,
+      "accepted": false,
+      "reason": "width_sign=+1:stage-aware attempts=4 failures={'pregrasp': 4}: pregrasp:PlanNotExecutable:target_refine0_1_candidate0_direct beam exhausted at stage 1/3 (target_refine0_1_candidate0_to_pregrasp): parent=1:PlanNotExecutable:target_refine0_1_candidate0_to_pregrasp_plan IK failed: no valid joint solution for target flange pose | pregrasp:PlanNotExecutable:target_refine0_1_candidate0_fallback1_direct beam exhausted at stage 1/3 (target_refine0_1_candidate0_fallback1_to_pregrasp): parent=1:PlanNotExecutable:target_refine0_1_candidate0_fallback1_to_pregrasp_plan IK failed: no valid joint solution for target flange pose"
+    },
+    {
+      "idx": 0,
+      "family": "tilt30",
+      "generator_index": 34,
+      "from_table_rejected_pool": false,
+      "advance_m": 0.0,
+      "accepted": false,
+      "reason": "width_sign=+1:stage-aware attempts=4 failures={'pregrasp': 4}: pregrasp:PlanNotExecutable:target_refine0_2_candidate0_direct beam exhausted at stage 1/3 (target_refine0_2_candidate0_to_pregrasp): parent=1:PlanNotExecutable:target_refine0_2_candidate0_to_pregrasp_plan IK failed: no valid joint solution for target flange pose | pregrasp:PlanNotExecutable:target_refine0_2_candidate0_fallback1_direct beam exhausted at stage 1/3 (target_refine0_2_candidate0_fallback1_to_pregrasp): parent=1:PlanNotExecutable:target_refine0_2_candidate0_fallback1_to_pregrasp none of 6 retained IK solution(s) passed joint-margin and motion-path validation: rank=1:UnsafeMotionTarget:target_refine0_2_candidate0_fallback1_to_pregrasp gripper_finger_-1 gets within -3.8mm of environment at sample 144; required >= 1.0mm | rank=2:UnsafeMotionTarget:target_refine0_2_candidate0_fallback1_to_pregrasp_ik_option2 gripper_finger_-1 gets within -3.9mm of environment at sample 144; required >= 1.0mm | rank=3:UnsafeMotionTarget:target_refine0_2_candidate0_fallback1_to_pregrasp_ik_option3 gripper_finger_-1 gets within -4.0mm of environment at sample 144; required >= 1.0mm | rank=4:UnsafeMotionTarget:target_refine0_2_candidate0_fallback1_to_pregrasp_ik_option4 gripper_finger_-1 gets within -4.3mm of environment at sample 143; required >= 1.0mm | rank=5:UnsafeMotionTarget:target_refine0_2_candidate0_fallback1_to_pregrasp_ik_option5 largest joint sweep 180.30deg exceeds motion limit 180.00deg | rank=6:UnsafeMotionTarget:target_refine0_2_candidate0_fallback1_to_pregrasp_ik_option6 largest joint sweep 183.45deg exceeds motion limit 180.00deg"
+    },
+    {
+      "idx": 0,
+      "family": "tilt15",
+      "generator_index": 34,
+      "from_table_rejected_pool": false,
+      "advance_m": 0.005,
+      "accepted": false,
+      "reason": "width_sign=+1:stage-aware attempts=4 failures={'pregrasp': 3, 'grasp': 1}: pregrasp:PlanNotExecutable:target_refine0_3_candidate0_direct beam exhausted at stage 1/3 (target_refine0_3_candidate0_to_pregrasp): parent=1:PlanNotExecutable:target_refine0_3_candidate0_to_pregrasp none of 6 retained IK solution(s) passed joint-margin and motion-path validation: rank=1:UnsafeMotionTarget:target_refine0_3_candidate0_to_pregrasp gripper_finger_-1 gets within -3.8mm of environment at sample 130; required >= 1.0mm | rank=2:UnsafeMotionTarget:target_refine0_3_candidate0_to_pregrasp_ik_option2 gripper_finger_-1 gets within -3.6mm of environment at sample 146; required >= 1.0mm | rank=3:UnsafeMotionTarget:target_refine0_3_candidate0_to_pregrasp_ik_option3 gripper_finger_-1 gets within -3.6mm of environment at sample 146; required >= 1.0mm | rank=4:UnsafeMotionTarget:target_refine0_3_candidate0_to_pregrasp_ik_option4 largest joint sweep 183.60deg exceeds motion limit 180.00deg | rank=5:UnsafeMotionTarget:target_refine0_3_candidate0_to_pregrasp_ik_option5 gripper_finger_-1 gets within -3.7mm of environment at sample 178; required >= 1.0mm | rank=6:UnsafeMotionTarget:target_refine0_3_candidate0_to_pregrasp_ik_option6 gripper_finger_-1 gets within -3.6mm of environment at sample 177; required >= 1.0mm | pregrasp:PlanNotExecutable:target_refine0_3_candidate0_fallback1_direct beam exhausted at stage 1/3 (target_refine0_3_candidate0_fallback1_to_pregrasp): parent=1:PlanNotExecutable:target_refine0_3_candidate0_fallback1_to_pregrasp none of 6 retained IK solution(s) passed joint-margin and motion-path validation: rank=1:UnsafeMotionTarget:target_refine0_3_candidate0_fallback1_to_pregrasp gripper_finger_-1 gets within -3.6mm of environment at sample 131; required >= 1.0mm | rank=2:UnsafeMotionTarget:target_refine0_3_candidate0_fallback1_to_pregrasp_ik_option2 gripper_finger_-1 gets within -3.6mm of environment at sample 131; required >= 1.0mm | rank=3:UnsafeMotionTarget:target_refine0_3_candidate0_fallback1_to_pregrasp_ik_option3 gripper_finger_-1 gets within -4.5mm of environment at sample 139; required >= 1.0mm | rank=4:UnsafeMotionTarget:target_refine0_3_candidate0_fallback1_to_pregrasp_ik_option4 gripper_finger_-1 gets within -3.9mm of environment at sample 145; required >= 1.0mm | rank=5:UnsafeMotionTarget:target_refine0_3_candidate0_fallback1_to_pregrasp_ik_option5 largest joint sweep 183.60deg exceeds motion limit 180.00deg | rank=6:UnsafeMotionTarget:target_refine0_3_candidate0_fallback1_to_pregrasp_ik_option6 largest joint sweep 181.93deg exceeds motion limit 180.00deg"
+    }
+  ],
+  "stopped_by_budget": true,
+  "seconds": 67.69854236899846
+}

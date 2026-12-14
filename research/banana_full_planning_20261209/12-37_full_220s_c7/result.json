@@ -1,0 +1,64 @@
+{
+  "run_id": "2026-12-09_12-37-21_152571_p61303",
+  "mode": "full",
+  "full_fallback": true,
+  "refinement_budget_s": 220.0,
+  "environment_points": 21423,
+  "candidate_ids": [
+    7
+  ],
+  "target_points": 2741,
+  "start_q_deg": [
+    -3.3000000000000003,
+    -26.189000000000004,
+    -46.578,
+    113.889,
+    26.035,
+    -4.8660000000000005,
+    56.929
+  ],
+  "initial_seconds": 0.005199638002522988,
+  "refinement_and_hold_seconds": 1.2923118109974894,
+  "planner_seconds": 1.2975114490000124,
+  "valid": [],
+  "route_attempts": [],
+  "refinement": {
+    "generator": "graspgenx",
+    "native_full_routes": 0,
+    "refined_full_routes": 0,
+    "input_candidates": 1,
+    "refinement_only_candidates": 1,
+    "route_attempts": 2,
+    "geometry_samples": 160,
+    "attempts": [
+      {
+        "idx": 7,
+        "family": "vertical",
+        "generator_index": 11,
+        "from_table_rejected_pool": true,
+        "advance_m": 0.0,
+        "accepted": false,
+        "reason": "not eligible for complete preflight"
+      },
+      {
+        "idx": 7,
+        "family": "vertical_flip",
+        "generator_index": 11,
+        "from_table_rejected_pool": true,
+        "advance_m": 0.0,
+        "accepted": false,
+        "reason": "not eligible for complete preflight"
+      }
+    ],
+    "stopped_by_budget": false,
+    "seconds": 1.2920667639991734
+  },
+  "historical_refinement": {
+    "native_full_routes": 0,
+    "refined_full_routes": 0,
+    "route_attempts": 15,
+    "geometry_samples": 1218,
+    "stopped_by_budget": true,
+    "seconds": 64.7957032459999
+  }
+}

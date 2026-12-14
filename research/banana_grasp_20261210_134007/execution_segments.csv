@@ -1,0 +1,5 @@
+﻿phase,label,segments,seconds,maximum_joint_sweep_deg,planned_extra_clearance_mm
+free_open,target_refine3_2_candidate3_fast_to_pregrasp,6,17.177,169.84686713804513,21.092297837138176
+target_approach,target_refine3_2_candidate3_fast_grasp_beam_parent2,2,2.842,8.19012149327311,4.279389839619398
+support_release,target_refine3_2_candidate3_fast_support_release_beam_parent1,1,1.832,3.2226748495045996,1.0020384518124028
+carrying,target_refine3_2_hold_waypoint1,12,17.7,141.1479284295282,5.999999999999998

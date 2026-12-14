@@ -168,6 +168,45 @@ class ExecutionCollisionMonitorTest(unittest.TestCase):
         self.assertEqual(result, safe)
         arm.stop.assert_not_called()
 
+    def test_carrying_hold_ten_mm_total_drop_keeps_environment_checks_and_stops_above_limit(self):
+        for drop, obstacle in ((.0063, False), (.0099, False), (.0101, False), (.0063, True)):
+            with self.subTest(total_drop=drop, obstacle=obstacle):
+                arm = mock.Mock()
+                context = runner._motion_context(
+                    self.context().scene, "carrying", min_tcp_z=.143843 - .006,
+                    runtime_min_tcp_z_slack=.004,
+                    attached_target_tcp=np.array([[.02, .01, 0.]]), closed_gripper_width=.0235,
+                )
+                args = SimpleNamespace(motion_runtime_collision_guard=True,
+                                       _runtime_motion_collision_context=context)
+                floor = dict(margin=.006 - drop, nearest_clearance=.006 - drop,
+                             required_clearance=0., primitive="stage_min_tcp_z", source="path_constraint")
+                environment = dict(margin=-.002 if obstacle else .005,
+                                   nearest_clearance=-.001 if obstacle else .006,
+                                   required_clearance=.001, primitive="gripper_body", source="environment")
+                with mock.patch.object(runner, "_motion_configuration_metrics", side_effect=[floor, environment]) as metrics, \
+                     mock.patch.object(runner, "_persist_runtime_collision_diagnostic") as persist:
+                    if drop > .010 or obstacle:
+                        with self.assertRaises(runner.ControlledMotionStopTriggered):
+                            runner.check_runtime_collision_current(arm, args, "hold", joints=np.zeros(7))
+                        arm.terminate_motion.assert_called_once()
+                        if not obstacle:
+                            stopped = persist.call_args.args[4]
+                            self.assertAlmostEqual(stopped["runtime_total_downward_tolerance"], .010)
+                            self.assertAlmostEqual(stopped["runtime_floor_excess"], .0001)
+                        else:
+                            self.assertEqual(persist.call_args.args[4]["source"], "environment")
+                    else:
+                        result = runner.check_runtime_collision_current(arm, args, "hold", joints=np.zeros(7))
+                        self.assertEqual(result, environment)
+                        arm.terminate_motion.assert_not_called()
+                    self.assertEqual(metrics.call_count, 2)
+                    without_floor = metrics.call_args_list[1].args[1]
+                    self.assertIsNone(without_floor.min_tcp_z)
+                    self.assertIs(without_floor.attached_target_tcp, context.attached_target_tcp)
+                    self.assertEqual(without_floor.closed_gripper_width, .0235)
+                    arm.electronic_emergency_stop.assert_not_called()
+
     def test_active_return_small_floor_dip_rechecks_environment_and_continues(self):
         arm = mock.Mock()
         context = runner._motion_context(
@@ -678,6 +717,45 @@ class ExecutionCollisionMonitorTest(unittest.TestCase):
                 runner.check_runtime_collision_current(arm, args, "support")
         arm.terminate_motion.assert_called_once()
         arm.stop.assert_not_called()
+
+    def test_runtime_support_release_default_allows_ten_mm_total_drop(self):
+        from real_nero_grasp.cli import parse_args
+        with mock.patch("sys.argv", ["main", "--calib-json", "/tmp/unused_calibration.json"]):
+            defaults = parse_args()
+        self.assertAlmostEqual(defaults.motion_support_downward_tolerance
+                               + defaults.motion_runtime_support_drop_slack, 0.010)
+        for configured in (True, False):
+            for drop, should_stop in ((0.0065, False), (0.0099, False), (0.0101, True)):
+                with self.subTest(configured=configured, drop=drop):
+                    arm = mock.Mock()
+                    arm.get_joint_angles.return_value = np.zeros(7)
+                    scene = self.context().scene
+                    release = runner.InitialSupportRelease(
+                        strict_environment_base=scene.environment_base,
+                        support_points_base=np.zeros((1, 3)), start_tcp_pose=np.zeros(6),
+                        strict_after_rise=0.018,
+                        downward_tolerance=defaults.motion_support_downward_tolerance)
+                    context = runner._motion_context(scene, "support_release",
+                        attached_target_tcp=np.zeros((1, 3)), initial_support_release=release)
+                    args = SimpleNamespace(motion_runtime_collision_guard=True,
+                                           _runtime_motion_collision_context=context)
+                    if configured:
+                        args.motion_runtime_support_drop_slack = defaults.motion_runtime_support_drop_slack
+                    safe = dict(margin=0.020, nearest_clearance=0.028,
+                                required_clearance=0.008, primitive="link1_2", source="environment")
+                    samples = [dict(safe, support_rise=0.020),
+                               dict(safe, support_rise=0.020-drop)]
+                    with mock.patch.object(runner, "_motion_configuration_metrics", side_effect=samples), \
+                         mock.patch.object(runner, "_persist_runtime_collision_diagnostic"):
+                        runner.check_runtime_collision_current(arm, args, "support")
+                        if should_stop:
+                            with self.assertRaises(runner.ControlledMotionStopTriggered):
+                                runner.check_runtime_collision_current(arm, args, "support")
+                            arm.terminate_motion.assert_called_once()
+                        else:
+                            runner.check_runtime_collision_current(arm, args, "support")
+                            arm.terminate_motion.assert_not_called()
+                    arm.stop.assert_not_called()
 
     def test_runtime_support_xy_drift_uses_controlled_stop(self):
         arm = mock.Mock()

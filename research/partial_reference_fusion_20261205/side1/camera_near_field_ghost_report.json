@@ -1,0 +1,10 @@
+{
+  "enabled": false,
+  "seed_pixels": 0,
+  "candidate_components": 0,
+  "removed_components": 0,
+  "removed_pixels": 0,
+  "retained_seeded_components": 0,
+  "removed": [],
+  "retained": []
+}

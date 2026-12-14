@@ -25,6 +25,7 @@ _OPTIONAL_CAPTURE_FILES = (
     "depth_support_rejected.png", "depth_support_report.json",
     "movable_contact_mask.png",
     "active_target_appearance_report.json",
+    "active_target_memory_segmentation_report.json", "active_target_memory_mask.png",
 )
 
 
@@ -97,6 +98,7 @@ _INSTANCE_SCALAR_FIELDS = (
     "id", "class_id", "label", "class_label", "score", "confidence",
     "observed_label", "requested_target_class", "is_box_only", "source",
     "visible_area_px", "clear_fallback_largest_visible", "clear_fallback_reason",
+    "active_memory_segmentation", "memory_reference_count", "selection",
 )
 _INSTANCE_GEOMETRY_FIELDS = ("xyxy", "bbox", "box", "center", "center_camera", "center_base")
 _PROCESSING_FIELDS = (
@@ -241,7 +243,7 @@ def save_unfused_view(
     out_dir, view_label, target_cloud, scene_cloud, T_base_camera, *,
     obstacle_cloud=None, capture_dir=None, capture_joints=None,
     intrinsics=None, instance=None, args=None,
-    pose_timing="measured_pre_capture", pose_read_monotonic=None,
+    pose_timing="measured_pre_capture", pose_read_monotonic=None, target_mask=None,
 ):
     """Save a view independently of fusion gates; return a handle for status updates.
 
@@ -339,7 +341,14 @@ def save_unfused_view(
         np.savez(view_dir / "clouds.npz", **arrays)
         for name in (*_CAPTURE_FILES, *_OPTIONAL_CAPTURE_FILES):
             source = None if capture_dir is None else Path(capture_dir) / name
-            if source is not None and source.is_file():
+            if name == "selected_target_mask.png" and target_mask is not None:
+                import cv2
+
+                mask = (np.asarray(target_mask) > 0).astype(np.uint8) * 255
+                if not cv2.imwrite(str(view_dir / name), mask):
+                    raise OSError(f"Could not save {view_dir / name}")
+                metadata["capture_files"][name] = name
+            elif source is not None and source.is_file():
                 shutil.copyfile(source, view_dir / name)
                 metadata["capture_files"][name] = name
             elif name in _CAPTURE_FILES:

@@ -9,6 +9,7 @@ import time
 import numpy as np
 
 from .common import ADAPTER, ASSET_TCP, DEFAULT_IK_URDF, HARDWARE, MARGIN, PRE, PROJECT, dump
+from real_nero_grasp.sim_view_evidence import topdown_tcp
 
 DEFAULT_WORKBENCH_CHECKPOINT = ADAPTER / "outputs/stage2_1201_run01/best.pt"
 
@@ -20,19 +21,6 @@ def model_root():
         if weight.exists() and weight.stat().st_size > 1_000_000:
             return path
     raise FileNotFoundError("Released GraspGen-X generator weights missing")
-
-
-def topdown_tcp(points, plane, yaw):
-    # Depth of the tabletop directly below the observed top center.
-    lo, hi = np.quantile(points, [.01, .99], axis=0)
-    center = (lo+hi)/2
-    table_z = -(plane[:2] @ center[:2]+plane[3])/plane[2]
-    center[2] = (hi[2] + table_z)/2
-    jaw = np.array([-np.sin(yaw), np.cos(yaw), 0.])
-    T = np.eye(4)
-    T[:3, :3] = np.column_stack(([0., 0., -1.], np.cross(jaw, [0., 0., -1.]), jaw))
-    T[:3, 3] = center
-    return T
 
 
 def generate(object_points_base, environment_points_base, q_cur, table_plane_base, T_base_camera,

@@ -1,0 +1,30 @@
+{
+  "method": "exact 5mm voxel-key correspondence after recorded per-view table transforms; source clouds archived before source filtering",
+  "counts": [
+    {
+      "views": [
+        "side1_capture_1"
+      ],
+      "voxels": 18
+    },
+    {
+      "views": [
+        "center"
+      ],
+      "voxels": 49
+    },
+    {
+      "views": [
+        "side2_capture_2"
+      ],
+      "voxels": 41
+    },
+    {
+      "views": [
+        "center",
+        "side2_capture_2"
+      ],
+      "voxels": 3
+    }
+  ]
+}

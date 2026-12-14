@@ -1,0 +1,137 @@
+{
+  "scope": "Offline planning on saved candidates, target and obstacle clouds, and fixed recorded arm joint state. Obstacle arrays were checked against the archived planner inputs. No recapture or physical execution.",
+  "full_policy": "Production progressive planner with full fallback enabled; fast beam/Top-K 2, full beam/Top-K 6.",
+  "timing": "Individual wall-clock planning times. Partitioned coverage has no single sequential wall-clock measurement.",
+  "cases": {
+    "12-37": {
+      "fast": {
+        "record": "12-37_fast/result.json",
+        "planner_seconds": 62.933,
+        "refinement_budget_s": 60.0,
+        "pose_trials": 13,
+        "stopped_by_budget": true,
+        "valid_routes": 0,
+        "full_calls": 0,
+        "full_seconds": 0
+      },
+      "fast_then_full": {
+        "record": "12-37_full/result.json",
+        "planner_seconds": 70.613,
+        "refinement_budget_s": 60.0,
+        "pose_trials": 3,
+        "stopped_by_budget": true,
+        "valid_routes": 0,
+        "full_calls": 16,
+        "full_seconds": 52.819
+      },
+      "extra_seconds": 7.68,
+      "extended_unique_poses": 35,
+      "extended_full_stage_counts": {
+        "beam_stage_1": 81,
+        "beam_stage_2": 17
+      },
+      "extended_runs": [
+        {
+          "record": "12-37_full_360s/result.json",
+          "planner_seconds": 368.775,
+          "refinement_budget_s": 360.0,
+          "pose_trials": 15,
+          "stopped_by_budget": true,
+          "valid_routes": 0,
+          "full_calls": 47,
+          "full_seconds": 283.977
+        },
+        {
+          "record": "12-37_full_220s_c2/result.json",
+          "planner_seconds": 223.429,
+          "refinement_budget_s": 220.0,
+          "pose_trials": 8,
+          "stopped_by_budget": false,
+          "valid_routes": 0,
+          "full_calls": 24,
+          "full_seconds": 171.829
+        },
+        {
+          "record": "12-37_full_220s_c6/result.json",
+          "planner_seconds": 1.247,
+          "refinement_budget_s": 220.0,
+          "pose_trials": 2,
+          "stopped_by_budget": false,
+          "valid_routes": 0,
+          "full_calls": 0,
+          "full_seconds": 0
+        },
+        {
+          "record": "12-37_full_220s_c7/result.json",
+          "planner_seconds": 1.298,
+          "refinement_budget_s": 220.0,
+          "pose_trials": 2,
+          "stopped_by_budget": false,
+          "valid_routes": 0,
+          "full_calls": 0,
+          "full_seconds": 0
+        },
+        {
+          "record": "12-37_full_220s_c11/result.json",
+          "planner_seconds": 233.733,
+          "refinement_budget_s": 220.0,
+          "pose_trials": 5,
+          "stopped_by_budget": true,
+          "valid_routes": 0,
+          "full_calls": 17,
+          "full_seconds": 177.219
+        },
+        {
+          "record": "12-37_full_160s_c11_resume/result.json",
+          "planner_seconds": 109.392,
+          "refinement_budget_s": 160.0,
+          "pose_trials": 3,
+          "stopped_by_budget": false,
+          "valid_routes": 0,
+          "full_calls": 10,
+          "full_seconds": 86.924
+        }
+      ]
+    },
+    "13-08": {
+      "fast": {
+        "record": "13-08_fast/result.json",
+        "planner_seconds": 48.128,
+        "refinement_budget_s": 60.0,
+        "pose_trials": 13,
+        "stopped_by_budget": false,
+        "valid_routes": 0,
+        "full_calls": 0,
+        "full_seconds": 0
+      },
+      "fast_then_full": {
+        "record": "13-08_full/result.json",
+        "planner_seconds": 107.261,
+        "refinement_budget_s": 60.0,
+        "pose_trials": 3,
+        "stopped_by_budget": true,
+        "valid_routes": 0,
+        "full_calls": 11,
+        "full_seconds": 80.845
+      },
+      "extra_seconds": 59.134,
+      "extended_unique_poses": 13,
+      "extended_full_stage_counts": {
+        "beam_stage_1": 15,
+        "beam_stage_2": 5
+      },
+      "extended_runs": [
+        {
+          "record": "13-08_full_300s/result.json",
+          "planner_seconds": 215.612,
+          "refinement_budget_s": 300.0,
+          "pose_trials": 13,
+          "stopped_by_budget": false,
+          "valid_routes": 0,
+          "full_calls": 20,
+          "full_seconds": 166.033
+        }
+      ]
+    }
+  }
+}

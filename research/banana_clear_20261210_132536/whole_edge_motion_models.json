@@ -1,0 +1,195 @@
+[
+  {
+    "label": "lift_linear_whole",
+    "model": "linear",
+    "passed": true,
+    "sampled": {
+      "margin": 0.005002935367643659,
+      "nearest_clearance": 0.005002935367643659,
+      "required_clearance": 0.0,
+      "primitive": "stage_min_tcp_z",
+      "source": "path_constraint",
+      "geometric_nearest_clearance": 0.0016733752563595772,
+      "geometric_required_clearance": -0.01,
+      "geometric_primitive": "gripper_closed_finger_+1",
+      "geometric_source": "environment",
+      "samples": 44,
+      "sample_index": 0,
+      "max_joint_delta_deg": 42.74390883112131,
+      "joint_l2_deg": 64.18005426148427,
+      "final_support_rise": null,
+      "support_strict_latched": false
+    }
+  },
+  {
+    "label": "lift_async_whole",
+    "model": "nero_async",
+    "passed": true,
+    "sampled": {
+      "margin": 0.005002935367643659,
+      "nearest_clearance": 0.005002935367643659,
+      "required_clearance": 0.0,
+      "primitive": "stage_min_tcp_z",
+      "source": "path_constraint",
+      "geometric_nearest_clearance": 0.0016733752563595772,
+      "geometric_required_clearance": -0.01,
+      "geometric_primitive": "gripper_closed_finger_+1",
+      "geometric_source": "environment",
+      "samples": 44,
+      "sample_index": 0,
+      "max_joint_delta_deg": 42.74390883112131,
+      "joint_l2_deg": 64.18005426148427,
+      "final_support_rise": null,
+      "support_strict_latched": false
+    }
+  },
+  {
+    "label": "lift_async_piece_1",
+    "model": "nero_async",
+    "passed": true,
+    "sampled": {
+      "margin": 0.005002935367643659,
+      "nearest_clearance": 0.005002935367643659,
+      "required_clearance": 0.0,
+      "primitive": "stage_min_tcp_z",
+      "source": "path_constraint",
+      "geometric_nearest_clearance": 0.0016733752563595772,
+      "geometric_required_clearance": -0.01,
+      "geometric_primitive": "gripper_closed_finger_+1",
+      "geometric_source": "environment",
+      "samples": 12,
+      "sample_index": 0,
+      "max_joint_delta_deg": 10.685977207780327,
+      "joint_l2_deg": 16.04501356537107,
+      "final_support_rise": null,
+      "support_strict_latched": false
+    }
+  },
+  {
+    "label": "lift_async_piece_2",
+    "model": "nero_async",
+    "passed": true,
+    "sampled": {
+      "margin": 0.027744488573792282,
+      "nearest_clearance": 0.027744488573792282,
+      "required_clearance": 0.0,
+      "primitive": "stage_min_tcp_z",
+      "source": "path_constraint",
+      "geometric_nearest_clearance": 0.022249922156333923,
+      "geometric_required_clearance": -0.01,
+      "geometric_primitive": "gripper_closed_finger_+1",
+      "geometric_source": "environment",
+      "samples": 12,
+      "sample_index": 0,
+      "max_joint_delta_deg": 10.685977207780326,
+      "joint_l2_deg": 16.045013565371068,
+      "final_support_rise": null,
+      "support_strict_latched": false
+    }
+  },
+  {
+    "label": "lift_async_piece_3",
+    "model": "nero_async",
+    "passed": true,
+    "sampled": {
+      "margin": 0.039470335692167284,
+      "nearest_clearance": 0.029470335692167282,
+      "required_clearance": -0.01,
+      "primitive": "gripper_closed_finger_+1",
+      "source": "environment",
+      "nearest_point_base": [
+        -0.3616107404232025,
+        0.11671174317598343,
+        0.07921494543552399
+      ],
+      "capsule_a_base": [
+        -0.4048652283654833,
+        0.13024141866340458,
+        0.16270855599183326
+      ],
+      "capsule_b_base": [
+        -0.3920495770582046,
+        0.1304284384400635,
+        0.09389195839239085
+      ],
+      "capsule_radius": 0.007,
+      "geometric_nearest_clearance": 0.029470335692167282,
+      "geometric_required_clearance": -0.01,
+      "geometric_primitive": "gripper_closed_finger_+1",
+      "geometric_source": "environment",
+      "samples": 12,
+      "sample_index": 0,
+      "max_joint_delta_deg": 10.685977207780331,
+      "joint_l2_deg": 16.04501356537107,
+      "final_support_rise": null,
+      "support_strict_latched": false
+    }
+  },
+  {
+    "label": "lift_async_piece_4",
+    "model": "nero_async",
+    "passed": true,
+    "sampled": {
+      "margin": 0.05959870129823685,
+      "nearest_clearance": 0.04959870129823685,
+      "required_clearance": -0.01,
+      "primitive": "gripper_closed_finger_+1",
+      "source": "environment",
+      "nearest_point_base": [
+        -0.361285001039505,
+        0.11225011944770813,
+        0.08246127516031265
+      ],
+      "capsule_a_base": [
+        -0.4033812361370638,
+        0.13088839796396606,
+        0.19575365646028248
+      ],
+      "capsule_b_base": [
+        -0.3907487157529214,
+        0.131228156459973,
+        0.12690379086201994
+      ],
+      "capsule_radius": 0.007,
+      "geometric_nearest_clearance": 0.04959870129823685,
+      "geometric_required_clearance": -0.01,
+      "geometric_primitive": "gripper_closed_finger_+1",
+      "geometric_source": "environment",
+      "samples": 12,
+      "sample_index": 0,
+      "max_joint_delta_deg": 10.685977207780324,
+      "joint_l2_deg": 16.045013565371065,
+      "final_support_rise": null,
+      "support_strict_latched": false
+    }
+  },
+  {
+    "label": "transit_async_whole",
+    "model": "nero_async",
+    "passed": true,
+    "sampled": {
+      "margin": 0.0017910169921815395,
+      "nearest_clearance": 0.0027910169921815395,
+      "required_clearance": 0.001,
+      "primitive": "gripper_finger_-1",
+      "source": "environment",
+      "nearest_point_base": [
+        -0.3707723617553711,
+        0.010320167988538742,
+        0.09461966902017593
+      ],
+      "gripper_geometry": "finger_cad",
+      "cad_padding_m": 0.001,
+      "geometric_nearest_clearance": 0.0027910169921815395,
+      "geometric_required_clearance": 0.001,
+      "geometric_primitive": "gripper_finger_-1",
+      "geometric_source": "environment",
+      "samples": 144,
+      "sample_index": 41,
+      "max_joint_delta_deg": 142.74403896279046,
+      "joint_l2_deg": 192.29188709632447,
+      "final_support_rise": null,
+      "support_strict_latched": false
+    }
+  }
+]

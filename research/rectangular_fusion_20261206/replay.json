@@ -1,0 +1,96 @@
+{
+  "mode": "CPU reconstruction of saved RGB-D, not an exact original selected-mask replay",
+  "source_run": "2026-12-06_11-41-26_224132_p98937",
+  "source_points": [
+    4410,
+    1204
+  ],
+  "baseline_ref": "de0a511095225bd699a66553e3cc8d01dfa86979",
+  "baseline_capture_keep": false,
+  "current_capture_keep": true,
+  "registration_keep": [
+    true,
+    true
+  ],
+  "diagnostic_keep": [
+    true,
+    true
+  ],
+  "surface_evidence": {
+    "accepted": true,
+    "reason": "adjacent_measured_faces",
+    "angle_deg": 87.47025146238244,
+    "reference_plane_fraction": 0.985969387755102,
+    "source_plane_fraction": 1.0,
+    "reference_plane_p95_m": 0.0023118694798975794,
+    "source_plane_p95_m": 0.000957701370111496,
+    "boundary_gap_m": 0.008808232915222366,
+    "boundary_tolerance_m": 0.015,
+    "edge_common_extent_m": 0.06775101380458931,
+    "edge_coverage": 0.8975477077845364,
+    "source_face_depth_m": 0.06538336989624109,
+    "maximum_face_depth_m": 0.25063432260453217
+  },
+  "target_transform": [
+    [
+      0.9999543764345331,
+      -0.0011170784031307186,
+      0.009486684629799793,
+      -0.0003637878658612463
+    ],
+    [
+      0.0008913476264072025,
+      0.9997171640339294,
+      0.023765467286935103,
+      -0.0007190400998601527
+    ],
+    [
+      -0.00951054934443426,
+      -0.02375592708775524,
+      0.9996725490776309,
+      -0.0018063566071458682
+    ],
+    [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ]
+  ],
+  "background_transform": [
+    [
+      0.9999543764345331,
+      -0.0011170784031307186,
+      0.009486684629799793,
+      -0.0003637878658612463
+    ],
+    [
+      0.0008913476264072025,
+      0.9997171640339294,
+      0.023765467286935103,
+      -0.0007190400998601527
+    ],
+    [
+      -0.00951054934443426,
+      -0.02375592708775524,
+      0.9996725490776309,
+      -0.0018063566071458682
+    ],
+    [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ]
+  ],
+  "fusion_stats": {
+    "input_views": 2,
+    "raw_points": 5614,
+    "view_representatives": 2050,
+    "fused_voxels": 2050,
+    "retained_points": 2050,
+    "multi_view_voxels": 0,
+    "removed_isolated": 0,
+    "voxel_size": 0.0025
+  }
+}

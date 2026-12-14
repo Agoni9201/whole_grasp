@@ -17,6 +17,7 @@ from .table_workspace import (enabled as table_workspace_enabled, initialize as 
 
 def fit_table_reference(points, center_xy, reference_z, *, reference_plane=None, min_points=500,
                         max_tilt_deg=6., max_height_shift=.030):
+    """Fit a tabletop supported by an absolute inlier count or a dominant share of the ROI."""
     import open3d as o3d
     points = np.asarray(points, float).reshape(-1, 3)
     center_xy = np.asarray(center_xy, float).reshape(2)
@@ -29,19 +30,27 @@ def fit_table_reference(points, center_xy, reference_z, *, reference_plane=None,
            & (np.linalg.norm(points[:, :2] - center_xy, axis=1) < .30)
            & (np.abs(points[:, 2] - ref_height) < .10))
     local = points[roi]
-    if len(local) < min_points:
+    ransac_points = 3
+    if len(local) < ransac_points:
         raise ValueError("Insufficient measured table points for physical reference")
     cloud = o3d.geometry.PointCloud(o3d.utility.Vector3dVector(local))
     o3d.utility.random.seed(0)
-    plane, indices = cloud.segment_plane(.0025, 3, 500)
+    plane, indices = cloud.segment_plane(.0025, ransac_points, 500)
+    if len(indices) < ransac_points:
+        raise ValueError("Insufficient measured table inliers for physical reference")
     n, d = np.array(plane[:3]), float(plane[3])
     if n[2] < 0:
         n, d = -n, -d
     tilt = float(np.rad2deg(np.arccos(np.clip(n @ reference_plane.normal, -1, 1))))
     if tilt > max_tilt_deg or n[2] <= 0:
         raise ValueError(f"Table normal tilt {tilt:.2f}deg exceeds {max_tilt_deg:.1f}deg")
-    if len(indices) < min_points or len(indices) / len(local) < .60:
-        raise ValueError("Dominant plane has insufficient table support")
+    inlier_ratio = len(indices) / len(local)
+    if len(indices) < min_points and inlier_ratio < .60:
+        raise ValueError(
+            f"Dominant plane has insufficient table support "
+            f"({len(indices)}/{len(local)} inliers, {inlier_ratio:.1%}; "
+            f"requires at least {min_points} inliers or 60%)"
+        )
     inliers = local[indices]
     if np.linalg.eigvalsh(np.cov(inliers[:, :2], rowvar=False)).min() < .001:
         raise ValueError("Table support is too narrow to determine a stable plane")
@@ -57,7 +66,7 @@ def fit_table_reference(points, center_xy, reference_z, *, reference_plane=None,
     transform[:3, :3] = rotation
     transform[:3, 3] = np.r_[center_xy, ref_height] - rotation @ source_pivot
     report = dict(plane=[*n.tolist(), d], roi_points=len(local), inliers=len(indices),
-                  inlier_ratio=len(indices) / len(local),
+                  inlier_ratio=inlier_ratio,
                   plane_fit_rms_m=float(np.sqrt(np.mean((inliers @ n + d) ** 2))),
                   max_correction_tilt_deg=float(max_tilt_deg),
                   max_correction_height_shift_m=float(max_height_shift),
@@ -112,7 +121,22 @@ def _registered_movable_occupancy(environment, views, reference):
     return points[np.fromiter((tuple(key) in movable for key in keys), dtype=bool, count=len(keys))]
 
 
-def build_table_reference(args, capture_dir, T_base_camera, output_dir):
+def _archive_fringe_diagnostics(args, output_dir, capture_name):
+    root = getattr(args, "_pointcloud_diagnostic_dir", None)
+    if not bool(getattr(args, "motion_gripper_fringe_filter", False)) or root is None:
+        return
+    import shutil
+    destination = Path(root) / "fusion_registered" / capture_name
+    try:
+        destination.mkdir(parents=True, exist_ok=True)
+        for filename in ("table_reference_report.json", "registered_scene.npz", "gripper_fringe_removed.npz"):
+            shutil.copyfile(Path(output_dir) / filename, destination / filename)
+    except OSError as exc:
+        print(f"[cloud][diagnostics][warn] registered fringe audit not archived: {exc}")
+
+
+def build_table_reference(args, capture_dir, T_base_camera, output_dir, *,
+                          planning_target_camera=None, planning_target_colors=None):
     """Numerical worker entry: preserve raw archives and register ALL safety views."""
     import open3d as o3d
     from .pointcloud_fusion import fuse_dynamic_environment_clouds
@@ -124,31 +148,59 @@ def build_table_reference(args, capture_dir, T_base_camera, output_dir):
         raise ValueError("Confirmed physical reference must match the configured table guard height")
     capture_dir, output_dir = Path(capture_dir), Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
+    entries = [(path.parent, json.loads(path.read_text()))
+               for path in sorted((capture_dir / "multiview_raw").glob("*/metadata.json"))]
+    strategy = getattr(args, "active_view_strategy", "legacy")
+    # A clear object's extra observations may still come from the legacy
+    # observer. Under sim_evidence_nbv, those views supplement the initial anchor.
+    sim_evidence = strategy == "sim_evidence_nbv"
+    direct = sim_evidence or (
+        strategy == "probabilistic_nbv" and all(meta["view_label"] != "center" for _, meta in entries)
+    )
+    anchor_name = "initial" if direct else "center"
     anchors, sides = {}, []
-    for path in sorted((capture_dir / "multiview_raw").glob("*/metadata.json")):
-        meta = json.loads(path.read_text())
+    accepted_sides = 0
+    for folder, meta in entries:
         name = meta["view_label"]
-        if name in {"initial", "center"}:
+        if direct and meta.get("archive_status") != "complete":
+            raise ValueError(f"Incomplete physical table reference archive: {name}")
+        if name == "initial" or (name == "center" and not sim_evidence):
             if name in anchors:
                 raise ValueError(f"Ambiguous archived view: {name}")
-            anchors[name] = path.parent
-        elif name.startswith("side"):
+            anchors[name] = folder
+        elif (direct and name.startswith("nbv_") and name[4:].isdigit()) or (
+            not direct and name.startswith("side")
+        ) or (
+            sim_evidence and (name == "center" or name.startswith("side"))
+        ):
             # A rejected side capture may be retried with the same label.
             # Keep every capture's obstacles, including rejected target views.
-            sides.append((name, path.parent))
+            sides.append((name, folder))
+            accepted_sides += int(bool(meta.get("status", {}).get("fusion_used", False)))
         else:
-            raise ValueError(f"Unsupported centered observation label: {name}")
-    if set(anchors) != {"initial", "center"}:
-        raise ValueError("Physical table reference needs initial and centered raw archives")
-    if (int(args.active_side_view_count) > 0 and not sides
-            and not (getattr(args, 'active_grasp_feedback', False)
-                     and getattr(args, 'feedback_min_sides', 1) == 0)):
-        raise ValueError("Physical multiview table reference needs archived side observations")
-    views = [(name, anchors[name]) for name in ("initial", "center")]
+            raise ValueError(f"Unsupported table reference observation label: {name}")
+    if direct:
+        if "initial" not in anchors:
+            raise ValueError("Physical table reference needs the initial raw archive")
+        required = int(getattr(args, "grasp_required_view_count", 0))
+        if 1 + accepted_sides < required:
+            raise ValueError(f"Physical table reference needs {required} accepted views; "
+                             f"found {1 + accepted_sides} raw archives used for fusion")
+        anchor_names = ("initial",)
+    else:
+        if set(anchors) != {"initial", "center"}:
+            raise ValueError("Physical table reference needs initial and centered raw archives")
+        if (int(args.active_side_view_count) > 0 and not sides
+                and not (getattr(args, 'active_grasp_feedback', False)
+                         and getattr(args, 'feedback_min_sides', 1) == 0)):
+            raise ValueError("Physical multiview table reference needs archived side observations")
+        anchor_names = ("initial", "center")
+    views = [(name, anchors[name]) for name in anchor_names]
     views.extend((f"{name}_capture_{index}", folder)
                  for index, (name, folder) in enumerate(sides, start=1))
     scenes, obstacles, targets, corrections, reports = [], [], [], {}, []
     display_targets = []
+    observation_metadata = []
     movable_views = []
     movable_classes = getattr(args, "grasp_movable_contact_classes", ())
     for name, folder in views:
@@ -175,8 +227,8 @@ def build_table_reference(args, capture_dir, T_base_camera, output_dir):
                 clouds[index] = clouds[index].select_by_index(np.flatnonzero(keep).tolist())
                 if not len(clouds[index].points):
                     raise ValueError(f"Self filtering removed all {kind} points for {name}")
-        side_view = name.startswith("side")
-        anchor = corrections["center"] if side_view else np.eye(4)
+        side_view = name not in anchor_names
+        anchor = corrections[anchor_name] if side_view else np.eye(4)
         for cloud in clouds:
             cloud.transform(anchor)
         fit_options = (
@@ -200,15 +252,16 @@ def build_table_reference(args, capture_dir, T_base_camera, output_dir):
                     raise ValueError(f"Table workspace removed all registered {kind} in {name}")
                 workspace_counts[kind] = dict(input=len(points), kept=int(keep.sum()))
                 clouds[index] = clouds[index].select_by_index(np.flatnonzero(keep).tolist())
-        # The center establishes the absolute table frame. Side observations
+        # The reference observation establishes the absolute table frame. Side observations
         # are bounded by their remaining error in that frame, not by applying
         # the absolute center budget to the sum of both corrections.
         residual_plane = np.asarray(report["plane"], dtype=float)
         raw_normal = anchor[:3, :3].T @ residual_plane[:3]
         raw_d = float(residual_plane[3] + residual_plane[:3] @ anchor[:3, 3])
         report.update(
-            center_anchor_applied=side_view,
-            center_anchor_transform=anchor.tolist(),
+            anchor_view=anchor_name,
+            anchor_applied=side_view,
+            anchor_transform=anchor.tolist(),
             residual_tilt_before_deg=report["tilt_deg"],
             residual_height_before_m=report["height_at_target_m"],
             plane=[*raw_normal.tolist(), raw_d],
@@ -216,10 +269,13 @@ def build_table_reference(args, capture_dir, T_base_camera, output_dir):
             height_at_target_m=float(-(raw_normal[:2] @ np.median(target, axis=0)[:2] + raw_d) / raw_normal[2]),
             T_registration=(correction @ anchor).tolist(),
         )
+        if not direct:
+            report.update(center_anchor_applied=side_view, center_anchor_transform=anchor.tolist())
         scenes.append(clouds[0]); obstacles.append(clouds[1]); targets.append(np.asarray(clouds[2].points))
         display_targets.append(o3d.geometry.PointCloud(clouds[2]))
         corrections[name] = correction @ anchor
-        report.update(view=name, source=str(folder), plane_fit_source="non_target_obstacle_cloud",
+        report.update(view=name, source=str(folder), capture_source_dir=metadata.get("capture_source_dir"),
+                      plane_fit_source="non_target_obstacle_cloud",
                       table_workspace_crop=workspace_counts,
                       robot_self_removed=self_removed,
                       robot_self_filter_applied=bool(self_removed),
@@ -232,17 +288,82 @@ def build_table_reference(args, capture_dir, T_base_camera, output_dir):
             movable_views.append((points, movable))
             report["movable_contact_observations"] = int(np.count_nonzero(movable))
         reports.append(report)
+        observation_metadata.append(metadata)
         print(f"[table-reference] {name}: measured_table={report['height_at_target_m']*1000:.1f}mm "
               f"reference={reference*1000:.1f}mm tilt_before={report['tilt_deg']:.2f}deg correction=applied; "
-              f"center_anchor={side_view} residual_height={report['residual_height_before_m']*1000:.1f}mm "
+              f"anchor={anchor_name} anchor_applied={side_view} residual_height={report['residual_height_before_m']*1000:.1f}mm "
               f"residual_tilt={report['residual_tilt_before_deg']:.2f}deg; "
               f"fit_support={report['inlier_ratio']:.3f} rms={report['plane_fit_rms_m']*1000:.2f}mm; "
               "target and full obstacle cloud registered together")
-    registered_camera = corrections["center"] @ np.asarray(T_base_camera, float)
+    registered_camera = corrections[anchor_name] @ np.asarray(T_base_camera, float)
+    if planning_target_camera is not None:
+        current_target = np.asarray(planning_target_camera, dtype=float).reshape(-1, 3)
+        if not len(current_target) or not np.isfinite(current_target).all():
+            raise ValueError("Residual cleanup requires a finite nonempty current planning target")
+        current_target = current_target @ registered_camera[:3, :3].T + registered_camera[:3, 3]
+        current_target_colors = (np.empty((0, 3)) if planning_target_colors is None
+                                 else np.asarray(planning_target_colors, dtype=float).reshape(-1, 3))
+        if len(current_target_colors) not in (0, len(current_target)) or not np.isfinite(current_target_colors).all():
+            raise ValueError("Current planning target colors must match its points")
+        protection_source = "current_fused_planning_target"
+    else:
+        # Numerical callers without a fused target can use the verified anchor,
+        # never a union that gives stale initial/failed-side targets immunity.
+        current_target = targets[anchor_names.index(anchor_name)]
+        protection_source = f"registered_{anchor_name}_target"
+    fringe_report = dict(enabled=bool(getattr(args, "motion_gripper_fringe_filter", False)))
+    if fringe_report["enabled"]:
+        from .gripper_fringe import load_observation, filter_views
+        observations = [load_observation(
+            folder, corrections[name] @ np.asarray(metadata["T_base_camera"]), name,
+            min_depth=float(getattr(args, "min_depth", .05)),
+            max_depth=float(getattr(args, "max_depth", 1.5)))
+            for (name, folder), metadata in zip(views, observation_metadata)]
+        # Filter the original source rows of both consumers before occupancy
+        # fusion, so removed returns cannot reappear in display/legacy routes.
+        source_points = [np.vstack([np.asarray(scene.points), np.asarray(obstacle.points)])
+                         for scene, obstacle in zip(scenes, obstacles)]
+        masks, audit = filter_views(
+            source_points, observations, np.vstack(targets),
+            fringe_px=float(getattr(args, "motion_gripper_fringe_distance_px", 100.)),
+            max_camera_depth=float(getattr(args, "motion_gripper_fringe_max_depth", .350)),
+            free_depth_margin=float(getattr(args, "motion_gripper_fringe_free_depth_margin", .030)),
+            table_plane=ref_plane.to_list(),
+            multiview_residual=bool(getattr(args, "motion_multiview_residual_filter", True)),
+            residual_target_base=current_target)
+        fringe_report.update(audit)
+        fringe_report["residual_target_protection_source"] = protection_source
+        fringe_report["residual_protected_target_points"] = len(current_target)
+        removed_arrays = {}
+        for index, (mask, row) in enumerate(zip(masks, audit["source_views"])):
+            split = len(scenes[index].points)
+            scene_keep, obstacle_keep = mask[:split], mask[split:]
+            name, _ = views[index]
+            row.update(view=name, scene_removed_points=int((~scene_keep).sum()),
+                       obstacle_removed_points=int((~obstacle_keep).sum()))
+            removed_arrays[name] = np.asarray(obstacles[index].points)[~obstacle_keep]
+            scenes[index] = scenes[index].select_by_index(np.flatnonzero(scene_keep).tolist())
+            obstacles[index] = obstacles[index].select_by_index(np.flatnonzero(obstacle_keep).tolist())
+            if movable_classes:
+                points, tags = movable_views[index]
+                movable_views[index] = points[obstacle_keep], tags[obstacle_keep]
+        fringe_report["registered_observations"] = [dict(
+            view=name, T_base_camera=(corrections[name] @ np.asarray(metadata["T_base_camera"])).tolist(),
+            capture_source_dir=metadata.get("capture_source_dir"))
+            for (name, _), metadata in zip(views, observation_metadata)]
+        np.savez_compressed(output_dir / "gripper_fringe_removed.npz", **removed_arrays)
+        print("[table-reference][gripper-fringe] "
+              f"pose_groups={len(audit['pose_groups'])} "
+              f"removed_obstacle_points={sum(row['obstacle_removed_points'] for row in audit['source_views'])} "
+              f"component_rejected={audit['component_consensus']['removed_components']} "
+              f"component_additional_source_rows={sum(row.get('component_additional_removed_points', 0) for row in audit['source_views'])} "
+              f"multiview_residual_additional_rows={sum(row.get('residual_additional_removed_points', 0) for row in audit['source_views'])} "
+              "target/table/structure_guards=on")
     if table_workspace_enabled(args):
         args.table_workspace_registered = True
     environment = fuse_dynamic_environment_clouds(
-        [name for name, _ in views], obstacles, args, target_base=np.vstack(targets),
+        [name for name, _ in views], obstacles, args,
+        target_base=current_target if planning_target_camera is not None else np.vstack(targets),
         target_center_base=np.median(targets[0], axis=0),
         map_id="physical_table_reference", generation=2)
     if movable_classes:
@@ -254,7 +375,8 @@ def build_table_reference(args, capture_dir, T_base_camera, output_dir):
     for scene, obstacle in zip(scenes, obstacles):
         world_scene += scene
         world_obstacles += obstacle
-    if bool(getattr(args, "motion_compact_noise_filter", False)) or table_workspace_enabled(args):
+    if (bool(getattr(args, "motion_compact_noise_filter", False))
+            or table_workspace_enabled(args) or fringe_report["enabled"]):
         # Display and legacy consumers must see the same occupancy as planning.
         # Raw per-view XYZ/RGB archives are kept untouched for later review.
         from scipy.spatial import cKDTree
@@ -266,8 +388,24 @@ def build_table_reference(args, capture_dir, T_base_camera, output_dir):
         if colors is not None:
             world_obstacles.colors = o3d.utility.Vector3dVector(colors)
         world_scene = o3d.geometry.PointCloud(world_obstacles)
-        for target in display_targets:
-            world_scene += target
+        if planning_target_camera is not None:
+            # Display the same current target used by the planner instead of
+            # reintroducing old raw target positions into the cleaned preview.
+            current_cloud = o3d.geometry.PointCloud(o3d.utility.Vector3dVector(current_target))
+            if len(current_target_colors):
+                current_cloud.colors = o3d.utility.Vector3dVector(current_target_colors)
+            else:
+                # Legacy numerical callers can omit colors. Keep the preview
+                # colored using measured source RGB rather than dropping all
+                # environment colors when combining point clouds.
+                raw_target = np.vstack([np.asarray(cloud.points) for cloud in display_targets])
+                raw_colors = np.vstack([np.asarray(cloud.colors) for cloud in display_targets])
+                if len(raw_colors) == len(raw_target):
+                    current_cloud.colors = o3d.utility.Vector3dVector(raw_colors[cKDTree(raw_target).query(current_target)[1]])
+            world_scene += current_cloud
+        else:
+            for target in display_targets:
+                world_scene += target
     world_scene.transform(np.linalg.inv(registered_camera))
     world_obstacles.transform(np.linalg.inv(registered_camera))
     arrays = dict(T_base_camera=registered_camera,
@@ -285,31 +423,39 @@ def build_table_reference(args, capture_dir, T_base_camera, output_dir):
     report = dict(reference_is_caller_confirmed=True, physical_table_z_m=reference,
                   physical_table_plane_base=ref_plane.to_list(),
                   table_workspace_state=getattr(args, "table_workspace_state", None),
-                  scope="center-aligned single/multiview target; all captured obstacle views registered",
+                  scope=f"{anchor_name}-aligned single/multiview target; all captured obstacle views registered",
+                  anchor_view=anchor_name,
                   target_fusion_preserved=True,
                   handeye_file_changed=False, collision_clearance_changed=False,
                   movable_contact_classes=list(movable_classes),
                   movable_contact_voxels=0 if environment.movable_contact_base is None else len(environment.movable_contact_base),
                   original_camera_transform=np.asarray(T_base_camera).tolist(),
                   registered_virtual_camera_transform=registered_camera.tolist(),
+                  gripper_fringe_filter=fringe_report,
                   views=reports, environment_map_metadata=map_metadata)
     report_path = output_dir / "table_reference_report.json"
     report_path.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
+    _archive_fringe_diagnostics(args, output_dir, capture_dir.name)
     return str(report_path)
 
 
 def prepare_table_referenced_scene(args, target, scene, T_base_camera, out_dir):
-    from .planning_process import checked_request, config_snapshot
+    from .planning_process import checked_request, config_snapshot, planning_health_check
     from .types import DynamicEnvironmentMap, PlanNotExecutable
     from .visualization import get_o3d
     output = Path(out_dir) / "table_reference"
     output.mkdir(parents=True, exist_ok=True)
     result = checked_request("physical_table_reference", dict(
-        config=config_snapshot(args), capture_dir=str(out_dir),
-        T_base_camera=np.asarray(T_base_camera, float), output_dir=str(output)), args)
+        config=config_snapshot(args), capture_dir=str(getattr(args, "_probabilistic_nbv_capture_dir", out_dir)),
+        T_base_camera=np.asarray(T_base_camera, float), output_dir=str(output),
+        planning_target_camera=np.asarray(target.points, float).copy(),
+        planning_target_colors=np.asarray(target.colors, float).copy()), args)
     if not result["ok"]:
         raise PlanNotExecutable(result["reason"])
     report = json.loads(Path(result["report"]).read_text())
+    # The numerical worker's config snapshot deliberately omits private
+    # diagnostic paths. Archive in the parent before compact cleanup runs.
+    _archive_fringe_diagnostics(args, output, Path(out_dir).name)
     if table_workspace_enabled(args):
         args.table_workspace_state = report["table_workspace_state"]
         args.table_workspace_registered = True
@@ -326,6 +472,9 @@ def prepare_table_referenced_scene(args, target, scene, T_base_camera, out_dir):
         environment_map = DynamicEnvironmentMap(**metadata)
         registered_camera = data["T_base_camera"].copy()
     args._grasp_table_reference_report = result["report"]
+    grasp_evidence = getattr(args, "_grasp_collision_evidence", None)
+    if grasp_evidence is not None:
+        grasp_evidence.table_reference_report = result["report"]
     state = getattr(args, "_experiment_log_state", None)
     if state is not None:
         state["artifacts"]["table_reference_report"] = result["report"]
@@ -337,5 +486,12 @@ def prepare_table_referenced_scene(args, target, scene, T_base_camera, out_dir):
         points_base = points @ registered_camera[:3, :3].T + registered_camera[:3, 3]
         validate_workspace_target(points_base, table_workspace_keep_mask(points_base, args, registered=True), args)
         target = crop_table_cloud(target, registered_camera, args, registered=True)
-    display_scene = motion_scene if bool(getattr(args, "motion_compact_noise_filter", False)) or table_workspace_enabled(args) else scene
+    display_scene = motion_scene if (
+        bool(getattr(args, "motion_compact_noise_filter", False)) or table_workspace_enabled(args)
+        or bool(getattr(args, "motion_gripper_fringe_filter", False))) else scene
+    pending_preview = getattr(args, "_nbv_workspace_preview", None)
+    if pending_preview is not None and Path(out_dir).resolve() == pending_preview[0]:
+        del args._nbv_workspace_preview
+        pending_preview[1](target, motion_environment, registered_camera, report)
+        planning_health_check(args, "registered workspace preview")
     return target, display_scene, registered_camera, motion_scene, motion_environment, environment_map

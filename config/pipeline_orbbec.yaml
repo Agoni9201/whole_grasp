@@ -10,7 +10,7 @@ wrist_camera:
   width: 1280
   height: 720
   fps: 30
-  color_exposure: 70  # RGB manual exposure, in 100 us units (7 ms).
+  color_exposure: 60  # RGB manual exposure, in 100 us units (6 ms).
   depth_width: 1280
   depth_height: 800
   depth_fps: 30
@@ -30,10 +30,12 @@ wrist_camera:
   servo_convention: link7_cam
   servo_mount_frame: feedback_link7
 grasp:
+  # Measured Nero startup observation pose (2026-12-08 14:52).
+  initial_joints_deg: [0.013, 5.200, 0.000, 73.898, 0.357, -0.495, 70.002]
   table_z: -0.005  # Fallback horizontal height (m); superseded by table_plane below.
   # Contact-calibrated physical tabletop plane [nx, ny, nz, d] in base_link (2026-12-03, --contact cad, tilt=1.51deg, rms=1.21mm).
   table_plane: [0.0260103421327, 0.0043780793327, 0.99965208674, 0.00710788653186]
-  yolo_weights: ../models/food18_visible_dual_v2_nov25_best.pt
+  yolo_weights: ../models/food18_visible_dual_v3_nov26_manual_fix_best_renamed.pt
   post_grasp_hold_joints_deg: [-0.002, 0.0, 0.002, 100.6, 0.0, 0.0, 0.0]
 servo:
   target_source: mediapipe

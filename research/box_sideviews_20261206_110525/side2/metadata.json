@@ -1,0 +1,450 @@
+{
+  "schema_version": 1,
+  "view_id": "side2_2026-12-06_11-07-23_561638_b5d9dc82",
+  "view_label": "side2",
+  "created_at": "2026-12-06T11:07:23.561638+08:00",
+  "archived_monotonic": 2618.175677985,
+  "archive_status": "complete",
+  "units": {
+    "points": "metre",
+    "capture_joints": "radian"
+  },
+  "frames": {
+    "camera": "native_color_camera",
+    "base": "base_link"
+  },
+  "transform_convention": "P_base = R_base_camera @ P_camera + t_base_camera",
+  "registration_applied": false,
+  "fusion_applied": false,
+  "pointcloud_processing": "Supplied single-view perception clouds, before multiview registration/fusion; single-view depth refinement, filtering and voxel sampling may already have been applied.",
+  "capture_depth_processing": "depth_m.npy, when available, is SDK depth aligned to color and may be a temporal median checked against the same raw window; see capture_meta.json and depth_support_report.json.",
+  "pose_timing": "measured_pre_capture",
+  "pose_synchronized_to_rgbd": false,
+  "pose_read_monotonic": 2616.354790619,
+  "capture_joints": [
+    0.8719490410038472,
+    0.379504392553647,
+    0.22136010903044082,
+    1.5545298581663094,
+    -0.03146828641345776,
+    0.7638084405502784,
+    0.27111944600479915
+  ],
+  "intrinsics": {
+    "fx": 691.7088623046875,
+    "fy": 691.9697265625,
+    "cx": 642.1622314453125,
+    "cy": 366.2967224121094
+  },
+  "instance": {
+    "label": "box",
+    "score": 0.9588984847068787,
+    "is_box_only": false,
+    "xyxy": [
+      533.05078125,
+      121.47027587890625,
+      732.53369140625,
+      575.246826171875
+    ],
+    "center": [
+      621,
+      366
+    ],
+    "omitted_arrays": {
+      "mask": {
+        "shape": [
+          720,
+          1280
+        ],
+        "dtype": "uint8",
+        "data_omitted": true,
+        "mask_source_file": "selected_target_mask.png"
+      }
+    }
+  },
+  "single_view_processing_settings": {
+    "min_depth": 0.05,
+    "max_depth": 1.5,
+    "voxel_size": 0.0015,
+    "scene_voxel_size": 0.004,
+    "target_outlier_filter": true,
+    "outlier_neighbors": 20,
+    "outlier_std_ratio": 2.0,
+    "orbbec_depth_median_frames": 7,
+    "orbbec_depth_median_min_valid": 5,
+    "orbbec_depth_median_max_mad": 0.004,
+    "camera_self_mask": true,
+    "camera_self_mask_expand_px": 12,
+    "camera_self_mask_calibration": "/home/yx/yx/panda_ws/src/whole-grasp/config/orbbec_self_mask_20261202_cp0f_100mm_reference.json",
+    "camera_self_edge_island_filter": true,
+    "camera_near_field_ghost_filter": false,
+    "camera_near_field_ghost_seed_depth": 0.175,
+    "camera_near_field_ghost_grow_depth": 0.2,
+    "table_workspace_crop": true,
+    "table_workspace_margin": 0.02
+  },
+  "capture_source_dir": "/tmp/whole-grasp-genx-fiuw9hdi/2026-12-06_11-07-22_662752",
+  "clouds": {
+    "target": {
+      "points": 6668,
+      "colors": 6668,
+      "camera_ply": "target_camera.ply",
+      "base_ply": "target_base.ply"
+    },
+    "scene": {
+      "points": 55790,
+      "colors": 55790,
+      "camera_ply": "scene_camera.ply",
+      "base_ply": "scene_base.ply"
+    },
+    "obstacle": {
+      "points": 54675,
+      "colors": 54675,
+      "camera_ply": "obstacle_camera.ply",
+      "base_ply": "obstacle_base.ply"
+    }
+  },
+  "arrays_file": "clouds.npz",
+  "capture_files": {
+    "color.png": "color.png",
+    "depth_m.npy": "depth_m.npy",
+    "capture_meta.json": "capture_meta.json",
+    "selected_target_mask.png": "selected_target_mask.png",
+    "depth_raw_m.npy": "depth_raw_m.npy",
+    "depth_raw_frames.npz": "depth_raw_frames.npz",
+    "camera_self_mask.png": "camera_self_mask.png",
+    "camera_self_mask_overlay.png": "camera_self_mask_overlay.png",
+    "camera_self_mask_report.json": "camera_self_mask_report.json",
+    "depth_sdk_m.npy": "depth_sdk_m.npy",
+    "depth_raw_valid_count.npy": "depth_raw_valid_count.npy",
+    "depth_support_rejected.png": "depth_support_rejected.png",
+    "depth_support_report.json": "depth_support_report.json",
+    "movable_contact_mask.png": "movable_contact_mask.png"
+  },
+  "missing_capture_files": [],
+  "status": {
+    "capture_quality_keep": true,
+    "registration_keep": true,
+    "diagnostic_keep": true,
+    "fusion_used": true
+  },
+  "T_base_camera": [
+    [
+      -0.3315176932610369,
+      0.8000305181688773,
+      -0.5000471868267219,
+      -0.29103725873485753
+    ],
+    [
+      0.9238345471968867,
+      0.38279201589631484,
+      -4.4402235855926e-05,
+      -0.3797865209432346
+    ],
+    [
+      0.19137854754492245,
+      -0.46197558654594845,
+      -0.8659981576049239,
+      0.37219256371358717
+    ],
+    [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ]
+  ],
+  "handeye": {
+    "source_file": "/home/yx/yx/panda_ws/src/whole-grasp/config/2026-11-26_11-11-14_calibration.json",
+    "convention": "flange_camera_xyzw",
+    "snapshot": {
+      "created": "2026-11-26T03:11:14.464601+00:00",
+      "dataset": "datasets/2026-11-26_11-06-01",
+      "excluded_samples": [
+        17
+      ],
+      "method": "PARK",
+      "transform": "camera_to_flange",
+      "parent_frame": "flange",
+      "child_frame": "camera_color_optical_frame",
+      "flange_camera_xyzw": [
+        0.07817630864800165,
+        -0.1016637053536398,
+        -0.008350142733456314,
+        -0.1730144541685535,
+        0.6855647047372945,
+        0.18870421561140152,
+        0.6815113742834447
+      ],
+      "translation_m": [
+        0.07817630864800165,
+        -0.1016637053536398,
+        -0.008350142733456314
+      ],
+      "quaternion_xyzw": [
+        -0.1730144541685535,
+        0.6855647047372945,
+        0.18870421561140152,
+        0.6815113742834447
+      ],
+      "matrix_4x4": [
+        [
+          -0.011216490742097629,
+          -0.4944333450035077,
+          0.8691431744448544,
+          0.07817630864800165
+        ],
+        [
+          0.019982932254112587,
+          0.8689134353184865,
+          0.4945605365792503,
+          -0.1016637053536398
+        ],
+        [
+          -0.9997374018980995,
+          0.02291526285400375,
+          0.00013406853444496852,
+          -0.008350142733456314
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "statistics": {
+        "translation_m": {
+          "mean": 0.0030432245785083412,
+          "median": 0.0031134446829385715,
+          "std": 0.0016002472091203787,
+          "max": 0.0069819310258926294
+        },
+        "rotation_deg": {
+          "mean": 0.4560288473950623,
+          "median": 0.4505013888954832,
+          "std": 0.15852089372516678,
+          "max": 0.8183882469152001
+        }
+      },
+      "all_methods": {
+        "TSAI": {
+          "matrix_4x4": [
+            [
+              -0.010971764627258462,
+              -0.4954163739436468,
+              0.8685863438999561,
+              0.07843397458638096
+            ],
+            [
+              0.01866378084701556,
+              0.8683858470001062,
+              0.4955377725405027,
+              -0.10178194005365022
+            ],
+            [
+              -0.9997656143644162,
+              0.021648028973489747,
+              -0.0002813824876204407,
+              -0.008140981466329102
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "statistics": {
+            "translation_m": {
+              "mean": 0.0030568952417910546,
+              "median": 0.0031909885366951714,
+              "std": 0.0016028867308085137,
+              "max": 0.0068105961271894494
+            },
+            "rotation_deg": {
+              "mean": 0.45593049621496917,
+              "median": 0.45800704595388675,
+              "std": 0.16245717009744115,
+              "max": 0.8297407723485483
+            }
+          },
+          "score": 1.7653439009059548
+        },
+        "PARK": {
+          "matrix_4x4": [
+            [
+              -0.011216490742097629,
+              -0.4944333450035077,
+              0.8691431744448544,
+              0.07817630864800165
+            ],
+            [
+              0.019982932254112587,
+              0.8689134353184865,
+              0.4945605365792503,
+              -0.1016637053536398
+            ],
+            [
+              -0.9997374018980995,
+              0.02291526285400375,
+              0.00013406853444496852,
+              -0.008350142733456314
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "statistics": {
+            "translation_m": {
+              "mean": 0.0030432245785083412,
+              "median": 0.0031134446829385715,
+              "std": 0.0016002472091203787,
+              "max": 0.0069819310258926294
+            },
+            "rotation_deg": {
+              "mean": 0.4560288473950623,
+              "median": 0.4505013888954832,
+              "std": 0.15852089372516678,
+              "max": 0.8183882469152001
+            }
+          },
+          "score": 1.7587681028455455
+        },
+        "HORAUD": {
+          "matrix_4x4": [
+            [
+              -0.011221381275820258,
+              -0.4944903631468993,
+              0.8691106726747246,
+              0.07818843961715069
+            ],
+            [
+              0.020010579314157284,
+              0.8688802904302119,
+              0.4946176479033303,
+              -0.10167386220448404
+            ],
+            [
+              -0.9997367940201944,
+              0.022941701261210312,
+              0.0001450016098745177,
+              -0.008357938791865867
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "statistics": {
+            "translation_m": {
+              "mean": 0.003043883245592131,
+              "median": 0.003115408118061771,
+              "std": 0.001600634191499557,
+              "max": 0.006979361610044671
+            },
+            "rotation_deg": {
+              "mean": 0.4560357821126638,
+              "median": 0.44958597693478664,
+              "std": 0.15849334978524385,
+              "max": 0.8177983184937477
+            }
+          },
+          "score": 1.7591275412848009
+        },
+        "ANDREFF": {
+          "matrix_4x4": [
+            [
+              -0.01086255002180267,
+              -0.49456731756331496,
+              0.8690714432112303,
+              0.08699533484913385
+            ],
+            [
+              0.020838773027995028,
+              0.8688220032488284,
+              0.4946858318259988,
+              -0.09395372391845078
+            ],
+            [
+              -0.9997238371398931,
+              0.023483932143478103,
+              0.0008685536074328551,
+              -0.009538823209650892
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "statistics": {
+            "translation_m": {
+              "mean": 0.00574798952408679,
+              "median": 0.004817731195077507,
+              "std": 0.0031691177329124702,
+              "max": 0.013464524961244694
+            },
+            "rotation_deg": {
+              "mean": 0.4565793047140154,
+              "median": 0.44722755802906333,
+              "std": 0.15741658301973316,
+              "max": 0.8063710878546848
+            }
+          },
+          "score": 3.3265343159322036
+        },
+        "DANIILIDIS": {
+          "matrix_4x4": [
+            [
+              -0.010908709152468679,
+              -0.49561665524719045,
+              0.8684728729823485,
+              0.07760006400489959
+            ],
+            [
+              0.01996453058503378,
+              0.8682434726734758,
+              0.49573651235149363,
+              -0.1011926878164793
+            ],
+            [
+              -0.9997411752964596,
+              0.022746498664429876,
+              0.00042333835521035645,
+              -0.00828497654396684
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "statistics": {
+            "translation_m": {
+              "mean": 0.003026285307906152,
+              "median": 0.003177198581768576,
+              "std": 0.0016077255095564636,
+              "max": 0.006700489820992769
+            },
+            "rotation_deg": {
+              "mean": 0.456488224784107,
+              "median": 0.45148294521469257,
+              "std": 0.1599197073230038,
+              "max": 0.8124944691170135
+            }
+          },
+          "score": 1.7676452168794674
+        }
+      }
+    }
+  },
+  "status_updated_at": "2026-12-06T11:07:28.582054+08:00"
+}

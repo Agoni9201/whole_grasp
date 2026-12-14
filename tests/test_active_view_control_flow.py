@@ -68,9 +68,17 @@ class ActiveViewControlFlowTest(unittest.TestCase):
                                  safety_fault=False, preview_hook=None, archive_enabled=True,
                                  center_grasp=None, prefer_open=False, observation_first=False,
                                  first_accepted_capture=1, accept_second=False,
-                                 reject_first_registration=False):
+                                 reject_first_registration=False, enable_memory=False,
+                                 center_memory=None):
         arm = FakeArm()
         args = active_args()
+        if enable_memory:
+            args._last_capture_bgr = np.full((8, 8, 3), 120, dtype=np.uint8)
+            args._last_capture_xyz_img = np.full((8, 8, 3), .35)
+            args._last_target_mask = np.ones((8, 8), dtype=bool)
+            args.min_depth = .1
+            args.max_depth = 1.
+            args.min_target_points = 32
         args.save_active_raw_views = archive_enabled
         args.active_side_view_count = 2
         args.active_side_max_capture_attempts = 3
@@ -144,8 +152,10 @@ class ActiveViewControlFlowTest(unittest.TestCase):
             "/tmp", {"label": "bottle"}, object(),
         )
 
-        def fake_capture(args, _inst, _camera, _target, label):
+        def fake_capture(args, _inst, _camera, _target, label, **_kwargs):
             if label == "active_center":
+                if center_memory is not None:
+                    args._active_center_appearance_reference = center_memory
                 args._occlusion_center_observation = ActiveCenterObservation(
                     capture_result[5], np.ones((2, 2), dtype=bool),
                 )
@@ -277,6 +287,33 @@ class ActiveViewControlFlowTest(unittest.TestCase):
         self.assertEqual([call.args[0] for call in registrations],
                          [["center", "side1"], ["center", "side1", "side2"]])
         self.assertEqual(result.kept_view_count, 3)
+
+    def test_both_sides_receive_memory_even_when_center_yolo_succeeds(self):
+        result, _, _, _, _, mocks = self._run_late_side_rejection(
+            accept_second=True, enable_memory=True,
+        )
+        captures = mocks["capture_active_projected_target_cloud"].call_args_list
+        self.assertEqual(len(captures), 3)
+        self.assertEqual(captures[0].args[4], "active_center")
+        memory = captures[0].kwargs["appearance_reference"]
+        self.assertEqual(memory.label, "bottle")
+        for capture in captures[1:]:
+            self.assertIs(capture.kwargs["appearance_reference"], memory)
+        self.assertFalse(result.center_observation.instance.get("active_appearance_match"))
+        self.assertEqual(result.kept_view_count, 3)
+
+    def test_verified_center_memory_reaches_sides_even_without_initial_image_memory(self):
+        center = SimpleNamespace(label="bottle")
+        for initial_memory in (False, True):
+            with self.subTest(initial_memory=initial_memory):
+                _, _, _, _, _, mocks = self._run_late_side_rejection(
+                    accept_second=True, enable_memory=initial_memory, center_memory=center,
+                )
+                captures = mocks["capture_active_projected_target_cloud"].call_args_list
+                for capture in captures[1:]:
+                    memories = capture.kwargs["memory_references"]
+                    self.assertEqual(len(memories), 2 if initial_memory else 1)
+                    self.assertIs(memories[-1], center)
 
     def test_first_side_rejected_by_registration_is_replaced_without_ranking_from_it(self):
         result, _, _, _, _, mocks = self._run_late_side_rejection(

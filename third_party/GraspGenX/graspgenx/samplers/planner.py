@@ -24,7 +24,8 @@ def run_planner_on_object(
     planner: str = "graspmoe",
     grasp_threshold: float = -1.0,
     num_grasps: int = 200,
-    topk_num_grasps: int = -1,
+    topk_num_grasps: int | None = -1,
+    diffusion_max_tries: int | None = None,
     moe_num_yaws: int = 36,
     moe_z_offsets_cm: Sequence[float] = (-8, -6, -4, -2, -1, 0),
     moe_outlier_threshold: float = 0.014,
@@ -78,6 +79,7 @@ def run_planner_on_object(
         grasp_threshold=grasp_threshold,
         num_grasps=num_grasps,
         topk_num_grasps=topk_num_grasps,
+        **({"max_tries": diffusion_max_tries} if diffusion_max_tries is not None else {}),
     )
     if len(grasps_t) == 0:
         return (

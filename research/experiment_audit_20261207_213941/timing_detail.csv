@@ -1,0 +1,47 @@
+﻿scope,step,seconds,evidence,included_in_parent,status
+experiment,启动预检及机械臂接入,4.119,stage timestamps,,recorded
+experiment,初始位移动及开爪,4.437,stage timestamps,,recorded
+experiment,初始采图识别及预览,13.812,stage timestamps; includes preview/operator wait,,recorded
+experiment,第一轮NBV评分及可行性选择,40.758,"stage timestamps; includes map, GenX, scoring, feasibility, confirmation",,recorded
+experiment,23号移动采图配准及地图更新,8.683627,estimated from next GenX request mtime,,recorded
+experiment,第二轮NBV评分及可行性选择,43.739373,estimated from GenX request mtime; includes confirmation,,recorded
+experiment,21号移动采图及配准,6.960629,estimated from registration report mtime,,recorded
+experiment,融合建图收尾及融合预览,14.993371,estimated; includes preview/operator wait,,recorded
+experiment,物理桌面配准及抓取输入准备,4.633638,stage/monotonic timestamps,,recorded
+experiment,最终GenX启动推理及交接,8.525238,recorded monotonic timestamps mapped to wall clock,,recorded
+experiment,原生抓姿IK及完整路径筛选,26.023041,estimated refinement-start boundary from report mtime and explicit duration,,recorded
+experiment,自动姿态修正搜索,61.844716,explicit refinement.seconds; end estimated from report mtime,,recorded
+experiment,候选预览及退出收尾,17.979367,estimated; includes Open3D preview wait and shutdown,,recorded
+nbv_round_1,首次准备至 GenX 输入写出,0.5096249580383301,stage timestamp and request mtime,,estimated
+nbv_round_1,GenX 请求文件至候选文件,1.1359999179840088,original request/candidates mtimes,,estimated
+nbv_round_1,GenX 结果后处理、区域映射、评分、可行性及确认剩余合计,39.112375259399414,candidate mtime to motion stage timestamp,,estimated
+nbv_round_1,纯视角评分,,No independent timer persisted in the original experiment,,unavailable
+nbv_round_1,IK 校验,,No independent timer persisted in the original experiment,,unavailable
+nbv_round_1,末端碰撞,,No independent timer persisted in the original experiment,,unavailable
+nbv_round_1,路径检查,,No independent timer persisted in the original experiment,,unavailable
+nbv_round_1,人工确认等待,,No independent timer persisted in the original experiment,,unavailable
+nbv_round_1.genx,纯生成推理,0.9346177949919365,candidates.json generation_seconds,GenX 请求文件至候选文件,recorded
+nbv_round_1.genx,worker 启动（包含模型加载）,6.317969183000969,candidates.json worker_timing; first round preloaded in background,,background_overlap
+nbv_round_1.genx,模型加载,2.9960880449943943,candidates.json worker_timing,worker 启动（包含模型加载）,recorded
+nbv_round_1.genx,worker 请求处理（包含纯推理）,1.1285734520060942,candidates.json worker_timing,GenX 请求文件至候选文件,recorded
+nbv_round_2,GenX 请求文件至候选文件,8.392000198364258,original request/candidates mtimes,,estimated
+nbv_round_2,GenX 结果后处理、区域映射、评分、可行性及确认剩余合计,35.34737300872803,candidate mtime to motion stage timestamp,,estimated
+nbv_round_2,纯视角评分,,No independent timer persisted in the original experiment,,unavailable
+nbv_round_2,IK 校验,,No independent timer persisted in the original experiment,,unavailable
+nbv_round_2,末端碰撞,,No independent timer persisted in the original experiment,,unavailable
+nbv_round_2,路径检查,,No independent timer persisted in the original experiment,,unavailable
+nbv_round_2,人工确认等待,,No independent timer persisted in the original experiment,,unavailable
+nbv_round_2.genx,纯生成推理,0.756809044003603,candidates.json generation_seconds,GenX 请求文件至候选文件,recorded
+nbv_round_2.genx,worker 启动（包含模型加载）,7.382769406991429,candidates.json worker_timing; first round preloaded in background,,recorded
+nbv_round_2.genx,模型加载,3.281350660006865,candidates.json worker_timing,worker 启动（包含模型加载）,recorded
+nbv_round_2.genx,worker 请求处理（包含纯推理）,0.922420292001334,candidates.json worker_timing,GenX 请求文件至候选文件,recorded
+final_grasp.genx,worker 启动（包含模型加载）,6.677441492996877,candidates.json worker_timing,最终GenX启动推理及交接,recorded
+final_grasp.genx,模型加载,2.7478185619984288,candidates.json worker_timing,最终GenX启动推理及交接,recorded
+final_grasp.genx,worker 请求处理（包含纯推理）,0.8203792820131639,candidates.json worker_timing,最终GenX启动推理及交接,recorded
+final_grasp.genx,纯生成推理,0.6247068020020379,candidates.json generation_seconds,worker 请求处理（包含纯推理）,recorded
+planning_worker.physical_table_reference,独立进程请求总耗时,3.357112092009629,planning_process.jsonl,,recorded
+planning_worker.physical_table_reference,进程内部计算,2.226967994996812,planning_process.jsonl,独立进程请求总耗时,recorded
+planning_worker.physical_table_reference,进程通信及调度差值,1.130144097012817,round_trip_seconds - worker_seconds,独立进程请求总耗时,derived
+planning_worker.nero_grasp_geometry,独立进程请求总耗时,1.0390881179919234,planning_process.jsonl,,recorded
+planning_worker.nero_grasp_geometry,进程内部计算,1.034749787999317,planning_process.jsonl,独立进程请求总耗时,recorded
+planning_worker.nero_grasp_geometry,进程通信及调度差值,0.004338329992606305,round_trip_seconds - worker_seconds,独立进程请求总耗时,derived

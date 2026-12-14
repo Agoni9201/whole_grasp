@@ -209,6 +209,20 @@ def record_experiment_views(args, active_result):
     }
 
 
+def record_grasp_planning_timing(args, summary):
+    state = _state(args)
+    if state is not None:
+        state.setdefault("grasp_planning_timing", []).append(summary)
+    stages = " ".join(
+        f"{name}={metrics['seconds']:.3f}s/{metrics['candidate_count']}c/{metrics['calls']}calls"
+        for name, metrics in summary.items() if isinstance(metrics, dict)
+    )
+    geometry = summary["pose_refinement"]["worker_geometry_seconds"]
+    worker_time = f"{geometry:.3f}s" if geometry is not None else "unavailable"
+    print(f"[grasp][timing] label={summary['plan_label']} planning_only={summary['planning_only']} "
+          f"candidates={summary['candidate_count']} {stages} geometry_worker={worker_time}")
+
+
 def record_selected_grasp(args, row, width_shift, plan=None):
     from .genx_training_log import emit
     emit(args, "select", row, plan)

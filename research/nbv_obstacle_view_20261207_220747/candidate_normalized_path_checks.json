@@ -1,0 +1,97 @@
+{
+  "25": {
+    "selected": 71,
+    "checks": [
+      {
+        "candidate_id": 71,
+        "status": "selected",
+        "reason": "highest_validated_observation_gain"
+      },
+      {
+        "candidate_id": 63,
+        "status": "trajectory_passed",
+        "reason": "validated direct trajectory"
+      },
+      {
+        "candidate_id": 54,
+        "status": "terminal_safe_not_planned",
+        "reason": "not reached in trajectory shortlist"
+      },
+      {
+        "candidate_id": 45,
+        "status": "terminal_safe_not_planned",
+        "reason": "not reached in trajectory shortlist"
+      },
+      {
+        "candidate_id": 70,
+        "status": "terminal_safe_not_planned",
+        "reason": "not reached in trajectory shortlist"
+      },
+      {
+        "candidate_id": 55,
+        "status": "terminal_safe_not_planned",
+        "reason": "not reached in trajectory shortlist"
+      }
+    ]
+  },
+  "50": {
+    "selected": 71,
+    "checks": [
+      {
+        "candidate_id": 71,
+        "status": "selected",
+        "reason": "highest_validated_observation_gain"
+      },
+      {
+        "candidate_id": 63,
+        "status": "trajectory_passed",
+        "reason": "validated direct trajectory"
+      },
+      {
+        "candidate_id": 54,
+        "status": "terminal_safe_not_planned",
+        "reason": "not reached in trajectory shortlist"
+      },
+      {
+        "candidate_id": 45,
+        "status": "terminal_safe_not_planned",
+        "reason": "not reached in trajectory shortlist"
+      },
+      {
+        "candidate_id": 55,
+        "status": "terminal_safe_not_planned",
+        "reason": "not reached in trajectory shortlist"
+      }
+    ]
+  },
+  "75": {
+    "selected": 71,
+    "checks": [
+      {
+        "candidate_id": 71,
+        "status": "selected",
+        "reason": "highest_validated_observation_gain"
+      },
+      {
+        "candidate_id": 63,
+        "status": "trajectory_passed",
+        "reason": "validated direct trajectory"
+      },
+      {
+        "candidate_id": 54,
+        "status": "terminal_safe_not_planned",
+        "reason": "not reached in trajectory shortlist"
+      },
+      {
+        "candidate_id": 45,
+        "status": "terminal_safe_not_planned",
+        "reason": "not reached in trajectory shortlist"
+      },
+      {
+        "candidate_id": 55,
+        "status": "terminal_safe_not_planned",
+        "reason": "not reached in trajectory shortlist"
+      }
+    ]
+  }
+}

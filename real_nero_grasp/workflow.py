@@ -11,6 +11,7 @@ from typing import Any, Callable, Optional
 
 import numpy as np
 
+from .clear_collision import GraspCollisionEvidence
 from .experiment_log import (
     mark_experiment_stage,
     record_experiment_views,
@@ -80,23 +81,30 @@ def _initial_clear_assessment(clear, arm, args, captured):
         captured = updated
 
 
-def _plan_observed_target(plan, arm, args, result, bgr, intr, out_dir, inst, label):
+def _plan_observed_target(plan, arm, args, result, bgr, intr, out_dir, inst, label,
+                          *, collision_evidence=None):
     environment_map = getattr(result, "motion_environment_map", None)
-    return plan(
-        arm, args, result.target_cloud, result.scene_cloud, result.T_base_camera,
-        bgr, intr, out_dir, inst, plan_label=label, place_xyz_override=None,
-        confirmation_word="GRASP",
-        motion_scene_cloud=(result.motion_scene_cloud if result.motion_scene_cloud is not None else result.scene_cloud),
-        motion_environment_cloud=(result.motion_environment_cloud if result.motion_environment_cloud is not None else getattr(args, "_last_obstacle_cloud", None)),
-        **({"motion_environment_map": environment_map} if environment_map is not None else {}),
-    )
+    if collision_evidence is not None:
+        args._grasp_collision_evidence = collision_evidence
+    try:
+        return plan(
+            arm, args, result.target_cloud, result.scene_cloud, result.T_base_camera,
+            bgr, intr, out_dir, inst, plan_label=label, place_xyz_override=None,
+            confirmation_word="GRASP",
+            motion_scene_cloud=(result.motion_scene_cloud if result.motion_scene_cloud is not None else result.scene_cloud),
+            motion_environment_cloud=(result.motion_environment_cloud if result.motion_environment_cloud is not None else getattr(args, "_last_obstacle_cloud", None)),
+            **({"motion_environment_map": environment_map} if environment_map is not None else {}),
+        )
+    finally:
+        if collision_evidence is not None:
+            del args._grasp_collision_evidence
 
 
 def _can_retry_planning(result):
     return result.status is GraspAttemptStatus.PLANNING_FAILED and not result.motion_sent
 
 
-def _clear_from_verified_center(hooks, arm, args, active_result):
+def _clear_from_verified_center(hooks, arm, args, active_result, *, collision_evidence=None):
     from .pointcloud_fusion import transform_cloud
 
     center = active_result.center_observation
@@ -114,6 +122,7 @@ def _clear_from_verified_center(hooks, arm, args, active_result):
         safety = transform_cloud(safety, np.linalg.inv(T_base_camera) @ active_result.T_base_camera)
     updated = hooks.maybe_clear_obstacles_before_active(
         arm, args, captured, after_observation=True, observation_safety_cloud=safety,
+        **({"collision_evidence": collision_evidence} if collision_evidence is not None else {}),
     )
     return updated, updated is not None and updated is not captured
 
@@ -141,8 +150,11 @@ def run_single_grasp(args, *, hooks):
     args._force_active_center_relocalize = False
     args._last_clear_failure_detail = None
     guided = bool(getattr(args, "occlusion_guided_grasp", False))
-    if guided:
+    sim_clear = (getattr(args, "active_view_strategy", "legacy") == "sim_evidence_nbv"
+                 and bool(getattr(args, "enable_clear_obstacle", False)))
+    if guided or sim_clear:
         args._occlusion_clears_done = 0
+    if guided:
         args._occlusion_band = "unknown"
     mark_experiment_stage(args, "arm_setup")
     if args.gripper_test is None or args.ik_test_current:
@@ -292,6 +304,7 @@ def run_single_grasp(args, *, hooks):
                 args._active_feedback_session = ActiveGraspFeedback(args, plan_and_maybe_execute_grasp)
             mark_experiment_stage(args, "active_view")
             centered_grasp = None
+            collision_evidence = GraspCollisionEvidence() if sim_clear else None
             retry_suffix = "" if target_empty_retries_used == 0 else f"_retry{target_empty_retries_used}"
 
             def try_center_grasp(center_result):
@@ -304,6 +317,7 @@ def run_single_grasp(args, *, hooks):
                     plan_and_maybe_execute_grasp, arm, args, center_result,
                     bgr, intr, os.path.join(out_dir, "occlusion_single_view"), inst,
                     f"target{retry_suffix}_single",
+                    collision_evidence=collision_evidence,
                 )
                 retry = _can_retry_planning(centered_grasp)
                 print(f"[decision] centered grasp status={centered_grasp.status.value} continue_to_side={retry}")
@@ -326,6 +340,19 @@ def run_single_grasp(args, *, hooks):
             )
             record_experiment_views(args, active_result)
             record_workflow_motion(args, active_result.motion_sent)
+            if sim_clear and active_result.reason == "sim_evidence_clear_pending":
+                mark_experiment_stage(args, "clear_policy")
+                captured, cleared = _clear_from_verified_center(hooks, arm, args, active_result)
+                if not cleared:
+                    return with_workflow_motion(args, GraspAttemptResult(
+                        GraspAttemptStatus.CLEAR_FAILED, False,
+                        str(args._last_clear_failure_detail or "observation stopped and no obstacle was cleared"),
+                    ))
+                bgr, target_cloud, scene_cloud, out_dir, inst, intr = captured
+                set_experiment_session(args, out_dir, target_label=inst.get("label", "unknown"))
+                reference_mask = np.asarray(args._last_target_mask).copy()
+                reference_inst = dict(inst)
+                continue
             if guided and active_result.reason == "view_declined":
                 return with_workflow_motion(args, GraspAttemptResult(
                     GraspAttemptStatus.DECLINED, False, "observation declined"
@@ -408,7 +435,8 @@ def run_single_grasp(args, *, hooks):
             required_views = int(getattr(args, "grasp_required_view_count", 0))
             if required_views and (
                 active_result.kept_view_count < required_views
-                or active_result.reason not in {"center_view_only", "fused"}
+                or (active_result.reason not in {"center_view_only", "fused"}
+                    and not (sim_clear and active_result.reason == "single_view"))
                 or not active_result.restore_ok
             ):
                 detail = (
@@ -420,7 +448,8 @@ def run_single_grasp(args, *, hooks):
                 return with_workflow_motion(
                     args, GraspAttemptResult(GraspAttemptStatus.CAPTURE_FAILED, False, detail)
                 )
-            if guided and active_result.reason not in {"center_view_only", "fused", "execute_disabled"}:
+            if (guided and active_result.reason not in {"center_view_only", "fused", "execute_disabled"}
+                    and not (sim_clear and active_result.reason == "single_view")):
                 return with_workflow_motion(args, GraspAttemptResult(
                     GraspAttemptStatus.CAPTURE_FAILED, False,
                     f"target center observation unavailable: {active_result.reason}",
@@ -428,14 +457,17 @@ def run_single_grasp(args, *, hooks):
             target_result = centered_grasp
             if centered_grasp is None or (_can_retry_planning(centered_grasp) and active_result.used_multiview):
                 mark_experiment_stage(args, "grasp_planning")
+                collision_evidence = GraspCollisionEvidence() if sim_clear else None
                 target_result = _plan_observed_target(
                     plan_and_maybe_execute_grasp, arm, args, active_result, bgr, intr,
-                    out_dir, inst, f"target{retry_suffix}",
+                    out_dir, inst, f"target{retry_suffix}", collision_evidence=collision_evidence,
                 )
-            if (guided and _can_retry_planning(target_result) and active_result.center_observation is not None
+            if ((guided or sim_clear) and _can_retry_planning(target_result) and active_result.center_observation is not None
                     and active_result.restore_ok and args._occlusion_clears_done < args.clear_max_rounds):
                 mark_experiment_stage(args, "clear_policy")
-                recaptured, cleared = _clear_from_verified_center(hooks, arm, args, active_result)
+                recaptured, cleared = _clear_from_verified_center(
+                    hooks, arm, args, active_result, collision_evidence=collision_evidence,
+                )
                 if recaptured is None:
                     return with_workflow_motion(args, GraspAttemptResult(
                         GraspAttemptStatus.CLEAR_FAILED, False,

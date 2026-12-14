@@ -1,0 +1,50 @@
+{
+  "source_run": "2026-12-10_13-25-36_732248_p441904",
+  "scope": "Measured offline; archived endpoint requests, newly solved branches and open-gripper transit checks.",
+  "timing_note": "Clear transit time sums individually timed checks across four replay processes. These are not historical timers.",
+  "banana": {
+    "case": "banana",
+    "source_run": "2026-12-10_13-25-36_732248_p441904",
+    "env_points": 21194,
+    "target_points": 735,
+    "endpoint_ik_calls": 24,
+    "endpoint_ik_seconds": 3.9280998609756352,
+    "endpoint_status_matches": 24,
+    "retained_solution_count_matches": 24,
+    "transit_checks": 48,
+    "transit_seconds": 76.30459734007309
+  },
+  "clear_box": {
+    "endpoint_ik_calls": 32,
+    "endpoint_status_matches": 32,
+    "retained_solution_count_matches": 32,
+    "transit_checks": 57,
+    "transit_seconds": 147.18718088499736,
+    "endpoint_ik_seconds": 5.238703457987867,
+    "env_points": 31985,
+    "target_points": 650,
+    "transit_reports": [
+      "clear_0-8_pregrasp_replay.json",
+      "clear_8-16_pregrasp_replay.json",
+      "clear_16-24_pregrasp_replay.json",
+      "clear_24-32_pregrasp_replay.json"
+    ]
+  },
+  "reidentification": {
+    "coverage": 0.2936231535967335,
+    "required_coverage": 0.3,
+    "detector_score": 0.9278588891029358,
+    "ref_pixels": 16654,
+    "current_pixels": 18492,
+    "overlap_pixels": 4890,
+    "before_center_xy": [
+      713,
+      244
+    ],
+    "after_center_xy": [
+      681,
+      212
+    ],
+    "iou": 0.16162083553675305
+  }
+}

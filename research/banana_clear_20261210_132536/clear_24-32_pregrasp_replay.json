@@ -1,0 +1,144 @@
+{
+  "case": "clear",
+  "source_run": "2026-12-10_13-25-36_732248_p441904",
+  "env_points": 31985,
+  "target_points": 650,
+  "endpoint_ik_calls": 8,
+  "endpoint_ik_seconds": 1.314833708034712,
+  "endpoint_status_matches": 8,
+  "retained_solution_count_matches": 8,
+  "transit_checks": 10,
+  "transit_seconds": 21.950204061038676,
+  "trials": [
+    {
+      "label": "clear1_single_candidate3_fallback8_fast_to_pregrasp",
+      "historical_status": "pass",
+      "replay_solutions": 2,
+      "historical_solutions": 2,
+      "endpoint_ik_seconds": 0.1636477500142064,
+      "transit_checks": [
+        {
+          "rank": 1,
+          "passed": true,
+          "margin_mm": 8.943385772407053,
+          "seconds": 3.8053334840078605
+        },
+        {
+          "rank": 2,
+          "passed": false,
+          "reason": "offline_pregrasp_ik_option2 gripper_finger_-1 gets within -3.6mm of environment at sample 155; required >= 1.0mm",
+          "seconds": 3.076303303008899
+        }
+      ]
+    },
+    {
+      "label": "clear1_single_candidate4_fast_to_pregrasp",
+      "historical_status": "pass",
+      "replay_solutions": 2,
+      "historical_solutions": 2,
+      "endpoint_ik_seconds": 0.16447086399421096,
+      "transit_checks": [
+        {
+          "rank": 1,
+          "passed": true,
+          "margin_mm": 16.017923459410667,
+          "seconds": 0.7924723640026059
+        },
+        {
+          "rank": 2,
+          "passed": true,
+          "margin_mm": 2.0606106631457806,
+          "seconds": 1.8645780380029464
+        }
+      ]
+    },
+    {
+      "label": "clear1_single_candidate5_fast_to_pregrasp",
+      "historical_status": "pass",
+      "replay_solutions": 2,
+      "historical_solutions": 2,
+      "endpoint_ik_seconds": 0.16457329300465062,
+      "transit_checks": [
+        {
+          "rank": 1,
+          "passed": false,
+          "reason": "offline_pregrasp_ik_option1 gripper_finger_-1 gets within -3.9mm of environment at sample 73; required >= 1.0mm",
+          "seconds": 1.8252522039983887
+        },
+        {
+          "rank": 2,
+          "passed": true,
+          "margin_mm": 25.377841994166374,
+          "seconds": 2.314942131008138
+        }
+      ]
+    },
+    {
+      "label": "clear1_single_candidate6_fast_to_pregrasp",
+      "historical_status": "pass",
+      "replay_solutions": 1,
+      "historical_solutions": 1,
+      "endpoint_ik_seconds": 0.164133161000791,
+      "transit_checks": [
+        {
+          "rank": 1,
+          "passed": false,
+          "reason": "offline_pregrasp_ik_option1 gripper_finger_+1 gets within 0.6mm of environment at sample 156; required >= 1.0mm",
+          "seconds": 2.773497597008827
+        }
+      ]
+    },
+    {
+      "label": "clear1_single_candidate6_fallback1_fast_to_pregrasp",
+      "historical_status": "pass",
+      "replay_solutions": 1,
+      "historical_solutions": 1,
+      "endpoint_ik_seconds": 0.1652545450051548,
+      "transit_checks": [
+        {
+          "rank": 1,
+          "passed": false,
+          "reason": "offline_pregrasp_ik_option1 gripper_finger_+1 gets within -3.5mm of environment at sample 149; required >= 1.0mm",
+          "seconds": 2.891594050001004
+        }
+      ]
+    },
+    {
+      "label": "clear1_single_candidate6_fallback2_fast_to_pregrasp",
+      "historical_status": "fail",
+      "replay_solutions": 0,
+      "historical_solutions": null,
+      "endpoint_ik_seconds": 0.16418335599882994,
+      "transit_checks": []
+    },
+    {
+      "label": "clear1_single_candidate6_fallback3_fast_to_pregrasp",
+      "historical_status": "fail",
+      "replay_solutions": 0,
+      "historical_solutions": null,
+      "endpoint_ik_seconds": 0.1636579190089833,
+      "transit_checks": []
+    },
+    {
+      "label": "clear1_single_candidate7_fast_to_pregrasp",
+      "historical_status": "pass",
+      "replay_solutions": 2,
+      "historical_solutions": 2,
+      "endpoint_ik_seconds": 0.16491282000788487,
+      "transit_checks": [
+        {
+          "rank": 1,
+          "passed": true,
+          "margin_mm": 8.349000804126261,
+          "seconds": 1.306186797999544
+        },
+        {
+          "rank": 2,
+          "passed": true,
+          "margin_mm": 8.38889307528734,
+          "seconds": 1.3000440920004621
+        }
+      ]
+    }
+  ]
+}

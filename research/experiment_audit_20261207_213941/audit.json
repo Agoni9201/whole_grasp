@@ -1,0 +1,683 @@
+{
+  "run_id": "2026-12-07_21-39-41_590450_p279695",
+  "outcome": {
+    "status": "planning_failed",
+    "success": false,
+    "motion_sent": true,
+    "failure_stage": "grasp_planning",
+    "detail": "no grasp candidate remains after width/table/endpoint-IK/whole-workflow filtering",
+    "exception_type": null,
+    "exception_message": null
+  },
+  "total_seconds": 256.50903787599236,
+  "nbv_strategy": "probabilistic_nbv",
+  "candidate_pool_size": 75,
+  "candidate_pool_fixed_center_base_m": [
+    -0.42668639999729685,
+    -0.0939257790569172,
+    0.004403119131067723
+  ],
+  "candidate_layer_counts": {
+    "20.0": {
+      "exact": 14,
+      "neighbor_margin": 0
+    },
+    "30.0": {
+      "exact": 10,
+      "neighbor_margin": 4
+    },
+    "35.0": {
+      "exact": 10,
+      "neighbor_margin": 2
+    },
+    "45.0": {
+      "exact": 9,
+      "neighbor_margin": 0
+    },
+    "55.0": {
+      "exact": 8,
+      "neighbor_margin": 1
+    },
+    "60.0": {
+      "exact": 8,
+      "neighbor_margin": 1
+    },
+    "75.0": {
+      "exact": 6,
+      "neighbor_margin": 2
+    }
+  },
+  "selected_views": [
+    {
+      "round": 1,
+      "candidate_id": 23,
+      "tilt_deg": 26.821557124716858,
+      "azimuth_deg": 252.4948413512463,
+      "radius_m": 0.4237641631894302,
+      "total_gain": 936.4103418256665,
+      "geometry_gain": 864.4086004908705,
+      "grasp_gain": 72.00174133479595,
+      "weighted_grasp_gain": 72.00174133479595,
+      "grasp_share": 0.07689122825621321,
+      "visible_roi_voxels": 327309,
+      "rays_in_roi": 14400,
+      "source": "neighbor_margin",
+      "source_tilt_deg": 30.0,
+      "source_azimuth_deg": 247.5,
+      "camera_base_m": [
+        -0.4842001857626365,
+        -0.2762789527663929,
+        0.38257708768080617
+      ],
+      "selection_reason": "highest_validated_observation_gain",
+      "checks_by_reason": {
+        "joint_L2_sweep_above_75deg": 19,
+        "selected": 1
+      },
+      "planning_checks": [
+        {
+          "candidate_id": 70,
+          "total_gain": 2256.8311036243877,
+          "status": "trajectory_failed",
+          "reason": "nbv_view_70 direct total joint sweep 135.13deg exceeds active L2 limit 75.00deg",
+          "proxy_cost": 3.3332502402221813,
+          "motion_time_s": null
+        },
+        {
+          "candidate_id": 62,
+          "total_gain": 1803.290063354047,
+          "status": "trajectory_failed",
+          "reason": "nbv_view_62 direct total joint sweep 143.26deg exceeds active L2 limit 75.00deg",
+          "proxy_cost": 3.4644341350916643,
+          "motion_time_s": null
+        },
+        {
+          "candidate_id": 53,
+          "total_gain": 1704.0107763594428,
+          "status": "trajectory_failed",
+          "reason": "nbv_view_53 direct total joint sweep 137.72deg exceeds active L2 limit 75.00deg",
+          "proxy_cost": 3.329815455223452,
+          "motion_time_s": null
+        },
+        {
+          "candidate_id": 44,
+          "total_gain": 1438.5541439136239,
+          "status": "trajectory_failed",
+          "reason": "nbv_view_44 direct total joint sweep 127.59deg exceeds active L2 limit 75.00deg",
+          "proxy_cost": 3.07585108584237,
+          "motion_time_s": null
+        },
+        {
+          "candidate_id": 63,
+          "total_gain": 1182.3108491559583,
+          "status": "trajectory_failed",
+          "reason": "nbv_view_63 direct total joint sweep 128.90deg exceeds active L2 limit 75.00deg",
+          "proxy_cost": 3.1149896766723244,
+          "motion_time_s": null
+        },
+        {
+          "candidate_id": 32,
+          "total_gain": 1152.2766605477443,
+          "status": "trajectory_failed",
+          "reason": "nbv_view_32 direct total joint sweep 98.48deg exceeds active L2 limit 75.00deg",
+          "proxy_cost": 2.3719493921463033,
+          "motion_time_s": null
+        },
+        {
+          "candidate_id": 71,
+          "total_gain": 1134.1007771867316,
+          "status": "trajectory_failed",
+          "reason": "nbv_view_71 direct total joint sweep 136.90deg exceeds active L2 limit 75.00deg",
+          "proxy_cost": 3.331342361108208,
+          "motion_time_s": null
+        },
+        {
+          "candidate_id": 33,
+          "total_gain": 1127.5662457107608,
+          "status": "trajectory_failed",
+          "reason": "nbv_view_33 direct total joint sweep 85.62deg exceeds active L2 limit 75.00deg",
+          "proxy_cost": 2.031469465261361,
+          "motion_time_s": null
+        },
+        {
+          "candidate_id": 45,
+          "total_gain": 1099.597582416152,
+          "status": "trajectory_failed",
+          "reason": "nbv_view_45 direct total joint sweep 110.41deg exceeds active L2 limit 75.00deg",
+          "proxy_cost": 2.6509740838328155,
+          "motion_time_s": null
+        },
+        {
+          "candidate_id": 54,
+          "total_gain": 1095.767793799657,
+          "status": "trajectory_failed",
+          "reason": "nbv_view_54 direct total joint sweep 166.71deg exceeds active L2 limit 75.00deg",
+          "proxy_cost": 3.9675518025325913,
+          "motion_time_s": null
+        },
+        {
+          "candidate_id": 64,
+          "total_gain": 1029.5783601713679,
+          "status": "trajectory_failed",
+          "reason": "nbv_view_64 direct total joint sweep 118.50deg exceeds active L2 limit 75.00deg",
+          "proxy_cost": 2.7536757545328463,
+          "motion_time_s": null
+        },
+        {
+          "candidate_id": 19,
+          "total_gain": 1005.4527481344335,
+          "status": "trajectory_failed",
+          "reason": "nbv_view_19 direct total joint sweep 80.60deg exceeds active L2 limit 75.00deg",
+          "proxy_cost": 1.9005028979929242,
+          "motion_time_s": null
+        },
+        {
+          "candidate_id": 18,
+          "total_gain": 1004.6558664174373,
+          "status": "trajectory_failed",
+          "reason": "nbv_view_18 direct total joint sweep 89.50deg exceeds active L2 limit 75.00deg",
+          "proxy_cost": 2.141630391470403,
+          "motion_time_s": null
+        },
+        {
+          "candidate_id": 36,
+          "total_gain": 995.6704301990077,
+          "status": "trajectory_failed",
+          "reason": "nbv_view_36 direct total joint sweep 101.77deg exceeds active L2 limit 75.00deg",
+          "proxy_cost": 2.4279351802813345,
+          "motion_time_s": null
+        },
+        {
+          "candidate_id": 55,
+          "total_gain": 984.9202188692757,
+          "status": "trajectory_failed",
+          "reason": "nbv_view_55 direct total joint sweep 111.93deg exceeds active L2 limit 75.00deg",
+          "proxy_cost": 2.531376058705628,
+          "motion_time_s": null
+        },
+        {
+          "candidate_id": 34,
+          "total_gain": 981.3706185121891,
+          "status": "trajectory_failed",
+          "reason": "nbv_view_34 direct total joint sweep 83.92deg exceeds active L2 limit 75.00deg",
+          "proxy_cost": 2.0118889701044007,
+          "motion_time_s": null
+        },
+        {
+          "candidate_id": 35,
+          "total_gain": 950.6202392084134,
+          "status": "trajectory_failed",
+          "reason": "nbv_view_35 direct total joint sweep 75.34deg exceeds active L2 limit 75.00deg",
+          "proxy_cost": 1.8048311514859132,
+          "motion_time_s": null
+        },
+        {
+          "candidate_id": 23,
+          "total_gain": 936.4103418256665,
+          "status": "selected",
+          "reason": "highest_validated_observation_gain",
+          "proxy_cost": 1.707443515341943,
+          "motion_time_s": null
+        },
+        {
+          "candidate_id": 46,
+          "total_gain": 933.8434252118418,
+          "status": "trajectory_failed",
+          "reason": "nbv_view_46 direct total joint sweep 103.12deg exceeds active L2 limit 75.00deg",
+          "proxy_cost": 2.2044582403337016,
+          "motion_time_s": null
+        },
+        {
+          "candidate_id": 72,
+          "total_gain": 928.8128451846584,
+          "status": "trajectory_failed",
+          "reason": "nbv_view_72 direct total joint sweep 145.89deg exceeds active L2 limit 75.00deg",
+          "proxy_cost": 3.5273685233699665,
+          "motion_time_s": null
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "candidate_id": 21,
+      "tilt_deg": 21.664852452867333,
+      "azimuth_deg": 149.70572113554147,
+      "radius_m": 0.4079175720717926,
+      "total_gain": 927.5829424118039,
+      "geometry_gain": 927.5829424118039,
+      "grasp_gain": 0.0,
+      "weighted_grasp_gain": 0.0,
+      "grasp_share": 0.0,
+      "visible_roi_voxels": 271344,
+      "rays_in_roi": 14400,
+      "source": "neighbor_margin",
+      "source_tilt_deg": 30.0,
+      "source_azimuth_deg": 157.5,
+      "camera_base_m": [
+        -0.5567158918528576,
+        -0.017960095277094974,
+        0.38350507341328266
+      ],
+      "selection_reason": "highest_validated_observation_gain",
+      "checks_by_reason": {
+        "terminal_collision": 1,
+        "trajectory_failed": 2,
+        "joint_L2_sweep_above_75deg": 9,
+        "selected": 1,
+        "trajectory_passed": 1,
+        "terminal_safe_not_planned": 2
+      },
+      "planning_checks": [
+        {
+          "candidate_id": 70,
+          "total_gain": 2002.4769855604504,
+          "status": "terminal_collision",
+          "reason": "terminal margin=-0.00418087 m, source=environment, primitive=gripper_finger_-1",
+          "proxy_cost": null,
+          "motion_time_s": null
+        },
+        {
+          "candidate_id": 62,
+          "total_gain": 1666.3554513494166,
+          "status": "trajectory_failed",
+          "reason": "nbv_view_62_direct gripper_finger_-1 gets within -4.6mm of environment at sample 66; required >= 1.0mm",
+          "proxy_cost": 4.162019470108887,
+          "motion_time_s": null
+        },
+        {
+          "candidate_id": 53,
+          "total_gain": 1639.6019273744023,
+          "status": "trajectory_failed",
+          "reason": "nbv_view_53_direct gripper_finger_-1 gets within -3.7mm of environment at sample 67; required >= 1.0mm",
+          "proxy_cost": 4.097018741541429,
+          "motion_time_s": null
+        },
+        {
+          "candidate_id": 44,
+          "total_gain": 1546.3679832987664,
+          "status": "trajectory_failed",
+          "reason": "nbv_view_44 direct total joint sweep 168.23deg exceeds active L2 limit 75.00deg",
+          "proxy_cost": 3.980202914102688,
+          "motion_time_s": null
+        },
+        {
+          "candidate_id": 33,
+          "total_gain": 1379.4336120551757,
+          "status": "trajectory_failed",
+          "reason": "nbv_view_33 direct total joint sweep 121.31deg exceeds active L2 limit 75.00deg",
+          "proxy_cost": 2.8900094073904867,
+          "motion_time_s": null
+        },
+        {
+          "candidate_id": 32,
+          "total_gain": 1375.3187682177354,
+          "status": "trajectory_failed",
+          "reason": "nbv_view_32 direct total joint sweep 147.28deg exceeds active L2 limit 75.00deg",
+          "proxy_cost": 3.5055630172029497,
+          "motion_time_s": null
+        },
+        {
+          "candidate_id": 18,
+          "total_gain": 1233.4988094266507,
+          "status": "trajectory_failed",
+          "reason": "nbv_view_18 direct total joint sweep 140.21deg exceeds active L2 limit 75.00deg",
+          "proxy_cost": 3.3350468956840778,
+          "motion_time_s": null
+        },
+        {
+          "candidate_id": 34,
+          "total_gain": 1218.0987348861331,
+          "status": "trajectory_failed",
+          "reason": "nbv_view_34 direct total joint sweep 115.46deg exceeds active L2 limit 75.00deg",
+          "proxy_cost": 2.7446214951223507,
+          "motion_time_s": null
+        },
+        {
+          "candidate_id": 19,
+          "total_gain": 1201.8026935490066,
+          "status": "trajectory_failed",
+          "reason": "nbv_view_19 direct total joint sweep 118.05deg exceeds active L2 limit 75.00deg",
+          "proxy_cost": 2.81216670831814,
+          "motion_time_s": null
+        },
+        {
+          "candidate_id": 4,
+          "total_gain": 973.8530676969528,
+          "status": "trajectory_failed",
+          "reason": "nbv_view_4 direct total joint sweep 84.45deg exceeds active L2 limit 75.00deg",
+          "proxy_cost": 1.9507224901787092,
+          "motion_time_s": null
+        },
+        {
+          "candidate_id": 20,
+          "total_gain": 942.0753361309567,
+          "status": "trajectory_failed",
+          "reason": "nbv_view_20 direct total joint sweep 87.74deg exceeds active L2 limit 75.00deg",
+          "proxy_cost": 2.0509128689719933,
+          "motion_time_s": null
+        },
+        {
+          "candidate_id": 17,
+          "total_gain": 930.2943380973123,
+          "status": "trajectory_failed",
+          "reason": "nbv_view_17 direct total joint sweep 114.50deg exceeds active L2 limit 75.00deg",
+          "proxy_cost": 2.5027314387101445,
+          "motion_time_s": null
+        },
+        {
+          "candidate_id": 21,
+          "total_gain": 927.5829424118039,
+          "status": "selected",
+          "reason": "highest_validated_observation_gain",
+          "proxy_cost": 1.5885224858464,
+          "motion_time_s": null
+        },
+        {
+          "candidate_id": 7,
+          "total_gain": 923.2819710830978,
+          "status": "trajectory_passed",
+          "reason": "validated direct trajectory",
+          "proxy_cost": 1.6537309807689176,
+          "motion_time_s": null
+        },
+        {
+          "candidate_id": 5,
+          "total_gain": 916.7769284744834,
+          "status": "terminal_safe_not_planned",
+          "reason": "not reached in trajectory shortlist",
+          "proxy_cost": 2.692768160961514,
+          "motion_time_s": null
+        },
+        {
+          "candidate_id": 6,
+          "total_gain": 888.9093373601987,
+          "status": "terminal_safe_not_planned",
+          "reason": "not reached in trajectory shortlist",
+          "proxy_cost": 2.080759563332589,
+          "motion_time_s": null
+        }
+      ]
+    }
+  ],
+  "observations": [
+    {
+      "observation_index": 1,
+      "map_version": 1,
+      "candidate_id": null,
+      "occupied_voxels": 12508,
+      "free_voxels": 658982,
+      "unobserved_voxels": 864510,
+      "target_region_voxels": 6015,
+      "eval_roi_voxels": 537434,
+      "valid": true,
+      "reason": "accepted",
+      "capture_dir": "logs/probabilistic_nbv_real/banana/2026-12-07_21-39-41_590450_p279695/2026-12-07_21-39-54_356358",
+      "occlusion_ratio": null,
+      "target_region_source": "obb_fallback"
+    },
+    {
+      "observation_index": 2,
+      "map_version": 2,
+      "candidate_id": 23,
+      "occupied_voxels": 13427,
+      "free_voxels": 674376,
+      "unobserved_voxels": 846385,
+      "target_region_voxels": 5688,
+      "eval_roi_voxels": 501460,
+      "valid": true,
+      "reason": "accepted",
+      "capture_dir": "logs/probabilistic_nbv_real/banana/2026-12-07_21-39-41_590450_p279695/2026-12-07_21-40-50_016950",
+      "occlusion_ratio": null,
+      "target_region_source": "obb_fallback"
+    },
+    {
+      "observation_index": 3,
+      "map_version": 3,
+      "candidate_id": 21,
+      "occupied_voxels": 14020,
+      "free_voxels": 694170,
+      "unobserved_voxels": 825104,
+      "target_region_voxels": 6017,
+      "eval_roi_voxels": 501314,
+      "valid": true,
+      "reason": "accepted",
+      "capture_dir": "logs/probabilistic_nbv_real/banana/2026-12-07_21-39-41_590450_p279695/2026-12-07_21-41-42_901947",
+      "occlusion_ratio": null,
+      "target_region_source": "obb_fallback"
+    }
+  ],
+  "observation_stop_reason": "observation_budget_exhausted",
+  "grasp_readiness_preflight": "skipped while observing; delegated after three views due to budget",
+  "genx_timings": [
+    {
+      "purpose": "nbv_initial",
+      "generation_seconds": 0.9346177949919365,
+      "worker_timing": {
+        "preloaded": true,
+        "startup_seconds": 6.317969183000969,
+        "model_load_seconds": 2.9960880449943943,
+        "request_seconds": 1.1285734520060942
+      },
+      "request_to_candidate_file_seconds": 1.1359999179840088,
+      "source": "logs/probabilistic_nbv_real/banana/2026-12-07_21-39-41_590450_p279695/2026-12-07_21-39-54_356358/probabilistic_nbv_6a2f776eda7340bd86b8b55eb30c4f05/potential_1/graspgenx/candidates.json"
+    },
+    {
+      "purpose": "nbv_after_first",
+      "generation_seconds": 0.756809044003603,
+      "worker_timing": {
+        "preloaded": false,
+        "startup_seconds": 7.382769406991429,
+        "model_load_seconds": 3.281350660006865,
+        "request_seconds": 0.922420292001334
+      },
+      "request_to_candidate_file_seconds": 8.392000198364258,
+      "source": "logs/probabilistic_nbv_real/banana/2026-12-07_21-39-41_590450_p279695/2026-12-07_21-39-54_356358/probabilistic_nbv_6a2f776eda7340bd86b8b55eb30c4f05/potential_2/graspgenx/candidates.json"
+    },
+    {
+      "purpose": "final_grasp",
+      "generation_seconds": 0.6247068020020379,
+      "worker_timing": {
+        "preloaded": false,
+        "startup_seconds": 6.677441492996877,
+        "model_load_seconds": 2.7478185619984288,
+        "request_seconds": 0.8203792820131639
+      },
+      "request_to_candidate_file_seconds": 7.644000291824341,
+      "source": "logs/probabilistic_nbv_real/banana/2026-12-07_21-39-41_590450_p279695/2026-12-07_21-39-54_356358/graspgenx/candidates.json"
+    }
+  ],
+  "refinement": {
+    "generator": "graspgenx",
+    "native_full_routes": 0,
+    "refined_full_routes": 0,
+    "input_candidates": 40,
+    "refinement_only_candidates": 37,
+    "route_attempts": 7,
+    "geometry_samples": 594,
+    "stopped_by_budget": true,
+    "seconds": 61.84471601601399
+  },
+  "planner_path_attempts": 31,
+  "planner_fail_stages": {
+    "pregrasp": 21,
+    "grasp": 10
+  },
+  "unique_pregrasp_ik_checks": 31,
+  "pregrasp_ik_statuses": {
+    "pass": 31
+  },
+  "representative_cad_endpoint_replays": [
+    {
+      "candidate_idx": 0,
+      "generator_index": 12,
+      "primitive": "gripper_finger_-1",
+      "endpoint_clearance_mm": -5.849969409406185,
+      "nearest_point_base": [
+        -0.33780571818351746,
+        -0.0028629794251173735,
+        0.08472461253404617
+      ],
+      "initial_pixel_uv": [
+        729.500001531089,
+        525.9999950287158
+      ],
+      "scope": "exact saved preview TCP pose with current original CAD and saved environment; endpoint-only replay"
+    },
+    {
+      "candidate_idx": 1,
+      "generator_index": 16,
+      "primitive": "gripper_finger_-1",
+      "endpoint_clearance_mm": -4.446556627750397,
+      "nearest_point_base": [
+        -0.3212423622608185,
+        -0.0017225616611540318,
+        0.08193235099315643
+      ],
+      "initial_pixel_uv": [
+        722.499994512566,
+        549.5000196182015
+      ],
+      "scope": "exact saved preview TCP pose with current original CAD and saved environment; endpoint-only replay"
+    },
+    {
+      "candidate_idx": 1,
+      "generator_index": 16,
+      "primitive": "gripper_finger_+1",
+      "endpoint_clearance_mm": -3.0596403628587723,
+      "nearest_point_base": [
+        -0.4425193667411804,
+        -0.06088757514953613,
+        0.06375248730182648
+      ],
+      "initial_pixel_uv": [
+        695.6652916825319,
+        355.7784362198797
+      ],
+      "scope": "exact saved preview TCP pose with current original CAD and saved environment; endpoint-only replay"
+    },
+    {
+      "candidate_idx": 2,
+      "generator_index": 19,
+      "primitive": "gripper_finger_+1",
+      "endpoint_clearance_mm": -3.5170892477035522,
+      "nearest_point_base": [
+        -0.4032646119594574,
+        0.035799603909254074,
+        0.08125635236501694
+      ],
+      "initial_pixel_uv": [
+        811.4989624229197,
+        453.2520714462462
+      ],
+      "scope": "exact saved preview TCP pose with current original CAD and saved environment; endpoint-only replay"
+    }
+  ],
+  "stage_timing": [
+    {
+      "stage": "启动预检及机械臂接入",
+      "start_time": "21:39:41.590",
+      "end_time": "21:39:45.709",
+      "seconds": 4.119,
+      "measurement": "stage timestamps"
+    },
+    {
+      "stage": "初始位移动及开爪",
+      "start_time": "21:39:45.709",
+      "end_time": "21:39:50.146",
+      "seconds": 4.437,
+      "measurement": "stage timestamps"
+    },
+    {
+      "stage": "初始采图识别及预览",
+      "start_time": "21:39:50.146",
+      "end_time": "21:40:03.958",
+      "seconds": 13.812,
+      "measurement": "stage timestamps; includes preview/operator wait"
+    },
+    {
+      "stage": "第一轮NBV评分及可行性选择",
+      "start_time": "21:40:03.958",
+      "end_time": "21:40:44.716",
+      "seconds": 40.758,
+      "measurement": "stage timestamps; includes map, GenX, scoring, feasibility, confirmation"
+    },
+    {
+      "stage": "23号移动采图配准及地图更新",
+      "start_time": "21:40:44.716",
+      "end_time": "21:40:53.399",
+      "seconds": 8.683627,
+      "measurement": "estimated from next GenX request mtime"
+    },
+    {
+      "stage": "第二轮NBV评分及可行性选择",
+      "start_time": "21:40:53.399",
+      "end_time": "21:41:37.139",
+      "seconds": 43.739373,
+      "measurement": "estimated from GenX request mtime; includes confirmation"
+    },
+    {
+      "stage": "21号移动采图及配准",
+      "start_time": "21:41:37.139",
+      "end_time": "21:41:44.099",
+      "seconds": 6.960629,
+      "measurement": "estimated from registration report mtime"
+    },
+    {
+      "stage": "融合建图收尾及融合预览",
+      "start_time": "21:41:44.099",
+      "end_time": "21:41:59.093",
+      "seconds": 14.993371,
+      "measurement": "estimated; includes preview/operator wait"
+    },
+    {
+      "stage": "物理桌面配准及抓取输入准备",
+      "start_time": "21:41:59.093",
+      "end_time": "21:42:03.726",
+      "seconds": 4.633638,
+      "measurement": "stage/monotonic timestamps"
+    },
+    {
+      "stage": "最终GenX启动推理及交接",
+      "start_time": "21:42:03.726",
+      "end_time": "21:42:12.251",
+      "seconds": 8.525238,
+      "measurement": "recorded monotonic timestamps mapped to wall clock"
+    },
+    {
+      "stage": "原生抓姿IK及完整路径筛选",
+      "start_time": "21:42:12.251",
+      "end_time": "21:42:38.274",
+      "seconds": 26.023041,
+      "measurement": "estimated refinement-start boundary from report mtime and explicit duration"
+    },
+    {
+      "stage": "自动姿态修正搜索",
+      "start_time": "21:42:38.274",
+      "end_time": "21:43:40.119",
+      "seconds": 61.844716,
+      "measurement": "explicit refinement.seconds; end estimated from report mtime"
+    },
+    {
+      "stage": "候选预览及退出收尾",
+      "start_time": "21:43:40.119",
+      "end_time": "21:43:58.099",
+      "seconds": 17.979367,
+      "measurement": "estimated; includes Open3D preview wait and shutdown"
+    }
+  ],
+  "timing_limits": [
+    "No separate original NBV scoring/IK/collision/confirmation timers were persisted. Those components cannot be split exactly.",
+    "The Open3D preview waits and terminal confirmations were not separately timed.",
+    "mtime-based boundaries are estimates; explicit model/refinement durations and experiment stages take precedence.",
+    "Static endpoint replay does not prove a real collision or reproduce the exact logged sampled path minimum."
+  ],
+  "source_sha256": {
+    "logs/probabilistic_nbv_real/banana/2026-12-07_21-39-41_590450_p279695/experiment_result.json": "67b6d5dba306f6f80e0796a09cd122eaa054aa6686286956737a9ca828334886",
+    "logs/probabilistic_nbv_real/banana/2026-12-07_21-39-41_590450_p279695/2026-12-07_21-39-54_356358/probabilistic_nbv_6a2f776eda7340bd86b8b55eb30c4f05/audit.json": "dcc43479c33b8eff39b6d7070920894f763f1d43b0cd7a91e56a731fef3301b1",
+    "logs/probabilistic_nbv_real/banana/2026-12-07_21-39-41_590450_p279695/2026-12-07_21-39-54_356358/grasp_candidates.json": "0f9ecb0e7ab80e13f2614deba5ea30d1a92005f5b11afb732e314c486a3c04f1",
+    "logs/probabilistic_nbv_real/banana/2026-12-07_21-39-41_590450_p279695/2026-12-07_21-39-54_356358/nero_refinement.json": "dd77d555eef523d575674efb6bffedaa685938593b66211384395d65186774e1",
+    "logs/probabilistic_nbv_real/banana/2026-12-07_21-39-41_590450_p279695/scene_0001/scene_meta.json": "11f47e0ed733fe7fc6c83799bce8318816be690e8fe343997b5d595a3a635b9b",
+    "logs/probabilistic_nbv_real/banana/2026-12-07_21-39-41_590450_p279695/scene_0001/refined_grasps.json": "60abdfe3c5b1361d10500c9c30074358d396dc8d6a88da9416bf58478e4648b3",
+    "logs/probabilistic_nbv_real/banana/2026-12-07_21-39-41_590450_p279695/planning_process.jsonl": "4a9175a12e5516db9d780af00a720ac442ce8f388a823fb9a4145db6860f769c"
+  }
+}

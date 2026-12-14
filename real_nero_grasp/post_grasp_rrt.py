@@ -23,6 +23,7 @@ from .types import PlanNotExecutable, PlannedJointStage, UnsafeMotionTarget
 
 
 _HALTON_PRIMES = (2, 3, 5, 7, 11, 13, 17)
+HOLD_PLANNED_DOWNWARD_TOLERANCE_M = .006
 
 
 def _van_der_corput(index, base):
@@ -248,7 +249,14 @@ def plan_post_grasp_joint_hold(q_start, carrying_context, args, label):
         raise PlanNotExecutable(f"{label} requested hold joints violate the executor's joint-limit margin")
     start_tcp = _modeled_tcp_pose_for_joints(q_start, args)
     goal_tcp = _modeled_tcp_pose_for_joints(goal, args)
-    context = replace(carrying_context, min_tcp_z=min(start_tcp[2], goal_tcp[2]) - .006)
+    total_drop = float(getattr(args, "post_grasp_hold_runtime_downward_tolerance", .010))
+    if not np.isfinite(total_drop) or total_drop < HOLD_PLANNED_DOWNWARD_TOLERANCE_M:
+        raise PlanNotExecutable("post-grasp hold runtime drop must be finite and at least 6 mm")
+    context = replace(
+        carrying_context,
+        min_tcp_z=min(start_tcp[2], goal_tcp[2]) - HOLD_PLANNED_DOWNWARD_TOLERANCE_M,
+        runtime_min_tcp_z_slack=total_drop - HOLD_PLANNED_DOWNWARD_TOLERANCE_M,
+    )
     edge = _quiet_edge_validator(validate_motion_joint_path, context, args, f"{label}_search")
     if not edge(goal, goal):
         raise PlanNotExecutable(f"{label} requested hold joint pose fails robot/payload collision checks")
@@ -293,9 +301,12 @@ def plan_post_grasp_joint_hold(q_start, carrying_context, args, label):
             label=stage_label, tcp_pose=_modeled_tcp_pose_for_joints(after, args),
             flange_pose=_as_pose_list(_urdf_chain_geometry(after, args)[1]),
             joints=after.copy(), phase="carrying", min_tcp_z=context.min_tcp_z,
+            runtime_min_tcp_z_slack=context.runtime_min_tcp_z_slack,
             path_clearance_margin=float(metrics["margin"])))
     print(f"[{label}] exact hold joints(deg)={np.rad2deg(goal).round(4).tolist()} "
-          f"TCP_z={goal_tcp[2]:.4f}m carrying_waypoints={len(stages)}")
+          f"TCP_z={goal_tcp[2]:.4f}m carrying_waypoints={len(stages)} "
+          f"planned_drop={HOLD_PLANNED_DOWNWARD_TOLERANCE_M*1000:.1f}mm "
+          f"runtime_total_drop={total_drop*1000:.1f}mm")
     return tuple(stages)
 
 

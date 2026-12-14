@@ -17,6 +17,7 @@ import numpy as np
 
 from .experiment_log import (
     mark_experiment_stage,
+    record_grasp_planning_timing,
     record_gripper_close,
     record_selected_grasp,
     sample_grasp_stability,
@@ -27,6 +28,7 @@ from .grasp_planner import (
     _plan_grasp_pose_fallbacks,
 )
 from .graspgenx_evaluation import use_raw_candidates
+from .planning_timing import GraspPlanningTiming, planning_candidate
 from .transforms import _as_pose_list, _make_T_from_pose, _pose_rpy_error_norm, _transform_points, interpolate_pose
 from .stop_policy import request_ordinary_trajectory_stop
 from .types import (
@@ -376,9 +378,6 @@ def _subdivide_target_approach_for_nero_async(plan, stage, q_previous, args):
     q_prev = np.asarray(q_previous, dtype=float).reshape(7)
     q_goal = np.asarray(stage.joints, dtype=float).reshape(7)
     max_delta_deg = float(np.rad2deg(np.max(np.abs(q_goal - q_prev))))
-    if max_delta_deg <= 2.0:
-        return (stage,)
-
     from .active_motion import _subdivide_active_direct_stage
     from .collision import validate_motion_joint_path
     from .execution import _collision_context_for_planned_stage
@@ -408,7 +407,6 @@ def _subdivide_target_approach_for_nero_async(plan, stage, q_previous, args):
     effective_max = min(
         configured_max, max(2, int(np.floor(max_delta_deg / min_step_deg)))
     )
-    best_pieces = None
     for n_steps in range(2, effective_max + 1):
         try:
             pieces = _subdivide_active_direct_stage(
@@ -419,7 +417,6 @@ def _subdivide_target_approach_for_nero_async(plan, stage, q_previous, args):
             )
         except UnsafeMotionTarget:
             continue
-        best_pieces = pieces
         all_ok = True
         q_seg_start = q_prev
         for piece in pieces:
@@ -447,15 +444,10 @@ def _subdivide_target_approach_for_nero_async(plan, stage, q_previous, args):
             )
             return pieces
 
-    if best_pieces is not None:
-        print(
-            f"[motion][execution] {stage.label} target_approach 1-step "
-            f"nero_async unsafe ({first_reason}); using {len(best_pieces)} "
-            f"micro-steps (max_step={max_delta_deg / len(best_pieces):.2f}deg, "
-            "nero_async_ok=False)"
-        )
-        return best_pieces
-    return (stage,)
+    raise UnsafeMotionTarget(
+        f"{stage.label} no verified asynchronous approach path after bounded "
+        f"subdivision; no motion command was sent: {first_reason}"
+    )
 
 
 def _before_close_execution_stages(plan, args):
@@ -1014,16 +1006,21 @@ def plan_and_maybe_execute_grasp(*values, **kwargs):
     bound = inspect.signature(_plan_and_maybe_execute_grasp_impl).bind(*values, **kwargs)
     args = bound.arguments["args"]
     collection = getattr(args, "_genx_training_run", None)
-    if collection is None or getattr(args, "graspgenx_table_only", False):
-        return _plan_and_maybe_execute_grasp_impl(*values, **kwargs)
-    previous = getattr(args, "_genx_training_scene", None)
-    scene = collection.begin(args, bound.arguments["arm"],
-                             bound.arguments.get("plan_label", "target"))
-    args._genx_training_scene = scene
+    label = bound.arguments.get("plan_label", "target")
+    previous_scene = getattr(args, "_genx_training_scene", None)
+    scene = None
     from .genx_training_log import emit
-    emit(args, "set_camera", bound.arguments["T_base_camera"])
+    if collection is not None and not getattr(args, "graspgenx_table_only", False):
+        scene = collection.begin(args, bound.arguments["arm"], label)
+        args._genx_training_scene = scene
+        emit(args, "set_camera", bound.arguments["T_base_camera"])
+    timing = GraspPlanningTiming(label, bound.arguments.get("planning_only", False))
+    previous_timing = getattr(args, "_grasp_planning_timing", None)
+    args._grasp_planning_timing = timing
     try:
         result = _plan_and_maybe_execute_grasp_impl(*values, **kwargs)
+        if scene is None:
+            return result
         while isinstance(result, _NextGraspReview):
             from .workflow import record_workflow_motion
             record_workflow_motion(args, True)
@@ -1034,15 +1031,19 @@ def plan_and_maybe_execute_grasp(*values, **kwargs):
             detail=getattr(result, "detail", None))
         return result
     except BaseException as exc:
-        scene.meta["planning_call_outcome"] = dict(status="error",
-            exception_type=type(exc).__name__, detail=str(exc))
-        from .genx_training_log import emit
-        emit(args, "abort", exc)
+        if scene is not None:
+            scene.meta["planning_call_outcome"] = dict(status="error",
+                exception_type=type(exc).__name__, detail=str(exc))
+            emit(args, "abort", exc)
         raise
     finally:
-        from .genx_training_log import emit
-        emit(args, "flush")
-        args._genx_training_scene = previous
+        args._grasp_planning_timing = previous_timing
+        summary = timing.summary()
+        if scene is not None:
+            scene.meta["grasp_planning_timing"] = summary
+            emit(args, "flush")
+            args._genx_training_scene = previous_scene
+        record_grasp_planning_timing(args, summary)
 
 
 def _plan_and_maybe_execute_grasp_impl(
@@ -1270,6 +1271,23 @@ def _plan_and_maybe_execute_grasp_impl(
             f"target_approach_open_fingers={approach_clearance*1000:.1f}mm "
             f"configured_slack={approach_slack*1000:.1f}mm"
         )
+        if getattr(args, "grasp_generator", None) == "graspgenx":
+            from .gripper_geometry import OPEN_FINGER_CAD_PADDING_M
+            finger_plan = getattr(args, "graspgenx_finger_path_margin", None)
+            if finger_plan is None:
+                finger_plan = float(getattr(args, "motion_path_min_clearance", .015))
+            finger_runtime = (max(min(float(finger_plan), runtime_clearance) - approach_slack, 0.)
+                              if trial_clearance is None else max(float(trial_clearance), 0.))
+            transit_plan = float(getattr(args, "motion_path_min_clearance", .015))
+            transit_slack = max(float(getattr(args, "motion_runtime_open_finger_clearance_slack", .001)), 0.)
+            transit_runtime = max(runtime_clearance - transit_slack, 0.)
+            print(f"[motion][genx-finger-policy] environment planning={float(finger_plan)*1000:.1f}mm "
+                  f"runtime={finger_runtime*1000:.1f}mm "
+                  f"free_open_planning={transit_plan*1000:.1f}mm "
+                  f"free_open_runtime={transit_runtime*1000:.1f}mm "
+                  f"cad_padding={OPEN_FINGER_CAD_PADDING_M*1000:.1f}mm "
+                  "geometry=finger_cad phases=free_open,target_approach "
+                  f"neighborhood_samples={getattr(args, 'graspgenx_finger_clearance_samples', 1)}")
         if trial_clearance is not None:
             print(f"[motion][contact-check-trial] open-finger table-surface and CAD/table "
                   f"clearance={trial_clearance*1000:.1f}mm in planning and runtime; "
@@ -2016,7 +2034,8 @@ def _plan_and_maybe_execute_grasp_impl(
                         else _place_tcp_from_lift(variant_lift, place_xyz, args)
                     )
                     for stage_label, tcp_pose in (
-                        (f"{plan_label}_pregrasp", variant_pre),
+                        (f"{plan_label}_pregrasp",
+                         None if getattr(args, "grasp_reverse_pregrasp_search", False) else variant_pre),
                         (f"{plan_label}_grasp", variant_grasp),
                         (f"{plan_label}_lift", variant_lift),
                         (f"{plan_label}_place", variant_place),
@@ -2040,21 +2059,22 @@ def _plan_and_maybe_execute_grasp_impl(
                         if attempt_index == 0
                         else f"{plan_label}_fallback{attempt_index}"
                     )
-                    return plan_up_and_over_grasp_sequence(
-                        arm,
-                        variant_pre,
-                        variant_grasp,
-                        variant_lift,
-                        variant_place,
-                        target_cloud,
-                        scene_cloud
-                        if motion_scene_cloud is None
-                        else motion_scene_cloud,
-                        T_base_camera,
-                        args,
-                        variant_plan_label,
-                        **variant_plan_kwargs,
-                    )
+                    with planning_candidate(args, selected_grasp_row, preflight=True):
+                        return plan_up_and_over_grasp_sequence(
+                            arm,
+                            variant_pre,
+                            variant_grasp,
+                            variant_lift,
+                            variant_place,
+                            target_cloud,
+                            scene_cloud
+                            if motion_scene_cloud is None
+                            else motion_scene_cloud,
+                            T_base_camera,
+                            args,
+                            variant_plan_label,
+                            **variant_plan_kwargs,
+                        )
 
                 selected, width_failure_records = _plan_grasp_pose_fallbacks(
                     base_pre,
@@ -2116,7 +2136,9 @@ def _plan_and_maybe_execute_grasp_impl(
                 variant_place = _apply_transport_pose_fallback(
                     variant_place, selected_pose_variant
                 )
-                if int(selected["attempt_index"]) > 0:
+                if (int(selected["attempt_index"]) > 0 or (
+                        getattr(args, "grasp_reverse_pregrasp_search", False)
+                        and getattr(variant_plan, "reverse_pregrasp_direction", None) is not None)):
                     pose_fallback_used = True
                     print(
                         f"[plan][stage-fallback] selected "

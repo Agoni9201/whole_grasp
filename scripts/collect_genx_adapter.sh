@@ -33,7 +33,7 @@ bash "$PROJECT_DIR/scripts/run_grasp_safe.sh" --profile orbbec-multi \
   --genx-adapter-collect \
   --motion-payload-robot-clearance 0.005 \
   --graspgenx-table-margin 0 --graspgenx-table-path-margin 0 \
-  --graspgenx-finger-clearance-samples 5 --graspgenx-finger-path-margin 0 \
+  --graspgenx-finger-clearance-samples 5 --graspgenx-finger-path-margin 0.001 \
   --graspgenx-num-grasps 64 --graspgenx-topk-per-pass 20 \
   --genx-adapter-model E0 \
   --save-dir "$RUN_DIR/workflow" "$@" \

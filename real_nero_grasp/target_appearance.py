@@ -26,6 +26,7 @@ class TargetAppearance:
     outline: np.ndarray
     points_xyz: np.ndarray
     T_base_camera: np.ndarray | None = None
+    color_samples_lab: np.ndarray | None = None
 
 
 def _measured_points(xyz_img, mask, args):
@@ -82,10 +83,14 @@ def remember_target(bgr, xyz_img, mask, inst, args, out_dir=None, *, T_base_came
     if len(points) < min(32, args.min_target_points):
         return None
     outline, bounds = _normalized_outline(mask)
+    lab = cv2.cvtColor(bgr, cv2.COLOR_BGR2LAB)
+    samples = lab[mask]
+    samples = samples[np.linspace(0, len(samples) - 1, min(len(samples), 2048), dtype=int)].copy()
     appearance = TargetAppearance(
         label, mask, bounds, np.median(points, axis=0),
-        _color_histograms(cv2.cvtColor(bgr, cv2.COLOR_BGR2LAB), mask), outline,
+        _color_histograms(lab, mask), outline,
         points, None if T_base_camera is None else np.asarray(T_base_camera).copy(),
+        samples,
     )
     if out_dir is None:
         return appearance

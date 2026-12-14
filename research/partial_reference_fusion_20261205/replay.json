@@ -1,0 +1,58 @@
+{
+  "mode": "saved_rgbd_reconstruction",
+  "caveat": "CPU resegmentation of archived RGB-D; original selected masks/raw per-target archives no longer available, so not an exact replay",
+  "source": "/home/yx/yx/panda_ws/src/whole-grasp/logs/genx_collect_v2/train/stick_20261205_150722/workflow/2026-12-05_15-07-22_736046_p318393",
+  "views": [
+    {
+      "name": "center",
+      "points": 475,
+      "source_view": "/home/yx/yx/panda_ws/src/whole-grasp/logs/genx_collect_v2/train/stick_20261205_150722/workflow/2026-12-05_15-07-22_736046_p318393/pointcloud_diagnostics/views/2026-12-05_15-07-57_311938"
+    },
+    {
+      "name": "side1",
+      "points": 3124,
+      "source_view": "/home/yx/yx/panda_ws/src/whole-grasp/logs/genx_collect_v2/train/stick_20261205_150722/workflow/2026-12-05_15-07-22_736046_p318393/pointcloud_diagnostics/views/2026-12-05_15-08-46_540689"
+    },
+    {
+      "name": "side2",
+      "points": 2984,
+      "source_view": "/home/yx/yx/panda_ws/src/whole-grasp/logs/genx_collect_v2/train/stick_20261205_150722/workflow/2026-12-05_15-07-22_736046_p318393/pointcloud_diagnostics/views/2026-12-05_15-08-58_976220"
+    }
+  ],
+  "baseline_capture_keep": [
+    false,
+    false
+  ],
+  "capture_keep": [
+    true,
+    true
+  ],
+  "registration_keep": [
+    true,
+    true,
+    true
+  ],
+  "diagnostic_keep": [
+    true,
+    true,
+    true
+  ],
+  "kept_views": [
+    "center",
+    "side1",
+    "side2"
+  ],
+  "fusion_stats": {
+    "input_views": 3,
+    "raw_points": 6583,
+    "view_representatives": 2400,
+    "fused_voxels": 2264,
+    "retained_points": 2264,
+    "multi_view_voxels": 102,
+    "removed_isolated": 0,
+    "voxel_size": 0.0025
+  },
+  "fused_voxels": 2264,
+  "fused_height_m": 0.16804167767986655,
+  "baseline_ref": "de0a511095225bd699a66553e3cc8d01dfa86979"
+}

@@ -15,6 +15,7 @@ import numpy as np
 from scipy.spatial.transform import Rotation as R
 
 from .graspgenx_evaluation import use_raw_candidates
+from .planning_timing import measure
 from .types import (
     GraspSelectionDeclined,
     InvalidGraspSelection,
@@ -203,6 +204,15 @@ def recommend_grasp_candidate(rows, args, *, annotate=True):
     rows = list(rows)
     if not rows:
         return None
+
+    if getattr(args, "graspgenx_table_first", False):
+        selected = min(rows, key=lambda row: (-float(row["generator_score"]), int(row["idx"])))
+        if annotate:
+            for row in rows:
+                row["recommended_grasp"] = row is selected
+                row["recommendation_score"] = float(row["generator_score"])
+                row["recommended_reason"] = "highest original GenX confidence among executable routes"
+        return selected
 
     if use_raw_candidates(args):
         selected = max(rows, key=lambda row: float(row["generator_score"]))
@@ -1488,7 +1498,8 @@ def _defer_candidate_endpoint_reachability(args):
     and better informed.  Single-solution direct mode keeps the inexpensive
     legacy precheck.
     """
-    if use_raw_candidates(args):
+    if (getattr(args, "grasp_reverse_pregrasp_search", False)
+            or getattr(args, "graspgenx_table_first", False) or use_raw_candidates(args)):
         return True
     return bool(
         getattr(args, "grasp_motion_path_guard", True)
@@ -1613,6 +1624,8 @@ def annotate_grasp_candidate_reachability(
                     ("pre", "grasp", "lift"),
                     (pre_tcp, grasp_tcp, lift_tcp),
                 ):
+                    if stage == "pre" and getattr(args, "grasp_reverse_pregrasp_search", False):
+                        continue
                     assert_table_guard_target_tcp_fn(
                         tcp_pose,
                         args,
@@ -1666,14 +1679,15 @@ def annotate_grasp_candidate_reachability(
                     for stage, flange_pose in zip(
                         ("pre", "grasp", "lift"), flange_poses
                     ):
-                        q_stage = solve_ik_for_flange_pose_fn(
-                            arm,
-                            flange_pose,
-                            args,
-                            f"candidate_{int(row.get('idx', 0))}_{'pos' if width_sign > 0 else 'neg'}_{stage}",
-                            current_joints_override=q_previous,
-                            quiet=True,
-                        )
+                        with measure(args, "pregrasp_ik" if stage == "pre" else None, rows=(row,)):
+                            q_stage = solve_ik_for_flange_pose_fn(
+                                arm,
+                                flange_pose,
+                                args,
+                                f"candidate_{int(row.get('idx', 0))}_{'pos' if width_sign > 0 else 'neg'}_{stage}",
+                                current_joints_override=q_previous,
+                                quiet=True,
+                            )
                         delta = np.asarray(q_stage, dtype=float) - np.asarray(
                             q_previous, dtype=float
                         )
@@ -2097,7 +2111,9 @@ def select_grasp_candidate(
 
     if len(rows) == 0:
         raise PlanNotExecutable("No grasp candidates returned by the selected generator")
-    rows_all = list(rows)[: max(int(args.manual_topk), 1)]
+    rows_all = list(rows)
+    if not getattr(args, "graspgenx_table_first", False):
+        rows_all = rows_all[: max(int(args.manual_topk), 1)]
     save_json_fn(rows_all, out_dir)
     rows_width_preferred = filter_width_fn(rows_all, args)
     if len(rows_width_preferred) == 0:

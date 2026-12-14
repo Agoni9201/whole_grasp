@@ -1,0 +1,42 @@
+{
+  "accepted": true,
+  "method": "memory_rgbd",
+  "candidates": [
+    {
+      "area": 1126,
+      "seed_pixels": 0,
+      "reason": "insufficient_projected_color_depth_support"
+    },
+    {
+      "area": 6419,
+      "seed_pixels": 0,
+      "reason": "insufficient_projected_color_depth_support"
+    },
+    {
+      "area": 937,
+      "seed_pixels": 0,
+      "reason": "insufficient_projected_color_depth_support"
+    },
+    {
+      "area": 65703,
+      "seed_pixels": 32755,
+      "selected": true
+    }
+  ],
+  "table_plane_base": [
+    0.024484111750804383,
+    -0.04512187256715715,
+    0.9986814030950047,
+    0.028531357335136766
+  ],
+  "table_exclusion_m": 0.004,
+  "reason": "projected_color_depth_region",
+  "references": 1,
+  "pixels": 65703,
+  "seed_pixels": 32755,
+  "seed_distance_m": 0.02,
+  "grow_distance_m": 0.04,
+  "memory_labels": [
+    "box"
+  ]
+}

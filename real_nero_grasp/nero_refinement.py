@@ -16,6 +16,8 @@ from scipy.spatial.transform import Rotation
 from .grasp_candidates import annotate_grasp_candidate_physical_aperture
 from .grasp_geometry import grasp_to_tcp_poses, graspnet_rotation_to_tcp_rotation, _rotation_from_axis_constraints
 from .graspgenx_integration import canonical_to_tcp, grasp_mesh_table_margin, open_gripper_vertices_tcp
+from .planning_timing import measure
+from .table_plane import TablePlane
 from .transforms import _make_T_from_pose
 from .types import PlanNotExecutable, UnsafeMotionTarget
 
@@ -98,8 +100,14 @@ def geometry_variants(row, target, camera, args):
             variant = next(item for item in probe['physical_aperture_variants'] if item['ok'])
             pre, contact, _ = grasp_to_tcp_poses(altered, camera, args,
                 width_sign=variant['width_sign'], width_shift=variant['tcp_width_shift'])
-            clearance = min(float(np.min(vertices @ pose[2, :3]) + pose[2, 3])
-                for pose in (_make_T_from_pose(pre), _make_T_from_pose(contact))) - args.table_z
+            if getattr(args, "grasp_reverse_pregrasp_search", False):
+                pose = _make_T_from_pose(contact)
+                clearance = float(np.min(TablePlane.from_args(args).signed_height(
+                    vertices @ pose[:3, :3].T + pose[:3, 3]
+                )))
+            else:
+                clearance = min(float(np.min(vertices @ pose[2, :3]) + pose[2, 3])
+                    for pose in (_make_T_from_pose(pre), _make_T_from_pose(contact))) - args.table_z
             if training_attempts is not None:
                 from .genx_training_log import geometry_trace
                 training_attempts.append(geometry_trace(probe, camera, args, family, advance, True, clearance))
@@ -174,8 +182,13 @@ def refine_failed_candidates(rows, arm, args, target, scene, camera, current_tcp
         budgeted = rows[:max(int(args.grasp_preflight_max_candidates), 1)]
         payload = [dict(idx=int(row['idx']), generator=args.grasp_generator,
                         grasp=pack_grasp(row['grasp'])) for row in budgeted]
-        groups = checked_request('nero_grasp_geometry', dict(config=config_snapshot(args), rows=payload,
-            target_points=np.asarray(target.points).copy(), T_base_camera=np.asarray(camera)), args)
+        request = dict(config=config_snapshot(args), rows=payload,
+                       target_points=np.asarray(target.points).copy(), T_base_camera=np.asarray(camera),
+                       record_geometry_timing=True)
+        with measure(args, "pose_refinement", rows=budgeted) as timing:
+            groups = checked_request('nero_grasp_geometry', request, args)
+        if timing is not None:
+            timing.refinement_result(groups)
         from .genx_training_log import emit as training_emit
         training_emit(args, "geometry_groups", groups, budgeted)
         report['geometry_samples'] = sum(group['samples'] for group in groups)

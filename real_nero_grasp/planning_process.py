@@ -153,7 +153,9 @@ def _dispatch(operation, data, solvers):
         try:
             report = build_table_reference(
                 SimpleNamespace(**data["config"], _planning_worker=True),
-                data["capture_dir"], data["T_base_camera"], data["output_dir"])
+                data["capture_dir"], data["T_base_camera"], data["output_dir"],
+                planning_target_camera=data.get("planning_target_camera"),
+                planning_target_colors=data.get("planning_target_colors"))
         except (ValueError, OSError, KeyError, UnsafeMotionTarget) as exc:
             # An unobserved/ambiguous table is a normal perception rejection,
             # not an IPC/control fault. Never continue with a guessed plane.
@@ -165,8 +167,15 @@ def _dispatch(operation, data, solvers):
         args = SimpleNamespace(**data["config"], _planning_worker=True)
         o3d = get_o3d()
         target = o3d.geometry.PointCloud(o3d.utility.Vector3dVector(data["target_points"]))
-        return [geometry_variants(row, target, np.asarray(data["T_base_camera"]), args)
-                for row in data["rows"]]
+        camera = np.asarray(data["T_base_camera"])
+        groups = []
+        for row in data["rows"]:
+            started = time.perf_counter()
+            group = geometry_variants(row, target, camera, args)
+            if data.get("record_geometry_timing"):
+                group["geometry_seconds"] = time.perf_counter() - started
+            groups.append(group)
+        return groups
     if operation == "post_grasp_joint_hold":
         from dataclasses import fields
         from .motion_planning import _motion_context

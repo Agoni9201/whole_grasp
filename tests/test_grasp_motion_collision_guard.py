@@ -95,7 +95,51 @@ class GraspMotionCollisionGuardTest(unittest.TestCase):
                 self.assertEqual(metrics["required_clearance"], .005)
                 self.assertLess(metrics["margin"], 0.)
 
-    def test_genx_final_approach_uses_one_mm_cad_padding_and_keeps_penetrations(self):
+    def test_genx_tracking_reserve_rejects_tight_candidate_before_execution(self):
+        from real_nero_grasp.gripper_geometry import _FingerCAD
+        from real_nero_grasp.visualization import get_o3d
+
+        o3d = get_o3d()
+        cad = _FingerCAD(o3d, o3d.geometry.TriangleMesh.create_box(.020, .020, .020), np.eye(4))
+        primitive = "gripper_finger_-1"
+        args = motion_args()
+        args.grasp_generator = "graspgenx"
+        args.graspgenx_finger_clearance_samples = 5
+        args.motion_runtime_stop_clearance = .001
+        args.motion_runtime_target_approach_finger_clearance_slack = .002
+        origin = np.zeros(3)
+        for clearance, should_pass in ((.000543, False), (.0015, True)):
+            with self.subTest(planned_padded_clearance=clearance):
+                # All five environment samples are outside the CAD. Distances
+                # include its existing 1 mm padding, just as the real run did.
+                points = np.array([[.021 + clearance, y, .010]
+                                   for y in np.linspace(.009, .011, 5)], dtype=np.float32)
+                context = runner._motion_context(safety_scene(points), "target_approach")
+                transform = np.eye(4)
+                with mock.patch("real_nero_grasp.collision.open_finger_cad", return_value={primitive: cad}), \
+                     mock.patch.object(runner, "_motion_robot_capsules",
+                                       return_value=[(origin, origin, .007, primitive)]), \
+                     mock.patch.object(runner, "_tcp_transform_from_joints", return_value=transform):
+                    args.graspgenx_finger_path_margin = 0.
+                    runner.validate_motion_joint_path(np.zeros(7), np.zeros(7), context, args, "old_plan")
+                    args.graspgenx_finger_path_margin = .001
+                    if should_pass:
+                        planned = runner.validate_motion_joint_path(
+                            np.zeros(7), np.zeros(7), context, args, "reserved_plan")
+                        self.assertAlmostEqual(planned["required_clearance"], .001)
+                    else:
+                        with self.assertRaisesRegex(runner.UnsafeMotionTarget, "required >= 1.0mm"):
+                            runner.validate_motion_joint_path(
+                                np.zeros(7), np.zeros(7), context, args, "reserved_plan")
+                    # Simulate 0.642 mm tracking deviation towards the obstacle:
+                    # the old tight path crosses zero, the reserved path does not.
+                    transform[0, 3] = .000642
+                    measured = runner._motion_configuration_metrics(
+                        np.zeros(7), context, args, runtime=True)
+                    self.assertAlmostEqual(measured["required_clearance"], 0.)
+                    self.assertEqual(measured["margin"] >= 0., should_pass)
+
+    def test_genx_transit_and_approach_use_one_mm_cad_padding_and_keep_penetrations(self):
         from real_nero_grasp.gripper_geometry import open_finger_cad
 
         args = motion_args()
@@ -114,18 +158,62 @@ class GraspMotionCollisionGuardTest(unittest.TestCase):
                     point = cad.T_tcp_mesh[:3, :3] @ local + cad.T_tcp_mesh[:3, 3]
                     surface = cad._surface_distances(np.asarray([local]))[0]
                     expected = (-surface if inside else surface) - .001
-                    context = runner._motion_context(safety_scene([point]), "target_approach")
                     # Put the legacy capsule on the point to ensure this branch uses CAD.
                     with mock.patch.object(runner, "_motion_robot_capsules",
                                            return_value=[(point, point, .007, primitive)]), \
                          mock.patch.object(runner, "_tcp_transform_from_joints", return_value=pose):
-                        for runtime, required in ((False, .005), (True, .003)):
+                        for phase in ("free_open", "target_approach"):
+                            with self.subTest(opening=opening, primitive=primitive, phase=phase, inside=inside):
+                                context = runner._motion_context(safety_scene([], [point]), phase)
+                                args.graspgenx_finger_path_margin = 0. if phase == "free_open" else None
+                                # Transit still checks the selected target and keeps its
+                                # existing clearance; the approach-only override cannot
+                                # silently remove that reserve when switching geometry.
+                                if phase == "target_approach":
+                                    context = runner._motion_context(safety_scene([point]), phase)
+                                runtime_required = .004 if phase == "free_open" else .003
+                                for runtime, required in ((False, .005), (True, runtime_required)):
+                                    metrics = runner._motion_configuration_metrics(np.zeros(7), context, args, runtime=runtime)
+                                    self.assertEqual(metrics["primitive"], primitive)
+                                    self.assertEqual(metrics["gripper_geometry"], "finger_cad")
+                                    self.assertAlmostEqual(metrics["nearest_clearance"], expected, places=6)
+                                    self.assertAlmostEqual(metrics["required_clearance"], required)
+                                    self.assertEqual(metrics["margin"] < 0., inside)
+                                if inside:
+                                    with self.assertRaises(runner.UnsafeMotionTarget):
+                                        runner.validate_motion_joint_path(np.zeros(7), np.zeros(7), context, args, "cad_transit")
+                                else:
+                                    path = runner.validate_motion_joint_path(np.zeros(7), np.zeros(7), context, args, "cad_transit")
+                                    self.assertEqual(path["gripper_geometry"], "finger_cad")
+
+    def test_genx_free_open_cad_padding_and_planning_reserve_are_independent(self):
+        from real_nero_grasp.gripper_geometry import _FingerCAD
+        from real_nero_grasp.visualization import get_o3d
+
+        o3d = get_o3d()
+        cad = _FingerCAD(o3d, o3d.geometry.TriangleMesh.create_box(.020, .020, .020), np.eye(4))
+        args = motion_args()
+        args.grasp_generator = "graspgenx"
+        args.graspgenx_finger_clearance_samples = 5
+        args.motion_path_min_clearance = args.motion_runtime_stop_clearance = .001
+        args.motion_runtime_open_finger_clearance_slack = .001
+        args.graspgenx_finger_path_margin = 0.
+        origin = np.zeros(3)
+        for primitive in ("gripper_finger_-1", "gripper_finger_+1"):
+            for raw_gap, padded_gap in ((.0005, -.0005), (.0015, .0005), (.0025, .0015)):
+                with self.subTest(primitive=primitive, raw_gap=raw_gap):
+                    points = np.array([[.020 + raw_gap, y, .010] for y in np.linspace(.009, .011, 5)])
+                    context = runner._motion_context(safety_scene(points), "free_open")
+                    with mock.patch("real_nero_grasp.collision.open_finger_cad", return_value={primitive: cad}), \
+                         mock.patch.object(runner, "_motion_robot_capsules",
+                                           return_value=[(origin, origin, .007, primitive)]), \
+                         mock.patch.object(runner, "_tcp_transform_from_joints", return_value=np.eye(4)):
+                        for runtime, required in ((False, .001), (True, 0.)):
                             metrics = runner._motion_configuration_metrics(np.zeros(7), context, args, runtime=runtime)
-                            self.assertEqual(metrics["primitive"], primitive)
                             self.assertEqual(metrics["gripper_geometry"], "finger_cad")
-                            self.assertAlmostEqual(metrics["nearest_clearance"], expected, places=6)
+                            self.assertAlmostEqual(metrics["nearest_clearance"], padded_gap, places=7)
                             self.assertAlmostEqual(metrics["required_clearance"], required)
-                            self.assertEqual(metrics["margin"] < 0., inside)
+                            self.assertEqual(metrics["margin"] >= 0., padded_gap >= required)
 
     def test_movable_obstacle_exception_applies_only_to_open_fingers_during_approach(self):
         args = motion_args()

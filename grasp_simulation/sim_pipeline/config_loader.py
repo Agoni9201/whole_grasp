@@ -123,21 +123,48 @@ def _resolve_path(value: Path | str) -> Path:
     return p if p.is_absolute() else (ROOT / p).resolve()
 
 
-def load_grasp_config(path: Path | str | None = None) -> dict:
+def _read_grasp_config(path: Path | str | None) -> tuple[Path, dict]:
     cfg_path = DEFAULT_CONFIG_PATH if path is None else Path(path)
     if not cfg_path.is_absolute():
         cfg_path = (ROOT / cfg_path).resolve()
-    data = dict(_DEFAULTS)
-    explicit_adapter = None
     if cfg_path.exists():
         loaded = yaml.safe_load(cfg_path.read_text(encoding="utf-8")) or {}
         if not isinstance(loaded, dict):
             raise ValueError(f"Expected YAML mapping in {cfg_path}")
-        if loaded.get("adapter_ckpt") is not None:
-            explicit_adapter = _resolve_path(loaded["adapter_ckpt"])
-        data.update({k: v for k, v in loaded.items() if v is not None})
-    elif path is not None:
+        return cfg_path, loaded
+    if path is not None:
         raise FileNotFoundError(f"Config file not found: {cfg_path}")
+    return cfg_path, {}
+
+
+def _resolve_vlm_config(raw) -> dict:
+    vlm = dict(_DEFAULTS["vlm"])
+    if isinstance(raw, dict):
+        vlm.update({k: v for k, v in raw.items() if v is not None})
+    vlm["api_base"] = os.environ.get("VLM_API_BASE") or str(vlm["api_base"]).strip()
+    vlm["model_name"] = os.environ.get("VLM_MODEL_NAME") or str(vlm["model_name"]).strip()
+    vlm["api_key"] = (
+        os.environ.get("VLM_API_KEY")
+        or os.environ.get("DASHSCOPE_API_KEY")
+        or str(vlm["api_key"]).strip()
+    )
+    vlm["timeout_s"] = float(vlm["timeout_s"])
+    return vlm
+
+
+def load_vlm_config(path: Path | str | None = None) -> dict:
+    """Read the shared VLM settings independently of the grasp model."""
+    _, loaded = _read_grasp_config(path)
+    return _resolve_vlm_config(loaded.get("vlm"))
+
+
+def load_grasp_config(path: Path | str | None = None) -> dict:
+    cfg_path, loaded = _read_grasp_config(path)
+    data = dict(_DEFAULTS)
+    data.update({k: v for k, v in loaded.items() if v is not None})
+    explicit_adapter = None
+    if loaded.get("adapter_ckpt") is not None:
+        explicit_adapter = _resolve_path(loaded["adapter_ckpt"])
 
     data["stage1_ckpt"] = _resolve_path(data["stage1_ckpt"])
     data["stage2_ckpt"] = _resolve_path(data["stage2_ckpt"])
@@ -151,18 +178,7 @@ def load_grasp_config(path: Path | str | None = None) -> dict:
     data["table_margin_m"] = float(data["table_margin_m"])
     data["repair_budget"] = int(data["repair_budget"])
     data["center_view_first"] = bool(data["center_view_first"])
-    vlm_raw = data.get("vlm") if isinstance(data.get("vlm"), dict) else {}
-    vlm = dict(_DEFAULTS["vlm"])
-    vlm.update({k: v for k, v in vlm_raw.items() if v is not None})
-    vlm["api_base"] = os.environ.get("VLM_API_BASE") or str(vlm["api_base"]).strip()
-    vlm["model_name"] = os.environ.get("VLM_MODEL_NAME") or str(vlm["model_name"]).strip()
-    vlm["api_key"] = (
-        os.environ.get("VLM_API_KEY")
-        or os.environ.get("DASHSCOPE_API_KEY")
-        or str(vlm["api_key"]).strip()
-    )
-    vlm["timeout_s"] = float(vlm["timeout_s"])
-    data["vlm"] = vlm
+    data["vlm"] = _resolve_vlm_config(data.get("vlm"))
     data["config_path"] = cfg_path
 
     if not np.isfinite(data["residual_strength"]) or data["residual_strength"] < 0:

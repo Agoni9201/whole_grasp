@@ -68,7 +68,8 @@ def test_recapture_falls_back_to_appearance_and_preserves_command_label(referenc
         return perception.select_target_mask(frame, xyz, config, str(tmp_path), infer_yolo_instances_hook=infer)
 
     mask, selected = perception.recapture_original_target_after_clear(
-        args, old, instance(old), appearance_reference=memory, capture_target_cloud_with_retries_hook=capture,
+        args, old, instance(old), appearance_reference=memory, prefer_fresh_segmentation=True,
+        capture_target_cloud_with_retries_hook=capture,
     )
     np.testing.assert_array_equal(mask, target)
     assert selected["label"] == selected["class_label"] == "banana"
@@ -97,6 +98,32 @@ def test_semantic_match_runs_before_appearance_fallback(reference, tmp_path):
     assert not selected.get("post_clear_appearance_match")
 
 
+def test_successful_clear_uses_unique_fresh_segmentation_after_target_moves(reference, tmp_path):
+    args, xyz, old, memory = reference
+    moved = ellipse((72, 40))
+    assert not np.any(old & moved)
+    frame = image_with((moved, COLOR))
+    infer = mock.Mock(return_value=([instance(moved)], None))
+
+    def capture(config):
+        return perception.select_target_mask(frame, xyz, config, str(tmp_path), infer_yolo_instances_hook=infer)
+
+    assert perception.recapture_original_target_after_clear(
+        args, old, instance(old), capture_target_cloud_with_retries_hook=capture,
+    ) is None
+    infer.reset_mock()
+    with mock.patch.object(perception, "match_target") as appearance_match:
+        mask, selected = perception.recapture_original_target_after_clear(
+            args, old, instance(old), appearance_reference=memory, prefer_fresh_segmentation=True,
+            capture_target_cloud_with_retries_hook=capture,
+        )
+    np.testing.assert_array_equal(mask, moved)
+    assert selected["label"] == "banana"
+    infer.assert_called_once()
+    appearance_match.assert_not_called()
+    assert not hasattr(args, "_post_clear_prefer_fresh_segmentation")
+
+
 def test_appearance_fallback_stops_when_two_instances_are_similar(reference, tmp_path):
     args, xyz, old, memory = reference
     first = ellipse((36, 24))
@@ -108,6 +135,26 @@ def test_appearance_fallback_stops_when_two_instances_are_similar(reference, tmp
     infer = mock.Mock(side_effect=[([], None), ([instance(first, "apple"), instance(second, "carrot")], None)])
     with pytest.raises(TargetIdentityNotVerified, match="ambiguous"):
         perception.select_target_mask(frame, xyz, args, str(tmp_path), infer_yolo_instances_hook=infer)
+
+
+def test_successful_clear_uses_memory_to_disambiguate_same_class_segmentations(reference, tmp_path):
+    args, xyz, old, memory = reference
+    moved = ellipse((58, 38))
+    distractor = ellipse((36, 61))
+    frame = image_with((moved, COLOR), (distractor, (20, 20, 200)))
+    proposals = [instance(distractor, "banana", 0.95), instance(moved, "banana", 0.90)]
+    infer = mock.Mock(return_value=(proposals, None))
+
+    def capture(config):
+        return perception.select_target_mask(frame, xyz, config, str(tmp_path), infer_yolo_instances_hook=infer)
+
+    mask, selected = perception.recapture_original_target_after_clear(
+        args, old, instance(old), appearance_reference=memory, prefer_fresh_segmentation=True,
+        capture_target_cloud_with_retries_hook=capture,
+    )
+    np.testing.assert_array_equal(mask, moved)
+    assert selected["post_clear_appearance_match"]
+    assert infer.call_count == 2
 
 
 def test_appearance_match_rejects_distant_depthless_and_wrong_outline(reference):
@@ -156,8 +203,47 @@ def test_center_tracking_accepts_recovered_identity_with_either_label(reference,
     assert args._occlusion_center_observation.instance is result[5]
 
 
+@pytest.mark.parametrize("scenario", ["unique", "multiple", "ambiguous", "wrong_class", "box_only"])
+def test_clear_observation_uses_3d_reference_only_to_disambiguate(reference, tmp_path, scenario):
+    args, xyz, old_mask, memory = reference
+    args.active_target_reselect = "yolo"
+    args.active_strict_target_identity = True
+    distant = instance(ellipse((108, 38)), "box")
+    nearby = instance(old_mask, "box")
+    shifted = instance(ellipse((36, 58)), "box")
+    proposals, accepted, detail = {
+        "unique": ([distant, instance(old_mask, "banana"), dict(shifted, label="game box")], distant, None),
+        "multiple": ([distant, nearby], nearby, None),
+        "ambiguous": ([shifted, instance(ellipse((36, 18)), "box")], None, "identity is ambiguous"),
+        "wrong_class": ([instance(old_mask, "banana")], None, "no YOLO instance matched"),
+        "box_only": ([dict(nearby, is_box_only=True)], None, "no YOLO instance matched"),
+    }[scenario]
+    frame = image_with(*((candidate["mask"], COLOR) for candidate in proposals))
+    first = dict(nearby, label="clear_box", class_label="box", role="clear_obstacle")
+    cloud = SimpleNamespace(points=np.zeros((1, 3)))
+
+    def capture():
+        return perception.capture_active_projected_target_cloud(
+            args, first, np.eye(4), memory.center_xyz, "active_nbv_78", appearance_reference=memory,
+            capture_rgbd_xyz_frame_hook=lambda _: (frame, xyz, None, str(tmp_path)),
+            infer_yolo_instances_hook=lambda *_a, **_k: (proposals, None),
+            apply_near_field_filter_hook=lambda value, *_a, **_k: value,
+            refine_xyz_inside_visible_mask_hook=lambda value, *_a, **_k: value,
+            cloud_from_mask_hook=lambda *_: cloud,
+            scene_cloud_from_xyz_hook=lambda *_: cloud,
+            obstacle_cloud_from_non_target_mask_hook=lambda *_: cloud,
+        )
+
+    if accepted is None:
+        with pytest.raises(RuntimeError, match=detail):
+            capture()
+    else:
+        assert capture()[5] is accepted
+
+
 @pytest.mark.parametrize("target_visible", [True, False])
-def test_center_recovers_initial_target_after_camera_motion(reference, tmp_path, target_visible):
+@pytest.mark.parametrize("capture_label", ["active_center", "active_side1", "active_side2"])
+def test_active_view_recovers_initial_target_after_camera_motion(reference, tmp_path, target_visible, capture_label):
     args, xyz, initial_mask, _ = reference
     args.active_target_reselect = "yolo"
     args.active_yolo_fallback = "abort"
@@ -179,7 +265,7 @@ def test_center_recovers_initial_target_after_camera_motion(reference, tmp_path,
 
     def capture():
         return perception.capture_active_projected_target_cloud(
-            args, instance(initial_mask), camera, memory.center_xyz, "active_center",
+            args, instance(initial_mask), camera, memory.center_xyz, capture_label,
             appearance_reference=memory,
             capture_rgbd_xyz_frame_hook=lambda _: (frame, xyz, intr, str(tmp_path)),
             infer_yolo_instances_hook=infer,

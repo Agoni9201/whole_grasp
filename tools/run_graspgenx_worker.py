@@ -18,11 +18,48 @@ sys.path.insert(0, str(GENX))
 sys.path.insert(0, str(ROOT))
 
 
+def table_first_candidates(sample_pass, score_table, center, top_k):
+    """Select native grasps after table screening each of two sampling passes."""
+    selected = []
+    summaries = []
+    next_index = 0
+    for pass_index in range(2):
+        poses, scores, _tags, _ = sample_pass()
+        poses = np.asarray(poses, dtype=float).reshape(-1, 4, 4).copy()
+        scores = np.asarray(scores, dtype=float).reshape(-1)
+        if len(poses) != len(scores) or not np.isfinite(poses).all() or not np.isfinite(scores).all():
+            raise RuntimeError("GraspGenX produced invalid poses or scores")
+        poses[:, :3, 3] += center
+        table = score_table(poses, scores)
+        ranked = sorted(range(len(scores)), key=lambda index: -scores[index])
+        safe = [index for index in ranked if table[index]["table_safe"]]
+        native = safe[:top_k]
+        # Keep the table-rejected seeds from the former score shortlist for
+        # local repair. They cannot enter the native IK queue.
+        repair = [index for index in ranked[:top_k] if not table[index]["table_safe"]]
+        for index in native + repair:
+            selected.append(dict(
+                table[index], index=next_index + index, sampler_pass=pass_index,
+                pose_camera=poses[index].tolist(), branch="diff",
+            ))
+        summaries.append(dict(
+            sampler_pass=pass_index, sampled=len(scores), table_safe=len(safe),
+            native_retained=len(native), refinement_seeds=len(repair),
+        ))
+        next_index += len(scores)
+    return sorted(selected, key=lambda row: (-row["score"], row["index"])), summaries
+
+
 def main():
+    worker_started = time.monotonic()
     parser = argparse.ArgumentParser()
     command = parser.add_mutually_exclusive_group(required=True)
     command.add_argument("--request", type=Path)
     command.add_argument("--check", action="store_true", help="Check CUDA and checkpoint configuration without loading weights")
+    command.add_argument("--preload", action="store_true", help="Load once, then read one request JSON path from stdin")
+    parser.add_argument("--gripper-name", choices=("nero_2f_85", "nero_2f_100"), default="nero_2f_100")
+    parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--preload-ready", type=Path)
     args = parser.parse_args()
     import torch
     from graspgenx.utils.checkpoint_io import load_model_cfg
@@ -37,8 +74,8 @@ def main():
                 raise ValueError(f"Invalid GraspGenX checkpoint: {path}")
         return
 
-    request = json.loads(args.request.read_text())
-    gripper_name = request.get("gripper_name", "nero_2f_85")
+    request = None if args.preload else json.loads(args.request.read_text())
+    gripper_name = args.gripper_name if args.preload else request.get("gripper_name", "nero_2f_85")
     if gripper_name not in ("nero_2f_85", "nero_2f_100"):
         raise ValueError(f"Unsupported Nero gripper asset: {gripper_name}")
     from graspgenx.grasp_server import GraspGenXSampler
@@ -46,15 +83,42 @@ def main():
     from graspgenx.x_grippers import resolve_gripper_info
     from tools.check_graspgenx_table import assess_table
 
-    seed = int(request["seed"])
+    seed = args.seed if args.preload else int(request["seed"])
     random.seed(seed)
     np.random.seed(seed)
     torch.manual_seed(seed)
     torch.cuda.manual_seed_all(seed)
-    points = np.load(request["input_npy"], allow_pickle=False)
-    if points.ndim != 2 or points.shape[1] != 3 or len(points) < 100 or not np.isfinite(points).all():
-        raise ValueError("invalid nonempty Nx3 proposal cloud")
+    def load_points(value):
+        points = np.load(value["input_npy"], allow_pickle=False)
+        if points.ndim != 2 or points.shape[1] != 3 or len(points) < 100 or not np.isfinite(points).all():
+            raise ValueError("invalid nonempty Nx3 proposal cloud")
+        return points
+
+    if request is not None:
+        points = load_points(request)
+    model_started = time.monotonic()
     sampler = GraspGenXSampler(cfg, gripper_name, assets_dir=str(GENX / "assets"))
+    torch.cuda.synchronize()
+    model_load_seconds = time.monotonic() - model_started
+    preload_ready = time.monotonic()
+    if args.preload:
+        if args.preload_ready is None:
+            raise ValueError("--preload requires --preload-ready")
+        from real_nero_grasp.genx_training_log import write_json
+        write_json(args.preload_ready, dict(ready_monotonic=preload_ready,
+            startup_seconds=preload_ready-worker_started, model_load_seconds=model_load_seconds,
+            gripper_name=gripper_name, seed=seed))
+        print(f"[graspgenx][preload] ready in {preload_ready-worker_started:.3f}s", flush=True)
+        # No synthetic inference: retain the same RNG state as a cold worker
+        # immediately after model construction. No camera or robot state is read.
+        message = sys.stdin.readline()
+        if not message:
+            return
+        request = json.loads(Path(json.loads(message)["request_json"]).read_text())
+        if request.get("gripper_name", "nero_2f_85") != gripper_name or int(request["seed"]) != seed:
+            raise ValueError("Preloaded GenX gripper/seed does not match request")
+        points = load_points(request)
+    request_received = time.monotonic()
     center = points.mean(axis=0)
     adapter = None
     generator = sampler.model.grasp_generator
@@ -102,7 +166,8 @@ def main():
 
         sampler.training_observer = observe_model_points
 
-    if training_meta is not None or request.get("inspect_all_candidates"):
+    record_raw_outputs = training_meta is not None or request.get("inspect_all_candidates")
+    if record_raw_outputs:
         raw_origins = []
 
         def observe_raw_outputs(grasps, confidence, inner_center):
@@ -131,42 +196,73 @@ def main():
             adapter.set_scene(json.loads(Path(request["training_release_path"]).read_text()))
         if training_meta is not None:
             training_meta["generation_started_monotonic"] = time.monotonic()
-    started = time.perf_counter()
-    with adapter.installed() if adapter is not None else nullcontext():
-        poses, scores, tags, _ = run_planner_on_object(
-            (points - center).astype(np.float32), sampler,
-            planner="diffusion", grasp_threshold=-1.0,
-            num_grasps=int(request["num_grasps"]),
-            topk_num_grasps=int(request["topk_per_pass"]),
-        )
-    generation_seconds = time.perf_counter() - started
-    poses = np.asarray(poses, dtype=float).reshape(-1, 4, 4)
-    scores = np.asarray(scores, dtype=float).reshape(-1)
-    if len(poses) != len(scores) or not len(scores) or not np.isfinite(poses).all() or not np.isfinite(scores).all():
-        raise RuntimeError("GraspGenX produced no valid candidates")
-    poses[:, :3, 3] += center
     gripper = resolve_gripper_info(gripper_name, str(GENX / "assets"))
     vertices = np.asarray(gripper.collision_mesh.vertices, dtype=float)
     if len(vertices) < 100:
         raise RuntimeError("Nero collision mesh is missing or empty")
-    table = assess_table(
-        poses, scores, vertices, np.asarray(request.get("T_table_camera", request["T_base_camera"]), dtype=float),
-        table_z=float(request["table_z"]), margin=float(request["table_margin"]),
-        pregrasp_offset=float(request["pregrasp_offset"]),
-    )
-    ranking = sorted(range(len(scores)), key=lambda index: -scores[index])
+
+    def score_table(poses, scores):
+        return assess_table(
+            poses, scores, vertices,
+            np.asarray(request.get("T_table_camera", request["T_base_camera"]), dtype=float),
+            table_z=float(request["table_z"]), margin=float(request["table_margin"]),
+            pregrasp_offset=float(request["pregrasp_offset"]),
+        )
+
+    model_points = (points - center).astype(np.float32)
+    num_grasps = int(request["num_grasps"])
+    top_k = int(request["topk_per_pass"])
+    table_first = bool(request.get("table_first_two_pass", False))
+
+    def single_sampling_pass():
+        observed = len(training_outputs)
+        result = run_planner_on_object(
+            model_points, sampler, planner="diffusion", grasp_threshold=-1.0,
+            num_grasps=num_grasps, topk_num_grasps=None, diffusion_max_tries=1,
+        )
+        if record_raw_outputs and len(training_outputs) == observed:
+            # Preserve the pass number of any subsequent nonempty round.
+            training_outputs.append((np.empty((0, 4, 4)), np.empty(0)))
+            raw_origins.append(None)
+        return result
+
+    started = time.perf_counter()
+    with adapter.installed() if adapter is not None else nullcontext():
+        if table_first:
+            candidates, table_first_passes = table_first_candidates(
+                single_sampling_pass, score_table, center, top_k,
+            )
+        else:
+            poses, scores, tags, _ = run_planner_on_object(
+                model_points, sampler, planner="diffusion", grasp_threshold=-1.0,
+                num_grasps=num_grasps, topk_num_grasps=top_k,
+            )
+    generation_seconds = time.perf_counter() - started
+    if not table_first:
+        poses = np.asarray(poses, dtype=float).reshape(-1, 4, 4)
+        scores = np.asarray(scores, dtype=float).reshape(-1)
+        if len(poses) != len(scores) or not np.isfinite(poses).all() or not np.isfinite(scores).all():
+            raise RuntimeError("GraspGenX produced invalid poses or scores")
+        poses[:, :3, 3] += center
+        table = score_table(poses, scores)
+        ranking = sorted(range(len(scores)), key=lambda index: -scores[index])
+        candidates = [
+            {"index": int(index), "pose_camera": poses[index].tolist(),
+             "score": float(scores[index]), "branch": tags[index], **table[index]}
+            for index in ranking
+        ]
+    if not candidates:
+        raise RuntimeError("GraspGenX produced no valid candidates")
     payload = {
         "source": f"GraspGenX diffusion, {gripper_name}",
         "seed": seed, "input_points": len(points),
-        "candidate_count": len(scores),
-        "table_safe_count": sum(row["table_safe"] for row in table),
-        "candidates": [
-            {"index": int(index), "pose_camera": poses[index].tolist(),
-             "score": float(scores[index]), "branch": tags[index],
-             **table[index]}
-            for index in ranking
-        ],
+        "candidate_count": len(candidates),
+        "table_safe_count": sum(row["table_safe"] for row in candidates),
+        "candidates": candidates,
     }
+    if table_first:
+        payload["table_first_passes"] = table_first_passes
+        print(f"[graspgenx][table-first] {table_first_passes}", flush=True)
     if adapter is not None:
         payload["adapter"] = dict(adapter.metadata(), generation_seconds=generation_seconds)
     if training_meta is not None or request.get("inspect_all_candidates"):
@@ -181,24 +277,34 @@ def main():
                 codes = matrix_to_rt(torch.from_numpy(centered), generator.grasp_repr, generator.kappa)
             for row, pose_code in zip(raw, codes.tolist()):
                 row["pose_genx_centered_code"] = pose_code
-    if request.get("inspect_all_candidates"):
+    if request.get("inspect_all_candidates") or (table_first and record_raw_outputs):
         payload["generation_seconds"] = generation_seconds
         raw = payload["training_raw_candidates"]
-        raw_table = assess_table(np.asarray([r["pose_camera"] for r in raw]),
-            np.asarray([r["score"] for r in raw]), vertices, np.asarray(request.get("T_table_camera", request["T_base_camera"])),
-            table_z=float(request["table_z"]), margin=float(request["table_margin"]),
-            pregrasp_offset=float(request["pregrasp_offset"]))
+        raw_table = score_table(
+            np.asarray([r["pose_camera"] for r in raw]), np.asarray([r["score"] for r in raw]),
+        )
         for row, clearance in zip(raw, raw_table):
             row.update({key: value for key, value in clearance.items() if key not in ("index", "score")})
     if training_meta is not None:
         training_meta["raw_before_topk_count"] = len(payload["training_raw_candidates"])
-        training_meta["planner_returned_count"] = len(scores)
-        training_meta["table_check_scope"] = "all" if request.get("inspect_all_candidates") else "retained_by_sampler_topk"
+        training_meta["planner_returned_count"] = len(candidates)
+        training_meta["table_check_scope"] = (
+            "all" if table_first or request.get("inspect_all_candidates") else "retained_by_sampler_topk"
+        )
+        if table_first:
+            training_meta["table_first_passes"] = table_first_passes
         training_meta["generation_seconds"] = generation_seconds
         payload["training_metadata"] = training_meta
+        training_meta.update(worker_preloaded=bool(args.preload),
+            worker_model_load_seconds=model_load_seconds,
+            worker_startup_seconds=preload_ready-worker_started,
+            worker_request_seconds=time.monotonic()-request_received)
+    payload["worker_timing"] = dict(preloaded=bool(args.preload),
+        startup_seconds=preload_ready-worker_started, model_load_seconds=model_load_seconds,
+        request_seconds=time.monotonic()-request_received)
     output = Path(request["output_json"])
     output.write_text(json.dumps(payload, indent=2, allow_nan=False) + "\n")
-    print(f"[graspgenx] inferred {len(scores)}; table-safe {payload['table_safe_count']}", flush=True)
+    print(f"[graspgenx] inferred {len(candidates)}; table-safe {payload['table_safe_count']}", flush=True)
 
 
 if __name__ == "__main__":

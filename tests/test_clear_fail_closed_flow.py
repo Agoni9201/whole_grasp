@@ -1,3 +1,4 @@
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -73,6 +74,146 @@ class ClearFailClosedFlowTest(unittest.TestCase):
             T_base_camera_from_flange=mock.Mock(return_value=np.eye(4)),
         )
 
+    def test_failed_grasp_clears_only_instance_supported_by_collision_depth(self):
+        from real_nero_grasp import clear_policy, vlm_clear_decision
+        from real_nero_grasp.clear_collision import GraspCollisionEvidence
+        from real_nero_grasp.depth_processing import depth_to_xyz_image
+
+        target = np.zeros((16, 16), dtype=np.uint8)
+        stick = target.copy()
+        box = target.copy()
+        target[9:13, 5:10] = 1
+        stick[3:6, 2:5] = 1
+        box[3:6, 10:14] = 1
+        intr = SimpleNamespace(fx=100., fy=100., cx=8., cy=8.)
+        xyz = depth_to_xyz_image(np.full(target.shape, .5), intr)
+        rows = [dict(clear_candidate(box), idx=1, label="box", clear_score=.9),
+                dict(clear_candidate(stick), idx=2, label="stick", clear_score=.2)]
+        for depth_offset, expected in ((0., 2), (.03, None)):
+            with self.subTest(depth_offset=depth_offset), tempfile.TemporaryDirectory() as out_dir:
+                args = flow_args(target)
+                args.active_view_strategy = "sim_evidence_nbv"
+                args._last_capture_xyz_img = xyz
+                captured = (np.zeros((16, 16, 3), dtype=np.uint8), object(), object(), out_dir,
+                            {"label": "carrot"}, intr)
+                after = object()
+                evidence = GraspCollisionEvidence()
+                metrics = {"nearest_point_base": xyz[4, 3] + [0., 0., depth_offset],
+                           "margin": -.003, "sample_index": 0, "primitive": "gripper_finger_+1"}
+                evidence.record(metrics, "target_reverse_grasp_endpoint", "target_approach", endpoint=True)
+                evidence.record(metrics, "target_reverse_grasp_endpoint", "target_approach", endpoint=True)
+                with self.common_patches([rows]), mock.patch.object(
+                    vlm_clear_decision, "assess_real_clear_candidates",
+                ) as vlm, mock.patch.object(
+                    runner, "plan_and_maybe_execute_grasp",
+                    return_value=runner.GraspAttemptResult(runner.GraspAttemptStatus.SUCCESS, True),
+                ) as plan, mock.patch.object(
+                    runner, "recapture_original_target_after_clear", return_value=after,
+                ), mock.patch.object(clear_policy, "remember_target", return_value=SimpleNamespace(mask=target)):
+                    runner.clear_candidate_is_actionable.side_effect = lambda row, _: row["idx"] == 1
+                    result = runner.maybe_clear_obstacles_before_active(
+                        object(), args, captured, after_observation=True, collision_evidence=evidence,
+                    )
+                vlm.assert_not_called()
+                report = json.loads((Path(out_dir) / "clear_collision_evidence.json").read_text())
+                self.assertEqual(report["selected_detection_idx"], expected)
+                if expected:
+                    self.assertIs(result, after)
+                    self.assertEqual(plan.call_args.args[8]["class_label"], "stick")
+                    self.assertEqual(report["blockers"][0]["collision_point_count"], 1)
+                else:
+                    self.assertIs(result, captured)
+                    plan.assert_not_called()
+
+    def test_sim_vlm_clear_decision_uses_current_eligible_rows_and_legacy_grasp(self):
+        from real_nero_grasp import clear_policy, multiview_archive, vlm_clear_decision as vlm
+
+        target = np.zeros((12, 12), dtype=np.uint8)
+        first, second, ineligible = target.copy(), target.copy(), target.copy()
+        target[2:5, 2:5] = first[2:5, 6:9] = second[6:9, 2:5] = ineligible[6:9, 6:9] = 1
+        rows = [dict(clear_candidate(mask), idx=i, label=label)
+                for i, (mask, label) in enumerate(zip(
+                    (first, second, ineligible), ("radish", "pepper", "cup")), 11)]
+        for action, queue, expected in (
+            ("CLEAR_OBSTACLE", [999, 2, 1], "clear_pepper"),
+            ("CLEAR_OBSTACLE", [3], None),
+            ("ATTEMPT_GRASP", [], None),
+            ("ABORT", [], None),
+        ):
+            with self.subTest(action=action, queue=queue), tempfile.TemporaryDirectory() as out_dir:
+                args = flow_args(target)
+                args.active_view_strategy = "sim_evidence_nbv"
+                args.grasp_table_reference_z = 0.0
+                args.grasp_required_view_count = 3
+                hold_joints = [0.0, 0.0, 0.0, 100.6, 0.0, 0.0, 0.0]
+                args.post_grasp_hold_joints_deg = hold_joints
+                args._last_capture_xyz_img = np.zeros((12, 12, 3), dtype=np.float32)
+                args._last_capture_xyz_img[..., 2] = 0.55
+                captured = (np.zeros((12, 12, 3), dtype=np.uint8), object(), object(), out_dir,
+                            {"label": "carrot"}, object())
+                after = object()
+                appearance = SimpleNamespace(mask=target)
+                arm = SimpleNamespace(get_joint_angles=lambda: np.zeros(7))
+                with self.common_patches([rows]), mock.patch.dict(
+                    "os.environ", {"DASHSCOPE_API_KEY": "offline-test-key"}, clear=True,
+                ), mock.patch.object(vlm, "request_clear_decision", return_value=(action, queue, "offline mock")) as model, mock.patch.object(
+                    runner, "plan_and_maybe_execute_grasp",
+                    return_value=runner.GraspAttemptResult(runner.GraspAttemptStatus.SUCCESS, True),
+                ) as plan, mock.patch.object(runner, "recapture_original_target_after_clear", return_value=after) as recapture, mock.patch.object(
+                    clear_policy, "remember_target", return_value=appearance,
+                ), mock.patch.object(
+                    multiview_archive, "save_unfused_view", return_value=object(),
+                ) as archive, mock.patch.object(multiview_archive, "update_unfused_view"):
+                    runner.clear_candidate_is_actionable.side_effect = lambda row, args: row["idx"] != 13
+                    result = runner.maybe_clear_obstacles_before_active(arm, args, captured, after_observation=True)
+                marked, payload = model.call_args.args
+                self.assertEqual(marked.shape, (448, 448, 3))
+                self.assertEqual(model.call_args.kwargs, {
+                    "api_base": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+                    "api_key": "offline-test-key",
+                    "model_name": "qwen3.5-flash",
+                    "timeout_s": 15.0,
+                })
+                self.assertEqual([row["instance_id"] for row in payload["instances"]], [0, 1, 2])
+                self.assertEqual(payload["feedback"]["blocking_instance_ids"], [1, 2])
+                report = json.loads((Path(out_dir) / "vlm_clear_after_observation_1_0.json").read_text())
+                self.assertEqual(report["source"], "vlm")
+                if expected:
+                    self.assertIs(result, after)
+                    self.assertTrue(recapture.call_args.kwargs["prefer_fresh_segmentation"])
+                    self.assertIs(recapture.call_args.kwargs["appearance_reference"], appearance)
+                    self.assertEqual(plan.call_args.args[8]["label"], expected)
+                    self.assertEqual(plan.call_args.kwargs["confirmation_word"], "CLEAR")
+                    plan_args = plan.call_args.args[1]
+                    self.assertEqual(plan_args._probabilistic_nbv_capture_dir, archive.call_args.args[0])
+                    self.assertEqual(archive.call_args.args[1], "initial")
+                    self.assertEqual(plan_args.grasp_required_view_count, 1)
+                    self.assertEqual(args.grasp_required_view_count, 3)
+                    self.assertIsNone(plan_args.post_grasp_hold_joints_deg)
+                    self.assertIs(args.post_grasp_hold_joints_deg, hold_joints)
+                    self.assertEqual(plan.call_args.kwargs["place_xyz_override"], args.clear_place_xyz)
+                    self.assertEqual(args._occlusion_clears_done, 1)
+                else:
+                    plan.assert_not_called()
+                    archive.assert_not_called()
+                    self.assertIs(result, captured if action == "ATTEMPT_GRASP" else None)
+
+    def test_sim_vlm_missing_dashscope_key_does_not_read_pose_or_call_service(self):
+        from real_nero_grasp import vlm_clear_decision as vlm
+        from grasp_simulation.sim_pipeline.config_loader import load_grasp_config, load_vlm_config
+
+        pose = mock.Mock()
+        with mock.patch.dict("os.environ", clear=True), mock.patch.object(
+            vlm, "request_clear_decision",
+        ) as request:
+            self.assertEqual(load_vlm_config(), load_grasp_config()["vlm"])
+            selected, report = vlm.assess_real_clear_candidates(
+                None, None, None, "carrot", [], pose, after_observation=False, target_missing=False)
+        self.assertIsNone(selected)
+        self.assertEqual(report["reason"], "vlm_api_key_missing")
+        pose.assert_not_called()
+        request.assert_not_called()
+
     def test_guided_initial_policy_only_clears_an_identified_obstacle_early_when_severe(self):
         mask = np.ones((4, 4), dtype=np.uint8)
         for band in ("light", "moderate", "unknown", "severe"):
@@ -135,6 +276,8 @@ class ClearFailClosedFlowTest(unittest.TestCase):
     def test_single_plan_failure_uses_same_clear_target_multiview(self):
         mask = np.ones((4, 4), dtype=np.uint8)
         args = flow_args(mask)
+        hold_joints = [0.0, 0.0, 0.0, 100.6, 0.0, 0.0, 0.0]
+        args.post_grasp_hold_joints_deg = hold_joints
         candidate = clear_candidate(mask)
         with tempfile.TemporaryDirectory() as out_dir:
             captured = self.make_capture(out_dir, mask)
@@ -157,11 +300,67 @@ class ClearFailClosedFlowTest(unittest.TestCase):
 
         self.assertIs(result, recaptured)
         self.assertEqual(plan.call_count, 2)
+        self.assertIs(args.post_grasp_hold_joints_deg, hold_joints)
+        for call in plan.call_args_list:
+            self.assertIsNone(call.args[1].post_grasp_hold_joints_deg)
+            self.assertEqual(call.kwargs["place_xyz_override"], args.clear_place_xyz)
         clear_inst = active_view.call_args.args[5]
         self.assertEqual(clear_inst["label"], "clear_radish")
         self.assertEqual(clear_inst["class_label"], "radish")
         self.assertFalse(active_view.call_args.args[1].active_multiview_gate)
         self.assertTrue(active_view.call_args.args[1].active_strict_target_identity)
+
+    def test_sim_clear_uses_box_capture_and_passes_fused_box_to_planner(self):
+        from real_nero_grasp import multiview_archive, vlm_clear_decision
+
+        banana_mask = np.zeros((4, 4), dtype=np.uint8)
+        box_mask = banana_mask.copy()
+        banana_mask[:2, :2] = 1
+        box_mask[2:, 2:] = 1
+        args = flow_args(banana_mask)
+        args.target_class = args._active_target_label = "banana"
+        args.active_view_strategy = "sim_evidence_nbv"
+        args.grasp_required_view_count = 3
+        args.grasp_table_reference_z = 0.0
+        args.post_grasp_hold_joints_deg = [0.] * 7
+        arm = SimpleNamespace(get_joint_angles=lambda: np.zeros(7))
+        row = dict(clear_candidate(box_mask), label="box", inst={"label": "box", "mask": box_mask})
+        fused = runner.ActiveViewResult(object(), object(), np.eye(4), True, 2, "fused")
+        failure = runner.GraspAttemptResult(runner.GraspAttemptStatus.PLANNING_FAILED)
+        with tempfile.TemporaryDirectory() as directory:
+            capture = self.make_capture(directory, banana_mask)
+            with self.common_patches([[row]]), mock.patch.object(
+                vlm_clear_decision, "assess_real_clear_candidates",
+                return_value=(row, {"action": "CLEAR_OBSTACLE", "source": "test", "reason": "test"}),
+            ), mock.patch.object(
+                multiview_archive, "save_unfused_view", return_value=object(),
+            ) as archive, mock.patch.object(
+                multiview_archive, "update_unfused_view",
+            ), mock.patch.object(
+                runner, "plan_and_maybe_execute_grasp", side_effect=[failure, failure],
+            ) as plan, mock.patch.object(
+                runner, "run_optional_active_view", return_value=fused,
+            ) as observe:
+                self.assertIsNone(runner.maybe_clear_obstacles_before_active(
+                    arm, args, capture, after_observation=True))
+
+            view_args = observe.call_args.args[1]
+            np.testing.assert_array_equal(view_args._last_target_mask, box_mask)
+            np.testing.assert_array_equal(archive.call_args.kwargs["target_mask"], box_mask)
+            self.assertEqual(view_args._last_capture_out_dir, directory)
+            self.assertEqual(view_args.active_view_strategy, "sim_evidence_nbv")
+            self.assertEqual(view_args.grasp_required_view_count, 2)
+            self.assertEqual(view_args._last_target_inst["class_label"], "box")
+            single, multiview = plan.call_args_list
+            self.assertEqual(single.args[1]._active_target_label, "box")
+            self.assertEqual(multiview.args[1]._active_target_label, "box")
+            self.assertEqual(multiview.args[1]._probabilistic_nbv_capture_dir, observe.call_args.args[6])
+            self.assertEqual(multiview.args[1].grasp_required_view_count, 2)
+            self.assertIs(multiview.args[2], fused.target_cloud)
+            self.assertEqual(multiview.args[8]["class_label"], "box")
+            self.assertEqual(multiview.kwargs["confirmation_word"], "CLEAR")
+        np.testing.assert_array_equal(args._last_target_mask, banana_mask)
+        self.assertEqual(args._active_target_label, "banana")
 
     def test_single_clear_candidates_share_one_frozen_environment_map(self):
         mask = np.ones((4, 4), dtype=np.uint8)

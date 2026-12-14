@@ -301,6 +301,7 @@ class MotionSafetyScene:
     environment_map: object = None
     generation: int = 0
     finger_approach_environment_base: object = None
+    strict_open_gripper: bool = False
 
 
 @dataclass(frozen=True)
@@ -348,6 +349,7 @@ class MotionCollisionContext:
     # callers compatible and falls back to the empty-close width.
     closed_gripper_width: float = None
     gripper_mesh_opening: float = None
+    supervised_finger_environment: bool = False
     # A segmented support release may legitimately stop below the height at
     # which strict payload/environment checking latches.  Intermediate
     # segments still obey the support-release path constraints; only the final
@@ -371,6 +373,9 @@ class PlannedJointStage:
     runtime_min_tcp_z_slack: float = 0.0
     require_support_release_latch_at_endpoint: bool = True
     path_clearance_margin: float = None
+    # A reverse edge of a successfully executed operator-supervised jog.
+    # Preserve only its finger/environment policy, not other guard overrides.
+    supervised_finger_environment: bool = False
 
 
 @dataclass(frozen=True)
@@ -391,3 +396,4 @@ class GraspMotionPlan:
     # completed its collision-checked support release.  No place/release is
     # implied even when the session has a configured place pose.
     validation_only: bool = False
+    reverse_pregrasp_direction: str = None

@@ -2956,6 +2956,11 @@ def run_optional_active_view(
     arm, args, target_cloud, scene_cloud, T_base_camera0, first_inst, out_dir,
     *, hooks, center_grasp=None,
 ):
+    if getattr(args, "active_view_strategy", "legacy") in {"probabilistic_nbv", "sim_evidence_nbv"}:
+        from .probabilistic_nbv.selector import run_probabilistic_nbv_active_view
+        return run_probabilistic_nbv_active_view(
+            arm, args, target_cloud, scene_cloud, T_base_camera0, first_inst, out_dir,
+            hooks=hooks, center_grasp=center_grasp, guard_workflow=True)
     observer = _observe_active_view(
         arm, args, target_cloud, scene_cloud, T_base_camera0, first_inst,
         out_dir, hooks=hooks, try_center_grasp=center_grasp is not None,
@@ -3251,6 +3256,7 @@ def _observe_active_view(
         return _single_view_active_result(target_cloud, scene_cloud, T_base_camera0, "multiview_gate_not_triggered")
     if args.active_center_first:
         appearance_capture_options = {}
+        vars(args).pop("_active_center_appearance_reference", None)
         first_bgr = getattr(args, "_last_capture_bgr", None)
         if (getattr(args, "active_target_reselect", "yolo") == "yolo"
                 and first_bgr is not None and isinstance(first_inst, dict)):
@@ -4085,6 +4091,11 @@ def _observe_active_view(
                                     fusion_role="reference")
                 if isinstance(inst_center, dict) and inst_center.get("label"):
                     args._active_target_label = str(inst_center["label"])
+                memories = [appearance_capture_options.get("appearance_reference"),
+                            getattr(args, "_active_center_appearance_reference", None)]
+                memories = [memory for memory in memories if memory is not None]
+                if memories:
+                    appearance_capture_options["memory_references"] = tuple(memories)
                 print(f"[active] centered-view selected_label={inst_center.get('label', 'unknown')} log_dir={out_dir_center}")
                 center_scene_base = _active_motion_capture_base(
                     scene_cloud_center,
@@ -4436,7 +4447,11 @@ def _observe_active_view(
                                 T_base_camera_side,
                                 target_center0,
                                 label,
-                                **(appearance_capture_options if inst_center.get("active_appearance_match") else {}),
+                                # A normally detected center does not imply that
+                                # YOLO will retain the target label at a side view.
+                                # Keep the initial identity available for every
+                                # capture's appearance fallback.
+                                **appearance_capture_options,
                             )
                             side_nbv_rgbd = vars(args).pop("_active_nbv_rgbd", None)
                             side_archive = save_unfused_view(

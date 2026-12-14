@@ -71,6 +71,8 @@ def apply_pipeline_defaults(p, argv=None):
         defaults['table_plane'] = grasp['table_plane']
     if grasp.get('table_z') is not None:
         defaults['table_z']=grasp['table_z']
+    if 'initial_joints_deg' in grasp:
+        defaults['initial_joints_deg'] = grasp['initial_joints_deg']
     if 'post_grasp_hold_joints_deg' in grasp:
         defaults['post_grasp_hold_joints_deg']=grasp['post_grasp_hold_joints_deg']
     if grasp.get('yolo_weights') is not None:

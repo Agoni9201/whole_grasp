@@ -1,0 +1,634 @@
+{
+  "mode": "Fresh CPU IK solutions; archived original joint branches unavailable",
+  "removed_detached_points": 22,
+  "variants": [
+    {
+      "index": 0,
+      "joints_deg": [
+        -32.32687328024345,
+        36.31001408242359,
+        -3.3307983605565012,
+        120.81936305983123,
+        107.51216586586425,
+        43.166430061675804,
+        62.88972881457426
+      ],
+      "comparisons": [
+        {
+          "tag": "original",
+          "metrics": {
+            "margin": -0.0076972766071558,
+            "nearest_clearance": -0.0066972766071558,
+            "required_clearance": 0.001,
+            "primitive": "gripper_body",
+            "source": "environment",
+            "nearest_point_base": [
+              -0.32289835810661316,
+              0.02147740125656128,
+              0.28156936168670654
+            ],
+            "capsule_a_base": [
+              -0.32055778466929136,
+              0.050148825198865335,
+              0.3638014110455301
+            ],
+            "capsule_b_base": [
+              -0.3494511104252864,
+              0.03200034620768163,
+              0.28389835974072253
+            ],
+            "capsule_radius": 0.035,
+            "geometric_nearest_clearance": -0.0066972766071558,
+            "geometric_required_clearance": 0.001,
+            "geometric_primitive": "gripper_body",
+            "geometric_source": "environment",
+            "samples": 111,
+            "sample_index": 25,
+            "max_joint_delta_deg": 109.62816586586425,
+            "joint_l2_deg": 140.76472818762653,
+            "final_support_rise": null,
+            "support_strict_latched": false
+          }
+        },
+        {
+          "tag": "without_detached_component",
+          "metrics": {
+            "margin": -0.005516017945758824,
+            "nearest_clearance": -0.004516017945758824,
+            "required_clearance": 0.001,
+            "primitive": "camera_body",
+            "source": "environment",
+            "nearest_point_base": [
+              -0.25070932507514954,
+              0.1469181478023529,
+              0.003969139885157347
+            ],
+            "box_center_base": [
+              -0.2275398287528434,
+              0.12137704432977027,
+              0.024681601552214535
+            ],
+            "box_axes_base": [
+              [
+                0.642289369487892,
+                -0.1340627694171255,
+                -0.7546466323379822
+              ],
+              [
+                -0.6909135681120211,
+                0.3249769002492692,
+                -0.6457774041441001
+              ],
+              [
+                0.33181743058730756,
+                0.936171559149597,
+                0.11610342199026759
+              ]
+            ],
+            "box_half_extents_m": [
+              0.045,
+              0.0125,
+              0.015
+            ],
+            "geometric_nearest_clearance": -0.004516017945758824,
+            "geometric_required_clearance": 0.001,
+            "geometric_primitive": "camera_body",
+            "geometric_source": "environment",
+            "samples": 111,
+            "sample_index": 108,
+            "max_joint_delta_deg": 109.62816586586425,
+            "joint_l2_deg": 140.76472818762653,
+            "final_support_rise": null,
+            "support_strict_latched": false
+          }
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "joints_deg": [
+        -26.30022628703279,
+        36.75713218937577,
+        -10.853406523950788,
+        120.81883162258383,
+        105.43098878580747,
+        44.34484532127228,
+        68.40238665321846
+      ],
+      "comparisons": [
+        {
+          "tag": "original",
+          "metrics": {
+            "margin": -0.009054737001657487,
+            "nearest_clearance": -0.008054737001657486,
+            "required_clearance": 0.001,
+            "primitive": "gripper_body",
+            "source": "environment",
+            "nearest_point_base": [
+              -0.32289835810661316,
+              0.02147740125656128,
+              0.28156936168670654
+            ],
+            "capsule_a_base": [
+              -0.3205819011317547,
+              0.04933154915247441,
+              0.3644290657421268
+            ],
+            "capsule_b_base": [
+              -0.34769437445083906,
+              0.03245895156437768,
+              0.2836273429145392
+            ],
+            "capsule_radius": 0.035,
+            "geometric_nearest_clearance": -0.008054737001657486,
+            "geometric_required_clearance": 0.001,
+            "geometric_primitive": "gripper_body",
+            "geometric_source": "environment",
+            "samples": 109,
+            "sample_index": 24,
+            "max_joint_delta_deg": 107.54698878580749,
+            "joint_l2_deg": 139.49182936557162,
+            "final_support_rise": null,
+            "support_strict_latched": false
+          }
+        },
+        {
+          "tag": "without_detached_component",
+          "metrics": {
+            "margin": -0.005620642921749662,
+            "nearest_clearance": -0.004620642921749662,
+            "required_clearance": 0.001,
+            "primitive": "camera_body",
+            "source": "environment",
+            "nearest_point_base": [
+              -0.25070932507514954,
+              0.1469181478023529,
+              0.003969139885157347
+            ],
+            "box_center_base": [
+              -0.2274099269449459,
+              0.12110640005903084,
+              0.02478490828722564
+            ],
+            "box_axes_base": [
+              [
+                0.6443882426468871,
+                -0.13589895433741386,
+                -0.7525259244361313
+              ],
+              [
+                -0.688038302739012,
+                0.32641910722296047,
+                -0.6481156227123249
+              ],
+              [
+                0.33371707583292193,
+                0.9354047469677299,
+                0.11683694898344892
+              ]
+            ],
+            "box_half_extents_m": [
+              0.045,
+              0.0125,
+              0.015
+            ],
+            "geometric_nearest_clearance": -0.004620642921749662,
+            "geometric_required_clearance": 0.001,
+            "geometric_primitive": "camera_body",
+            "geometric_source": "environment",
+            "samples": 109,
+            "sample_index": 106,
+            "max_joint_delta_deg": 107.54698878580749,
+            "joint_l2_deg": 139.49182936557162,
+            "final_support_rise": null,
+            "support_strict_latched": false
+          }
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "joints_deg": [
+        -42.17693580000856,
+        36.59601837920462,
+        8.937731011430511,
+        120.82109069054742,
+        110.4476902581507,
+        40.974637088463616,
+        54.32298642116974
+      ],
+      "comparisons": [
+        {
+          "tag": "original",
+          "metrics": {
+            "margin": -0.005528240207195557,
+            "nearest_clearance": -0.004528240207195557,
+            "required_clearance": 0.001,
+            "primitive": "camera_body",
+            "source": "environment",
+            "nearest_point_base": [
+              -0.25070932507514954,
+              0.1469181478023529,
+              0.003969139885157347
+            ],
+            "box_center_base": [
+              -0.22767163133612822,
+              0.12174047916317851,
+              0.024400518546721414
+            ],
+            "box_axes_base": [
+              [
+                0.6387717922011561,
+                -0.13175648720394229,
+                -0.7580308869484148
+              ],
+              [
+                -0.6952072725778735,
+                0.32326131521371443,
+                -0.6420194469337619
+              ],
+              [
+                0.32963228853217347,
+                0.9370924981910681,
+                0.11489214155487347
+              ]
+            ],
+            "box_half_extents_m": [
+              0.045,
+              0.0125,
+              0.015
+            ],
+            "geometric_nearest_clearance": -0.004528240207195557,
+            "geometric_required_clearance": 0.001,
+            "geometric_primitive": "camera_body",
+            "geometric_source": "environment",
+            "samples": 114,
+            "sample_index": 111,
+            "max_joint_delta_deg": 112.5636902581507,
+            "joint_l2_deg": 144.47106477284453,
+            "final_support_rise": null,
+            "support_strict_latched": false
+          }
+        },
+        {
+          "tag": "without_detached_component",
+          "metrics": {
+            "margin": -0.005528240207195557,
+            "nearest_clearance": -0.004528240207195557,
+            "required_clearance": 0.001,
+            "primitive": "camera_body",
+            "source": "environment",
+            "nearest_point_base": [
+              -0.25070932507514954,
+              0.1469181478023529,
+              0.003969139885157347
+            ],
+            "box_center_base": [
+              -0.22767163133612822,
+              0.12174047916317851,
+              0.024400518546721414
+            ],
+            "box_axes_base": [
+              [
+                0.6387717922011561,
+                -0.13175648720394229,
+                -0.7580308869484148
+              ],
+              [
+                -0.6952072725778735,
+                0.32326131521371443,
+                -0.6420194469337619
+              ],
+              [
+                0.32963228853217347,
+                0.9370924981910681,
+                0.11489214155487347
+              ]
+            ],
+            "box_half_extents_m": [
+              0.045,
+              0.0125,
+              0.015
+            ],
+            "geometric_nearest_clearance": -0.004528240207195557,
+            "geometric_required_clearance": 0.001,
+            "geometric_primitive": "camera_body",
+            "geometric_source": "environment",
+            "samples": 114,
+            "sample_index": 111,
+            "max_joint_delta_deg": 112.5636902581507,
+            "joint_l2_deg": 144.47106477284453,
+            "final_support_rise": null,
+            "support_strict_latched": false
+          }
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "joints_deg": [
+        -19.813385530205444,
+        37.8069750249185,
+        -19.02810448634352,
+        120.81954840665372,
+        102.86501686964306,
+        45.48634277245825,
+        74.79581497032547
+      ],
+      "comparisons": [
+        {
+          "tag": "original",
+          "metrics": {
+            "margin": -0.010406132623553277,
+            "nearest_clearance": -0.009406132623553276,
+            "required_clearance": 0.001,
+            "primitive": "gripper_body",
+            "source": "environment",
+            "nearest_point_base": [
+              -0.32289835810661316,
+              0.02147740125656128,
+              0.28156936168670654
+            ],
+            "capsule_a_base": [
+              -0.3202977845279561,
+              0.04718978622747283,
+              0.3666010385801197
+            ],
+            "capsule_b_base": [
+              -0.34592205862282055,
+              0.032285124213001865,
+              0.2849313575589486
+            ],
+            "capsule_radius": 0.035,
+            "geometric_nearest_clearance": -0.009406132623553276,
+            "geometric_required_clearance": 0.001,
+            "geometric_primitive": "gripper_body",
+            "geometric_source": "environment",
+            "samples": 106,
+            "sample_index": 22,
+            "max_joint_delta_deg": 104.98101686964306,
+            "joint_l2_deg": 139.03900987495672,
+            "final_support_rise": null,
+            "support_strict_latched": false
+          }
+        },
+        {
+          "tag": "without_detached_component",
+          "metrics": {
+            "margin": -0.005818495528071255,
+            "nearest_clearance": -0.004818495528071255,
+            "required_clearance": 0.001,
+            "primitive": "camera_body",
+            "source": "environment",
+            "nearest_point_base": [
+              -0.25070932507514954,
+              0.1469181478023529,
+              0.003969139885157347
+            ],
+            "box_center_base": [
+              -0.2272406904492729,
+              0.12077546570416707,
+              0.024845380226273153
+            ],
+            "box_axes_base": [
+              [
+                0.6468616139509233,
+                -0.13835607423087468,
+                -0.7499517645290448
+              ],
+              [
+                -0.6845152564476964,
+                0.3281591842473421,
+                -0.6509611459100025
+              ],
+              [
+                0.33616798789764585,
+                0.9344352018826881,
+                0.11756673592181062
+              ]
+            ],
+            "box_half_extents_m": [
+              0.045,
+              0.0125,
+              0.015
+            ],
+            "geometric_nearest_clearance": -0.004818495528071255,
+            "geometric_required_clearance": 0.001,
+            "geometric_primitive": "camera_body",
+            "geometric_source": "environment",
+            "samples": 106,
+            "sample_index": 103,
+            "max_joint_delta_deg": 104.98101686964306,
+            "joint_l2_deg": 139.03900987495672,
+            "final_support_rise": null,
+            "support_strict_latched": false
+          }
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "joints_deg": [
+        -19.08933055739803,
+        37.96325267286846,
+        -19.9462017724536,
+        120.81825980288808,
+        102.55696165317727,
+        45.607197519443666,
+        75.5456331710676
+      ],
+      "comparisons": [
+        {
+          "tag": "original",
+          "metrics": {
+            "margin": -0.010546257555484773,
+            "nearest_clearance": -0.009546257555484772,
+            "required_clearance": 0.001,
+            "primitive": "gripper_body",
+            "source": "environment",
+            "nearest_point_base": [
+              -0.32289835810661316,
+              0.02147740125656128,
+              0.28156936168670654
+            ],
+            "capsule_a_base": [
+              -0.32042569751508454,
+              0.0472316945413564,
+              0.3663936320623832
+            ],
+            "capsule_b_base": [
+              -0.34574981601726584,
+              0.03244066438839265,
+              0.28460974844307957
+            ],
+            "capsule_radius": 0.035,
+            "geometric_nearest_clearance": -0.009546257555484772,
+            "geometric_required_clearance": 0.001,
+            "geometric_primitive": "gripper_body",
+            "geometric_source": "environment",
+            "samples": 106,
+            "sample_index": 22,
+            "max_joint_delta_deg": 104.67296165317728,
+            "joint_l2_deg": 139.05409518353284,
+            "final_support_rise": null,
+            "support_strict_latched": false
+          }
+        },
+        {
+          "tag": "without_detached_component",
+          "metrics": {
+            "margin": -0.0058451350378431735,
+            "nearest_clearance": -0.0048451350378431735,
+            "required_clearance": 0.001,
+            "primitive": "camera_body",
+            "source": "environment",
+            "nearest_point_base": [
+              -0.25070932507514954,
+              0.1469181478023529,
+              0.003969139885157347
+            ],
+            "box_center_base": [
+              -0.22721425255344385,
+              0.12071702124858597,
+              0.02484666239333387
+            ],
+            "box_axes_base": [
+              [
+                0.6470023961501544,
+                -0.13867923876547886,
+                -0.7497706103278432
+              ],
+              [
+                -0.6841634917473536,
+                0.3285161446508102,
+                -0.6511508728887931
+              ],
+              [
+                0.33661285765108284,
+                0.9342618537857551,
+                0.1176714605364302
+              ]
+            ],
+            "box_half_extents_m": [
+              0.045,
+              0.0125,
+              0.015
+            ],
+            "geometric_nearest_clearance": -0.0048451350378431735,
+            "geometric_required_clearance": 0.001,
+            "geometric_primitive": "camera_body",
+            "geometric_source": "environment",
+            "samples": 106,
+            "sample_index": 103,
+            "max_joint_delta_deg": 104.67296165317728,
+            "joint_l2_deg": 139.05409518353284,
+            "final_support_rise": null,
+            "support_strict_latched": false
+          }
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "joints_deg": [
+        -17.219605466507808,
+        38.4098856414353,
+        -22.333814614861403,
+        120.81970927060303,
+        101.72164688149485,
+        45.905408491508915,
+        77.5404747153736
+      ],
+      "comparisons": [
+        {
+          "tag": "original",
+          "metrics": {
+            "margin": -0.010882982820272447,
+            "nearest_clearance": -0.009882982820272446,
+            "required_clearance": 0.001,
+            "primitive": "gripper_body",
+            "source": "environment",
+            "nearest_point_base": [
+              -0.32289835810661316,
+              0.02147740125656128,
+              0.28156936168670654
+            ],
+            "capsule_a_base": [
+              -0.320017550225195,
+              0.04590446198741176,
+              0.3680548039780451
+            ],
+            "capsule_b_base": [
+              -0.3452648392136317,
+              0.03198598167874987,
+              0.28609420688782167
+            ],
+            "capsule_radius": 0.035,
+            "geometric_nearest_clearance": -0.009882982820272446,
+            "geometric_required_clearance": 0.001,
+            "geometric_primitive": "gripper_body",
+            "geometric_source": "environment",
+            "samples": 105,
+            "sample_index": 21,
+            "max_joint_delta_deg": 103.83764688149486,
+            "joint_l2_deg": 139.1475088829778,
+            "final_support_rise": null,
+            "support_strict_latched": false
+          }
+        },
+        {
+          "tag": "without_detached_component",
+          "metrics": {
+            "margin": -0.005719042162717513,
+            "nearest_clearance": -0.004719042162717513,
+            "required_clearance": 0.001,
+            "primitive": "camera_body",
+            "source": "environment",
+            "nearest_point_base": [
+              -0.25070932507514954,
+              0.1469181478023529,
+              0.003969139885157347
+            ],
+            "box_center_base": [
+              -0.2271459354027846,
+              0.12060812161266043,
+              0.024851197496219127
+            ],
+            "box_axes_base": [
+              [
+                0.6477480951693271,
+                -0.1395348024857572,
+                -0.7489675854800193
+              ],
+              [
+                -0.6830291751476503,
+                0.3291188738744896,
+                -0.6520367418763368
+              ],
+              [
+                0.33748118629285073,
+                0.9339222696535561,
+                0.11787978259023792
+              ]
+            ],
+            "box_half_extents_m": [
+              0.045,
+              0.0125,
+              0.015
+            ],
+            "geometric_nearest_clearance": -0.004719042162717513,
+            "geometric_required_clearance": 0.001,
+            "geometric_primitive": "camera_body",
+            "geometric_source": "environment",
+            "samples": 105,
+            "sample_index": 102,
+            "max_joint_delta_deg": 103.83764688149486,
+            "joint_l2_deg": 139.1475088829778,
+            "final_support_rise": null,
+            "support_strict_latched": false
+          }
+        }
+      ]
+    }
+  ]
+}

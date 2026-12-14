@@ -1,0 +1,19 @@
+{
+  "removed_points": 0,
+  "removed_components": 0,
+  "components": [],
+  "label": "audit_nbv_135_orb45",
+  "source": "active_observation_safety",
+  "voxel_size": 0.005,
+  "input_points": 28774,
+  "retained_points": 28774,
+  "removed_input_points": 0,
+  "options": {
+    "connection_radius": 0.02,
+    "max_component_size": 200,
+    "max_extent": 0.18,
+    "protection_radius": 0.015,
+    "preserve_linear_extent": 0.05,
+    "preserve_linear_thickness": 0.01
+  }
+}

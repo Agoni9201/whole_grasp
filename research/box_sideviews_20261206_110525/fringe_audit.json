@@ -1,0 +1,95 @@
+{
+  "run_id": "2026-12-06_11-05-25_487699_p54460",
+  "points": 111,
+  "bounds_base_m": [
+    [
+      -0.41094863414764404,
+      -0.2546267509460449,
+      0.06887279450893402
+    ],
+    [
+      -0.35306066274642944,
+      -0.19843100011348724,
+      0.14770299196243286
+    ]
+  ],
+  "extent_m": [
+    0.0578879714012146,
+    0.05619575083255768,
+    0.07883019745349884
+  ],
+  "single_view_points": 108,
+  "multi_view_points": 3,
+  "min_target_distance_m": 0.06905964277667337,
+  "final_component_two_free_fraction": 0.0,
+  "views": [
+    {
+      "view": "initial",
+      "projected_points": 111,
+      "inside_self_mask": 0,
+      "stable_pixels": 111,
+      "free_pixels": 111,
+      "pixel_bounds": [
+        [
+          364,
+          290
+        ],
+        [
+          475,
+          387
+        ]
+      ]
+    },
+    {
+      "view": "center",
+      "projected_points": 75,
+      "inside_self_mask": 0,
+      "stable_pixels": 28,
+      "free_pixels": 0,
+      "pixel_bounds": [
+        [
+          840,
+          599
+        ],
+        [
+          936,
+          714
+        ]
+      ]
+    },
+    {
+      "view": "side1_capture_1",
+      "projected_points": 111,
+      "inside_self_mask": 0,
+      "stable_pixels": 14,
+      "free_pixels": 0,
+      "pixel_bounds": [
+        [
+          837,
+          568
+        ],
+        [
+          932,
+          697
+        ]
+      ]
+    },
+    {
+      "view": "side2_capture_2",
+      "projected_points": 111,
+      "inside_self_mask": 23,
+      "stable_pixels": 29,
+      "free_pixels": 0,
+      "pixel_bounds": [
+        [
+          884,
+          555
+        ],
+        [
+          1011,
+          719
+        ]
+      ]
+    }
+  ]
+}

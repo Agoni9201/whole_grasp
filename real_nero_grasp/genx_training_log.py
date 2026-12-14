@@ -797,10 +797,11 @@ class Scene:
                     raw["search_status"] = "timeout_or_budget"
                     raw["search_note"] = "search terminated; this is not an infeasibility label for the raw pose"
 
-    def execution(self, event, value=None):
-        if self.selected is None:
+    def execution(self, event, value=None, *, variant_id=None):
+        variant_id = self.selected if variant_id is None else variant_id
+        if variant_id is None:
             return
-        entry = self.by_variant[self.selected]
+        entry = self.by_variant[variant_id]
         if event == "start":
             entry["execution_started"] = True
         elif event == "closing":
@@ -860,10 +861,11 @@ class Scene:
         persist_scene(self.path, self.meta, self.raw, self.refined)
 
 
-def run_worker_with_state(command, *, scene, ready, release, timeout, adapter_context=None, **kwargs):
+def run_worker_with_state(command, *, scene, ready, release, timeout, adapter_context=None, process=None, **kwargs):
     """Read actual q after model loading, immediately before inference starts."""
     started = time.monotonic()
-    with subprocess.Popen(command, **kwargs) as process:
+    from contextlib import nullcontext
+    with (nullcontext(process) if process is not None else subprocess.Popen(command, **kwargs)) as process:
         try:
             sampled = False
             while process.poll() is None:

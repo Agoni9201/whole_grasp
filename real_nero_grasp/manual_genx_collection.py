@@ -9,10 +9,12 @@ from scipy.spatial.transform import Rotation
 from .grasp_geometry import _axis_vector, _rotation_from_axis_constraints, grasp_to_tcp_poses
 from .graspgenx_evaluation import assert_original_pose
 from .graspgenx_integration import selected_mesh_table_clearance
+from .planning_timing import measure, planning_candidate
 from .transforms import _as_pose_list, _make_T_from_pose
 from .types import (
     GraspAttemptResult, GraspAttemptStatus, GraspMotionPlan, GraspNotDetected,
     MotionPreflightRejected, PlanNotExecutable, UnsafeMotionTarget,
+    PlannedJointStage,
 )
 
 
@@ -153,9 +155,13 @@ class ManualCollection:
     def execute(self, plan):
         from .grasp_workflow import _before_close_execution_stages
         self.require_open()
+        try:
+            stages = _before_close_execution_stages(plan, self.args)
+        except (PlanNotExecutable, UnsafeMotionTarget) as exc:
+            raise MotionPreflightRejected(str(exc), motion_sent=False) from exc
         self.motion_sent = True
         flange, _ = self.runtime.execute_prevalidated_stages(
-            self.arm, _before_close_execution_stages(plan, self.args),
+            self.arm, stages,
             plan.start_joints, plan, self.args)
         self.runtime.wait_until_grasp_close_pose_ready(self.arm, flange, self.args)
 
@@ -223,6 +229,26 @@ class ManualCollection:
         return None
 
     def jog(self, axis, direction):
+        # Scope the operator's authority to this individual open-jaw point
+        # command, across planning, asynchronous checks and measured execution.
+        # Do not carry the override into automatic arrival, close or lift.
+        marker = object()
+        previous = getattr(self.args, "_manual_supervised_jog", marker)
+        previous_warned = getattr(self.args, "_manual_supervised_jog_warned", marker)
+        self.args._manual_supervised_jog = True
+        self.args._manual_supervised_jog_warned = False
+        print("[genx-manual][supervised-jog] 人工点动：夹指与环境点云间距仅提示；桌面及其他保护保持启用")
+        try:
+            return self._supervised_jog(axis, direction)
+        finally:
+            for name, value in (("_manual_supervised_jog", previous),
+                                ("_manual_supervised_jog_warned", previous_warned)):
+                if value is marker:
+                    vars(self.args).pop(name, None)
+                else:
+                    setattr(self.args, name, value)
+
+    def _supervised_jog(self, axis, direction):
         self.require_open()
         q = self.joints()
         pose = jog_pose(self.arm.get_tcp_pose(), axis, direction, self.args,
@@ -233,8 +259,16 @@ class ManualCollection:
         except (PlanNotExecutable, UnsafeMotionTarget, TimeoutError) as exc:
             print(f"[genx-manual] jog rejected: {exc}")
             return f"点动未执行，{exc}"
-        self.execute(GraspMotionPlan(q, (forward,), (), (), (), self.scene))
+        try:
+            self.execute(GraspMotionPlan(q, (forward,), (), (), (), self.scene))
+        except MotionPreflightRejected as exc:
+            if exc.motion_sent:
+                raise
+            print(f"[genx-manual] jog rejected before motion: {exc}")
+            return "本次点动未执行：路径检查未通过。可换方向、减小步长或撤销调整。"
         self.jogged = True
+        if isinstance(reverse, PlannedJointStage):
+            reverse = replace(reverse, supervised_finger_environment=True)
         self.return_stages = (reverse,) + self.return_stages
         return "已点动"
 
@@ -641,14 +675,26 @@ def prompt_physical_grasp_result(args, *, default_result=None):
     """Mandatory post-grasp physical outcome prompt for Adapter training datasets."""
     if not bool(getattr(args, "genx_adapter_collect", False)):
         return None
+    try:
+        return _read_physical_grasp_result(default_result=default_result)
+    except KeyboardInterrupt:
+        # A cancelled result prompt is intentional. After hardware cleanup,
+        # persist unknown rather than asking the same question again.
+        args._genx_physical_prompt_interrupted = True
+        raise
+
+
+def _read_physical_grasp_result(*, default_result=None):
     hint = f" [默认={default_result}]" if default_result else ""
     while True:
+        source = "operator_post_grasp"
         try:
             raw = input(
                 f"[genx-collect] 请确认本次真机物理抓取结果 (s=成功抓稳 / f=失败[抓空/滑脱/碰移] / u=未知){hint}: "
             ).strip().lower()
         except EOFError:
             raw = default_result or "u"
+            source = "physical_result_input_eof"
         if not raw and default_result:
             raw = default_result
         mapping = {
@@ -667,8 +713,54 @@ def prompt_physical_grasp_result(args, *, default_result=None):
                 except EOFError:
                     reason = "operator_marked_failure"
             print(f"[genx-collect] recorded physical_grasp_success={result} reason={reason}")
-            return dict(result=result, source="operator_post_grasp", reason=reason)
+            return dict(result=result, source=source, reason=reason)
         print("[genx-collect] 请输入 s / f / u")
+
+
+def complete_pending_physical_results(args):
+    """Fill missing closure outcomes only AFTER the arm context has exited.
+
+    A returned execution failure and an exception both bypass the usual
+    post-lift prompt. Keep their independent physical labels attached to the
+    actual closed variants, even if selection/current-scene state has changed.
+    Never query or command the disconnected arm here.
+    """
+    if (not bool(getattr(args, "genx_adapter_collect", False))
+            or bool(getattr(args, "graspgenx_table_only", False))):
+        return
+    collection = getattr(args, "_genx_training_run", None)
+    if collection is None:
+        return
+    cancelled = bool(getattr(args, "_genx_physical_prompt_interrupted", False))
+    for scene in collection.scenes:
+        for entry in scene.refined:
+            # Approach motion alone is not a physical grasp attempt. An
+            # explicit unknown observation also counts as already answered.
+            if (not entry.get("executed")
+                    or entry.get("physical_grasp_success") is not None
+                    or entry.get("physical_observation")):
+                continue
+            print(
+                f"[genx-collect][补确认] 退出清理已完成；"
+                f"场景={scene.id} variant={entry['variant_id']} "
+                "已执行闭爪，物理结果尚未记录，执行异常不会自动判为抓取失败。"
+            )
+            if not cancelled:
+                try:
+                    physical = prompt_physical_grasp_result(args)
+                except KeyboardInterrupt:
+                    cancelled = True
+            if cancelled:
+                physical = dict(result="unknown", source="post_shutdown_prompt_interrupted",
+                                reason="operator_cancelled_result_prompt")
+                print("[genx-collect][补确认] 已取消确认，保存为未知；保留原始执行结果。")
+            elif physical is None:
+                physical = dict(result="unknown", source="post_shutdown_prompt_unavailable")
+            else:
+                physical = dict(physical)
+                if physical.get("source") == "operator_post_grasp":
+                    physical["source"] = "operator_post_shutdown"
+            scene.execution("physical_result", physical, variant_id=entry["variant_id"])
 
 
 def virtual_preoffset_window(
@@ -699,6 +791,7 @@ def virtual_preoffset_window(
     from pathlib import Path
     from .grasp_workflow import _with_post_grasp_joint_hold
     from .graspgenx_integration import canonical_to_tcp, open_gripper_mesh
+    from .preoffset_feedback import capture_collision_highlights
     from . import runtime as _rt
 
     rows = [r for r in candidate_rows if r is not None]
@@ -711,20 +804,33 @@ def virtual_preoffset_window(
         return None
 
     window.title("GraspGenX 下发前虚拟预偏移（机械臂静止 · 3D 实时同步）")
+    window.geometry("700x740")
+    window.resizable(False, False)
+    header_frame = tk.Frame(window, height=64)
+    header_frame.pack(padx=16, pady=(12, 6), fill="x")
+    header_frame.pack_propagate(False)
     header_var = tk.StringVar(window)
-    tk.Label(window, textvariable=header_var, wraplength=600, justify="left").pack(
-        padx=16, pady=(12, 6), fill="x"
-    )
-    check_frame = tk.Frame(window)
+    tk.Label(header_frame, textvariable=header_var, wraplength=660, justify="left", anchor="w").pack(
+        fill="both", expand=True)
+    check_frame = tk.Frame(window, height=144)
     check_frame.pack(padx=16, pady=(0, 10), fill="x")
+    check_frame.grid_propagate(False)
+    check_frame.columnconfigure(0, weight=1)
     check_vars = [tk.StringVar(window) for _ in range(4)]
     check_labels = []
-    for var in check_vars:
-        lbl = tk.Label(check_frame, textvariable=var, wraplength=600, justify="left", anchor="w")
-        lbl.pack(fill="x", pady=1)
+    for number, var in enumerate(check_vars):
+        check_frame.rowconfigure(number, weight=1, uniform="checks")
+        lbl = tk.Label(check_frame, textvariable=var, wraplength=660, justify="left", anchor="w")
+        lbl.grid(row=number, column=0, sticky="nsew", pady=1)
         check_labels.append(lbl)
+    tk.Label(window, text="3D 紫色点云：当前路径检查中受阻的点云区域", fg="#a00086",
+             anchor="w").pack(padx=16, pady=(0, 6), fill="x")
     panel = tk.Frame(window)
-    panel.pack(padx=16, pady=(0, 14), fill="x")
+    panel.pack(padx=16, pady=(0, 14), fill="both", expand=True)
+    for column in range(2):
+        panel.columnconfigure(column, weight=1, uniform="controls")
+    for row_number in range(11):
+        panel.rowconfigure(row_number, minsize=36)
 
     idx = 0
     base_tcp = None
@@ -736,11 +842,11 @@ def virtual_preoffset_window(
         ("wait", "3. 抓姿 IK: [WAIT] 等待检查"),
         ("wait", "4. 完整碰撞与路径: [WAIT] 等待检查"),
     ]
-    last_reason = initial_reason or "等待预检"
     action = None
     accepting = False
     viewer_proc = None
     viewer_tmpdir = None
+    collision_highlights = np.empty((0, 3), dtype=float)
     T_tcp_to_asset = np.linalg.inv(canonical_to_tcp(args))
 
     def _start_live_viewer(init_tcp):
@@ -779,6 +885,7 @@ def virtual_preoffset_window(
                     "T_base_tcp": T_tcp.tolist(),
                     "pre_xyz": pre_tcp[:3].tolist(),
                     "color": [0.9, 0.2, 0.2],
+                    "collision_points_base": collision_highlights.tolist(),
                 },
             }), encoding="utf-8")
             script = Path(__file__).resolve().parents[1] / "tools" / "live_preoffset_viewer.py"
@@ -807,6 +914,7 @@ def virtual_preoffset_window(
                 "T_base_tcp": T_tcp.tolist(),
                 "pre_xyz": pre_tcp[:3].tolist(),
                 "color": color,
+                "collision_points_base": collision_highlights.tolist(),
             }
             viewer_proc.stdin.write(json.dumps(payload) + "\n")
             viewer_proc.stdin.flush()
@@ -831,22 +939,24 @@ def virtual_preoffset_window(
             shutil.rmtree(viewer_tmpdir, ignore_errors=True)
             viewer_tmpdir = None
 
-    def _fast_ik_check(tcp_pose, seed_joints):
+    def _fast_ik_check(tcp_pose, seed_joints, *, pregrasp_row=None):
         try:
             tcp_offset = getattr(args, "tcp_offset", [0.165, 0.0, -0.025, 0.0, 0.0, 0.0])
             flange_T = _make_T_from_pose(tcp_pose) @ np.linalg.inv(_make_T_from_pose(tcp_offset))
             flange_pose = _as_pose_list(flange_T)
             from .ik_solver import _solve_ik_solutions_for_flange_pose
-            sols = _solve_ik_solutions_for_flange_pose(
-                arm,
-                flange_pose,
-                args,
-                "virtual_preoffset_fast_ik",
-                current_joints_override=seed_joints,
-                quiet=True,
-                seed_limit=int(getattr(args, "grasp_fast_ik_seed_limit", 8)),
-                top_k=1,
-            )
+            with measure(args, "pregrasp_ik" if pregrasp_row is not None else None,
+                         rows=(pregrasp_row,)):
+                sols = _solve_ik_solutions_for_flange_pose(
+                    arm,
+                    flange_pose,
+                    args,
+                    "virtual_preoffset_fast_ik",
+                    current_joints_override=seed_joints,
+                    quiet=True,
+                    seed_limit=int(getattr(args, "grasp_fast_ik_seed_limit", 8)),
+                    top_k=1,
+                )
             if sols:
                 return np.asarray(sols[0], dtype=float).reshape(7), None
             return None, "无有效关节解"
@@ -855,8 +965,9 @@ def virtual_preoffset_window(
 
     def _preview_virtual_pose():
         """Fast (<5ms) visual + table CAD update only; full IK/path runs on explicit Verify click."""
-        nonlocal valid_plan, last_reason, check_states
+        nonlocal valid_plan, check_states, collision_highlights
         valid_plan = None
+        collision_highlights = np.empty((0, 3), dtype=float)
         pre_tcp = np.asarray(_pregrasp_from_grasp_tcp(virtual_tcp, args), dtype=float).reshape(6)
         table_ok = False
         try:
@@ -865,11 +976,7 @@ def virtual_preoffset_window(
             table_item = ("ok", f"1. 桌面 CAD: [OK] 通过 (余量 {clr * 1000:+.1f} mm)")
         except Exception as exc:
             table_item = ("fail", f"1. 桌面 CAD: [FAIL] 未通过 ({exc})")
-        status4 = (
-            f"4. 完整碰撞与路径: [WAIT] 待验证 ({last_reason})"
-            if last_reason and last_reason != "待点击验证当前姿态"
-            else "4. 完整碰撞与路径: [WAIT] 待验证"
-        )
+        status4 = "4. 完整碰撞与路径: [WAIT] 待验证"
         check_states = [
             table_item,
             ("wait", "2. 预抓 IK: [WAIT] 调好后点下方【验证当前姿态】"),
@@ -879,7 +986,7 @@ def virtual_preoffset_window(
         _push_live_viewer(virtual_tcp, [0.95, 0.65, 0.10] if table_ok else [0.92, 0.22, 0.22])
 
     def _init_candidate(row_index):
-        nonlocal base_tcp, virtual_tcp, valid_plan, last_reason
+        nonlocal base_tcp, virtual_tcp, valid_plan
         row = rows[row_index]
         if row_index == 0 and initial_tcp_override is not None:
             base_tcp = np.asarray(initial_tcp_override, dtype=float).reshape(6).copy()
@@ -892,15 +999,20 @@ def virtual_preoffset_window(
             base_tcp = np.asarray(grasp_tcp, dtype=float).reshape(6).copy()
         virtual_tcp = base_tcp.copy()
         valid_plan = None
-        last_reason = str(row.get("workflow_preflight_reason") or initial_reason or "未通过初始预检")
         if viewer_proc is None:
             _start_live_viewer(virtual_tcp)
         _preview_virtual_pose()
 
     def _evaluate_virtual_pose():
-        nonlocal valid_plan, last_reason, check_states
+        nonlocal valid_plan, check_states, collision_highlights
         row = rows[idx]
         valid_plan = None
+        collision_highlights = np.empty((0, 3), dtype=float)
+        for widget in buttons:
+            widget.configure(state="disabled")
+        check_vars[3].set("4. 完整碰撞与路径: [WAIT] 正在验证…")
+        check_labels[3].configure(fg="#666666")
+        window.update_idletasks()
         pre_tcp = np.asarray(_pregrasp_from_grasp_tcp(virtual_tcp, args), dtype=float).reshape(6)
         q_obs = np.asarray(arm.get_joint_angles(), dtype=float).reshape(7)
 
@@ -914,7 +1026,7 @@ def virtual_preoffset_window(
             table_item = ("fail", f"1. 桌面 CAD: [FAIL] 未通过 ({exc})")
 
         # 2. Fast pregrasp IK check
-        q_pre, pre_err = _fast_ik_check(pre_tcp, q_obs)
+        q_pre, pre_err = _fast_ik_check(pre_tcp, q_obs, pregrasp_row=row)
         pre_ik_ok = q_pre is not None
         pre_item = (
             ("ok", "2. 预抓 IK: [OK] 可解")
@@ -942,7 +1054,6 @@ def virtual_preoffset_window(
                 grasp_item,
                 ("wait", "4. 完整碰撞与路径: [WAIT] 请先调到前 3 项全绿"),
             ]
-            last_reason = "前三项未全通过"
             _push_live_viewer(virtual_tcp, [0.92, 0.22, 0.22])
             return
 
@@ -955,43 +1066,43 @@ def virtual_preoffset_window(
             else float(getattr(args, "lift_height", 0.07))
         )
         lift_tcp[2] += lift_rise
+        def _show_blocking_points(points):
+            nonlocal collision_highlights
+            collision_highlights = points
+            _push_live_viewer(virtual_tcp, [0.95, 0.65, 0.10])
+
         try:
-            plan = hooks.plan_up_and_over_grasp_sequence(
-                arm,
-                pre_tcp,
-                virtual_tcp,
-                lift_tcp,
-                place_xyz,
-                target_cloud,
-                motion_scene_cloud,
-                T_base_camera,
-                args,
-                f"{plan_label}_preoffset_c{row['generator_index']}",
-                motion_environment_cloud=motion_environment_cloud,
-                motion_environment_map=motion_environment_map,
-                validation_only=bool(getattr(args, "grasp_validation_mode", False)),
-            )
-            if getattr(args, "post_grasp_hold_joints_deg", None) is not None:
-                plan = _with_post_grasp_joint_hold(
-                    plan, args, f"{plan_label}_preoffset_c{row['generator_index']}"
-                )
+            with capture_collision_highlights(args, _show_blocking_points) as feedback:
+                with planning_candidate(args, row, preflight=True):
+                    plan = hooks.plan_up_and_over_grasp_sequence(
+                        arm, pre_tcp, virtual_tcp, lift_tcp, place_xyz,
+                        target_cloud, motion_scene_cloud, T_base_camera, args,
+                        f"{plan_label}_preoffset_c{row['generator_index']}",
+                        motion_environment_cloud=motion_environment_cloud,
+                        motion_environment_map=motion_environment_map,
+                        validation_only=bool(getattr(args, "grasp_validation_mode", False)),
+                    )
+                if getattr(args, "post_grasp_hold_joints_deg", None) is not None:
+                    plan = _with_post_grasp_joint_hold(
+                        plan, args, f"{plan_label}_preoffset_c{row['generator_index']}")
         except (PlanNotExecutable, UnsafeMotionTarget, RuntimeError, TimeoutError) as exc:
             valid_plan = None
-            last_reason = str(exc)
+            collision_highlights = feedback.points
+            print(f"[genx-collect][preoffset] full route rejected: {exc}")
             check_states = [
                 table_item,
                 pre_item,
                 grasp_item,
-                ("fail", f"4. 完整碰撞与路径: [FAIL] 未通过 ({exc})"),
+                ("fail", "4. 完整碰撞与路径: [FAIL] 未通过"),
             ]
             _push_live_viewer(virtual_tcp, [0.95, 0.55, 0.10])
         else:
             valid_plan = plan
+            collision_highlights = np.empty((0, 3), dtype=float)
             dq_deg = np.rad2deg(
                 np.asarray(plan.before_close[-1].joints, dtype=float)
                 - np.asarray(plan.start_joints, dtype=float)
             )
-            last_reason = "全部通过"
             check_states = [
                 table_item,
                 pre_item,

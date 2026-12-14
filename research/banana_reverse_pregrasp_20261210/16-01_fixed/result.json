@@ -1,0 +1,278 @@
+{
+  "run_id": "2026-12-10_16-01-16_873598_p513399",
+  "archive_reverse_pregrasp": false,
+  "reverse_pregrasp": false,
+  "full_fallback": false,
+  "trajectory_executor": "move_j",
+  "refinement_budget_s": 60.0,
+  "verified_environment_points": 22096,
+  "target_points": 1959,
+  "start_joints_deg": [
+    45.839,
+    39.147,
+    -4.789,
+    54.466,
+    -37.27,
+    0.059000000000000004,
+    88.5
+  ],
+  "planner_seconds": 62.36507576999429,
+  "native_preflight_seconds": 0.09005371600505896,
+  "refinement_seconds": 62.27502205398923,
+  "valid": [],
+  "timing": {
+    "plan_label": "target",
+    "planning_only": true,
+    "candidate_count": 12,
+    "preflight_candidate_count": 2,
+    "pose_refinement": {
+      "seconds": 3.1787025819940027,
+      "calls": 1,
+      "completed_calls": 1,
+      "candidate_count": 12,
+      "samples": 1223,
+      "worker_geometry_seconds": 2.2554398120119004
+    },
+    "pregrasp_ik": {
+      "seconds": 3.2742178539629094,
+      "calls": 20,
+      "completed_calls": 20,
+      "candidate_count": 2
+    },
+    "pregrasp_path": {
+      "seconds": 49.1843452139874,
+      "calls": 36,
+      "completed_calls": 9,
+      "candidate_count": 2,
+      "collision_check_seconds": 49.1843452139874,
+      "collision_check_calls": 36,
+      "waypoint_ik_seconds": 0.0,
+      "waypoint_ik_calls": 0
+    }
+  },
+  "route_attempts": [
+    {
+      "label": "target_refine1_2_candidate1_fast",
+      "passed": false,
+      "reason": "target_refine1_2_candidate1_fast_direct beam exhausted at stage 1/3 (target_refine1_2_candidate1_fast_to_pregrasp): parent=1:PlanNotExecutable:target_refine1_2_candidate1_fast_to_pregrasp none of 2 retained IK solution(s) passed joint-margin and motion-path validation: rank=1:UnsafeMotionTarget:target_refine1_2_candidate1_fast_to_pregrasp gripper_finger_+1 gets within -3.7mm of environment at sample 151; required >= 1.0mm | rank=2:UnsafeMotionTarget:target_refine1_2_candidate1_fast_to_pregrasp_ik_option2 gripper_finger_+1 gets within -3.7mm of environment at sample 153; required >= 1.0mm",
+      "seconds": 5.81708007400448
+    },
+    {
+      "label": "target_refine1_2_candidate1_fallback1_fast",
+      "passed": false,
+      "reason": "target_refine1_2_candidate1_fallback1_fast_direct beam exhausted at stage 1/3 (target_refine1_2_candidate1_fallback1_fast_to_pregrasp): parent=1:PlanNotExecutable:target_refine1_2_candidate1_fallback1_fast_to_pregrasp none of 2 retained IK solution(s) passed joint-margin and motion-path validation: rank=1:UnsafeMotionTarget:target_refine1_2_candidate1_fallback1_fast_to_pregrasp gripper_finger_-1 gets within -3.8mm of environment at sample 145; required >= 1.0mm | rank=2:UnsafeMotionTarget:target_refine1_2_candidate1_fallback1_fast_to_pregrasp_ik_option2 gripper_finger_-1 gets within -3.7mm of environment at sample 147; required >= 1.0mm",
+      "seconds": 4.21653429500293
+    },
+    {
+      "label": "target_refine1_2_candidate1_fallback2_fast",
+      "passed": false,
+      "reason": "target_refine1_2_candidate1_fallback2_fast_direct beam exhausted at stage 1/3 (target_refine1_2_candidate1_fallback2_fast_to_pregrasp): parent=1:PlanNotExecutable:target_refine1_2_candidate1_fallback2_fast_to_pregrasp none of 2 retained IK solution(s) passed joint-margin and motion-path validation: rank=1:UnsafeMotionTarget:target_refine1_2_candidate1_fallback2_fast_to_pregrasp gripper_finger_+1 gets within 0.1mm of environment at sample 156; required >= 1.0mm | rank=2:UnsafeMotionTarget:target_refine1_2_candidate1_fallback2_fast_to_pregrasp_ik_option2 gripper_finger_+1 gets within 0.1mm of environment at sample 157; required >= 1.0mm",
+      "seconds": 4.339239440989331
+    },
+    {
+      "label": "target_refine1_2_candidate1_fallback3_fast",
+      "passed": false,
+      "reason": "target_refine1_2_candidate1_fallback3_fast_direct beam exhausted at stage 2/3 (target_refine1_2_candidate1_fallback3_fast_grasp): parent=1:PlanNotExecutable:target_refine1_2_candidate1_fallback3_fast_grasp_beam_parent1 none of 2 retained IK solution(s) passed joint-margin and motion-path validation: rank=1:UnsafeMotionTarget:target_refine1_2_candidate1_fallback3_fast_grasp_beam_parent1 gripper_body gets within -13.9mm of environment at sample 16; required >= 1.0mm | rank=2:UnsafeMotionTarget:target_refine1_2_candidate1_fallback3_fast_grasp_beam_parent1_ik_option2 gripper_body gets within -13.9mm of environment at sample 16; required >= 1.0mm | parent=2:PlanNotExecutable:target_refine1_2_candidate1_fallback3_fast_grasp_beam_parent2 none of 2 retained IK solution(s) passed joint-margin and motion-path validation: rank=1:UnsafeMotionTarget:target_refine1_2_candidate1_fallback3_fast_grasp_beam_parent2 gripper_body gets within -13.9mm of environment at sample 16; required >= 1.0mm | rank=2:UnsafeMotionTarget:target_refine1_2_candidate1_fallback3_fast_grasp_beam_parent2_ik_option2 gripper_body gets within -13.9mm of environment at sample 16; required >= 1.0mm",
+      "seconds": 5.433215915996698
+    },
+    {
+      "label": "target_refine1_3_candidate1_fast",
+      "passed": false,
+      "reason": "target_refine1_3_candidate1_fast_direct beam exhausted at stage 2/3 (target_refine1_3_candidate1_fast_grasp): parent=1:PlanNotExecutable:target_refine1_3_candidate1_fast_grasp_beam_parent1 none of 2 retained IK solution(s) passed joint-margin and motion-path validation: rank=1:UnsafeMotionTarget:target_refine1_3_candidate1_fast_grasp_beam_parent1 gripper_finger_-1 gets within -5.1mm of environment at sample 7; required >= 1.0mm | rank=2:UnsafeMotionTarget:target_refine1_3_candidate1_fast_grasp_beam_parent1_ik_option2 gripper_finger_-1 gets within -5.4mm of environment at sample 8; required >= 1.0mm | parent=2:PlanNotExecutable:target_refine1_3_candidate1_fast_grasp_beam_parent2 none of 2 retained IK solution(s) passed joint-margin and motion-path validation: rank=1:UnsafeMotionTarget:target_refine1_3_candidate1_fast_grasp_beam_parent2 gripper_finger_-1 gets within -5.1mm of environment at sample 7; required >= 1.0mm | rank=2:UnsafeMotionTarget:target_refine1_3_candidate1_fast_grasp_beam_parent2_ik_option2 gripper_finger_-1 gets within -5.4mm of environment at sample 8; required >= 1.0mm",
+      "seconds": 2.3798987960035447
+    },
+    {
+      "label": "target_refine1_6_candidate1_fast",
+      "passed": false,
+      "reason": "target_refine1_6_candidate1_fast_direct beam exhausted at stage 1/3 (target_refine1_6_candidate1_fast_to_pregrasp): parent=1:PlanNotExecutable:target_refine1_6_candidate1_fast_to_pregrasp none of 1 retained IK solution(s) passed joint-margin and motion-path validation: rank=1:UnsafeMotionTarget:target_refine1_6_candidate1_fast_to_pregrasp gripper_finger_-1 gets within -3.8mm of environment at sample 59; required >= 1.0mm",
+      "seconds": 0.9510336059902329
+    },
+    {
+      "label": "target_refine1_6_candidate1_fallback1_fast",
+      "passed": false,
+      "reason": "target_refine1_6_candidate1_fallback1_fast_direct beam exhausted at stage 1/3 (target_refine1_6_candidate1_fallback1_fast_to_pregrasp): parent=1:PlanNotExecutable:target_refine1_6_candidate1_fallback1_fast_to_pregrasp none of 1 retained IK solution(s) passed joint-margin and motion-path validation: rank=1:UnsafeMotionTarget:target_refine1_6_candidate1_fallback1_fast_to_pregrasp gripper_finger_+1 gets within -4.0mm of environment at sample 56; required >= 1.0mm",
+      "seconds": 0.9087528890086105
+    },
+    {
+      "label": "target_refine1_6_candidate1_fallback2_fast",
+      "passed": false,
+      "reason": "target_refine1_6_candidate1_fallback2_fast_direct beam exhausted at stage 1/3 (target_refine1_6_candidate1_fallback2_fast_to_pregrasp): parent=1:PlanNotExecutable:target_refine1_6_candidate1_fallback2_fast_to_pregrasp none of 1 retained IK solution(s) passed joint-margin and motion-path validation: rank=1:UnsafeMotionTarget:target_refine1_6_candidate1_fallback2_fast_to_pregrasp gripper_finger_-1 gets within 0.9mm of environment at sample 65; required >= 1.0mm",
+      "seconds": 0.9507410429941956
+    },
+    {
+      "label": "target_refine1_6_candidate1_fallback3_fast",
+      "passed": false,
+      "reason": "target_refine1_6_candidate1_fallback3_fast_direct beam exhausted at stage 2/3 (target_refine1_6_candidate1_fallback3_fast_grasp): parent=1:PlanNotExecutable:target_refine1_6_candidate1_fallback3_fast_grasp none of 2 retained IK solution(s) passed joint-margin and motion-path validation: rank=1:UnsafeMotionTarget:target_refine1_6_candidate1_fallback3_fast_grasp gripper_finger_+1 gets within -6.5mm of environment at sample 17; required >= 1.0mm | rank=2:UnsafeMotionTarget:target_refine1_6_candidate1_fallback3_fast_grasp_ik_option2 gripper_finger_+1 gets within -6.5mm of environment at sample 21; required >= 1.0mm",
+      "seconds": 1.7056279440002982
+    },
+    {
+      "label": "target_refine1_7_candidate1_fast",
+      "passed": false,
+      "reason": "target_refine1_7_candidate1_fast_direct beam exhausted at stage 1/3 (target_refine1_7_candidate1_fast_to_pregrasp): parent=1:PlanNotExecutable:target_refine1_7_candidate1_fast_to_pregrasp none of 2 retained IK solution(s) passed joint-margin and motion-path validation: rank=1:UnsafeMotionTarget:target_refine1_7_candidate1_fast_to_pregrasp gripper_finger_+1 gets within -3.8mm of environment at sample 135; required >= 1.0mm | rank=2:UnsafeMotionTarget:target_refine1_7_candidate1_fast_to_pregrasp_ik_option2 gripper_finger_+1 gets within -3.8mm of environment at sample 134; required >= 1.0mm",
+      "seconds": 3.8270998829975724
+    },
+    {
+      "label": "target_refine1_7_candidate1_fallback1_fast",
+      "passed": false,
+      "reason": "target_refine1_7_candidate1_fallback1_fast_direct beam exhausted at stage 1/3 (target_refine1_7_candidate1_fallback1_fast_to_pregrasp): parent=1:PlanNotExecutable:target_refine1_7_candidate1_fallback1_fast_to_pregrasp none of 2 retained IK solution(s) passed joint-margin and motion-path validation: rank=1:UnsafeMotionTarget:target_refine1_7_candidate1_fallback1_fast_to_pregrasp gripper_finger_+1 gets within -3.9mm of environment at sample 131; required >= 1.0mm | rank=2:UnsafeMotionTarget:target_refine1_7_candidate1_fallback1_fast_to_pregrasp_ik_option2 gripper_finger_+1 gets within -3.8mm of environment at sample 139; required >= 1.0mm",
+      "seconds": 3.92663935800374
+    },
+    {
+      "label": "target_refine1_7_candidate1_fallback2_fast",
+      "passed": false,
+      "reason": "target_refine1_7_candidate1_fallback2_fast_direct beam exhausted at stage 1/3 (target_refine1_7_candidate1_fallback2_fast_to_pregrasp): parent=1:PlanNotExecutable:target_refine1_7_candidate1_fallback2_fast_to_pregrasp none of 2 retained IK solution(s) passed joint-margin and motion-path validation: rank=1:UnsafeMotionTarget:target_refine1_7_candidate1_fallback2_fast_to_pregrasp gripper_finger_+1 gets within -1.6mm of environment at sample 147; required >= 1.0mm | rank=2:UnsafeMotionTarget:target_refine1_7_candidate1_fallback2_fast_to_pregrasp_ik_option2 gripper_finger_+1 gets within -1.9mm of environment at sample 148; required >= 1.0mm",
+      "seconds": 3.9626190070121083
+    },
+    {
+      "label": "target_refine1_7_candidate1_fallback3_fast",
+      "passed": false,
+      "reason": "target_refine1_7_candidate1_fallback3_fast_direct beam exhausted at stage 2/3 (target_refine1_7_candidate1_fallback3_fast_grasp): parent=1:PlanNotExecutable:target_refine1_7_candidate1_fallback3_fast_grasp_beam_parent1 none of 2 retained IK solution(s) passed joint-margin and motion-path validation: rank=1:UnsafeMotionTarget:target_refine1_7_candidate1_fallback3_fast_grasp_beam_parent1 gripper_finger_+1 gets within -6.0mm of environment at sample 13; required >= 1.0mm | rank=2:UnsafeMotionTarget:target_refine1_7_candidate1_fallback3_fast_grasp_beam_parent1_ik_option2 gripper_finger_+1 gets within -6.0mm of environment at sample 14; required >= 1.0mm | parent=2:PlanNotExecutable:target_refine1_7_candidate1_fallback3_fast_grasp_beam_parent2 none of 2 retained IK solution(s) passed joint-margin and motion-path validation: rank=1:UnsafeMotionTarget:target_refine1_7_candidate1_fallback3_fast_grasp_beam_parent2 gripper_finger_+1 gets within -6.0mm of environment at sample 13; required >= 1.0mm | rank=2:UnsafeMotionTarget:target_refine1_7_candidate1_fallback3_fast_grasp_beam_parent2_ik_option2 gripper_finger_+1 gets within -6.0mm of environment at sample 13; required >= 1.0mm",
+      "seconds": 5.067281469993759
+    },
+    {
+      "label": "target_refine2_0_candidate2_fast",
+      "passed": false,
+      "reason": "target_refine2_0_candidate2_fast_direct beam exhausted at stage 1/3 (target_refine2_0_candidate2_fast_to_pregrasp): parent=1:PlanNotExecutable:target_refine2_0_candidate2_fast_to_pregrasp none of 2 retained IK solution(s) passed joint-margin and motion-path validation: rank=1:UnsafeMotionTarget:target_refine2_0_candidate2_fast_to_pregrasp gripper_body gets within -5.7mm of environment at sample 61; required >= 1.0mm | rank=2:UnsafeMotionTarget:target_refine2_0_candidate2_fast_to_pregrasp_ik_option2 gripper_body gets within -5.7mm of environment at sample 61; required >= 1.0mm",
+      "seconds": 1.6379196729976684
+    },
+    {
+      "label": "target_refine2_0_candidate2_fallback1_fast",
+      "passed": false,
+      "reason": "target_refine2_0_candidate2_fallback1_fast_direct beam exhausted at stage 1/3 (target_refine2_0_candidate2_fallback1_fast_to_pregrasp): parent=1:PlanNotExecutable:target_refine2_0_candidate2_fallback1_fast_to_pregrasp none of 2 retained IK solution(s) passed joint-margin and motion-path validation: rank=1:UnsafeMotionTarget:target_refine2_0_candidate2_fallback1_fast_to_pregrasp gripper_body gets within -15.1mm of environment at sample 62; required >= 1.0mm | rank=2:UnsafeMotionTarget:target_refine2_0_candidate2_fallback1_fast_to_pregrasp_ik_option2 gripper_body gets within -15.1mm of environment at sample 63; required >= 1.0mm",
+      "seconds": 1.7087959560012678
+    },
+    {
+      "label": "target_refine2_0_candidate2_fallback2_fast",
+      "passed": false,
+      "reason": "target_refine2_0_candidate2_fallback2_fast_direct beam exhausted at stage 1/3 (target_refine2_0_candidate2_fallback2_fast_to_pregrasp): parent=1:PlanNotExecutable:target_refine2_0_candidate2_fallback2_fast_to_pregrasp none of 2 retained IK solution(s) passed joint-margin and motion-path validation: rank=1:UnsafeMotionTarget:target_refine2_0_candidate2_fallback2_fast_to_pregrasp gripper_finger_+1 gets within -3.9mm of environment at sample 53; required >= 1.0mm | rank=2:UnsafeMotionTarget:target_refine2_0_candidate2_fallback2_fast_to_pregrasp_ik_option2 gripper_finger_+1 gets within -3.8mm of environment at sample 53; required >= 1.0mm",
+      "seconds": 1.5514316570042865
+    },
+    {
+      "label": "target_refine2_0_candidate2_fallback3_fast",
+      "passed": false,
+      "reason": "target_refine2_0_candidate2_fallback3_fast_direct beam exhausted at stage 1/3 (target_refine2_0_candidate2_fallback3_fast_to_pregrasp): parent=1:PlanNotExecutable:target_refine2_0_candidate2_fallback3_fast_to_pregrasp none of 2 retained IK solution(s) passed joint-margin and motion-path validation: rank=1:UnsafeMotionTarget:target_refine2_0_candidate2_fallback3_fast_to_pregrasp gripper_finger_+1 gets within -2.7mm of environment at sample 52; required >= 1.0mm | rank=2:UnsafeMotionTarget:target_refine2_0_candidate2_fallback3_fast_to_pregrasp_ik_option2 gripper_finger_+1 gets within -2.5mm of environment at sample 52; required >= 1.0mm",
+      "seconds": 1.4962316239980282
+    },
+    {
+      "label": "target_refine2_1_candidate2_fast",
+      "passed": false,
+      "reason": "target_refine2_1_candidate2_fast_direct beam exhausted at stage 1/3 (target_refine2_1_candidate2_fast_to_pregrasp): parent=1:PlanNotExecutable:target_refine2_1_candidate2_fast_to_pregrasp none of 2 retained IK solution(s) passed joint-margin and motion-path validation: rank=1:UnsafeMotionTarget:target_refine2_1_candidate2_fast_to_pregrasp gripper_finger_+1 gets within -2.7mm of environment at sample 85; required >= 1.0mm | rank=2:UnsafeMotionTarget:target_refine2_1_candidate2_fast_to_pregrasp_ik_option2 gripper_finger_+1 gets within -2.7mm of environment at sample 88; required >= 1.0mm",
+      "seconds": 2.276722679991508
+    },
+    {
+      "label": "target_refine2_1_candidate2_fallback1_fast",
+      "passed": false,
+      "reason": "target_refine2_1_candidate2_fallback1_fast_direct beam exhausted at stage 1/3 (target_refine2_1_candidate2_fallback1_fast_to_pregrasp): parent=1:PlanNotExecutable:target_refine2_1_candidate2_fallback1_fast_to_pregrasp none of 2 retained IK solution(s) passed joint-margin and motion-path validation: rank=1:UnsafeMotionTarget:target_refine2_1_candidate2_fallback1_fast_to_pregrasp gripper_finger_+1 gets within -3.6mm of environment at sample 80; required >= 1.0mm | rank=2:UnsafeMotionTarget:target_refine2_1_candidate2_fallback1_fast_to_pregrasp_ik_option2 gripper_finger_+1 gets within -3.5mm of environment at sample 83; required >= 1.0mm",
+      "seconds": 2.1473659940093057
+    },
+    {
+      "label": "target_refine2_1_candidate2_fallback2_fast",
+      "passed": false,
+      "reason": "target_refine2_1_candidate2_fallback2_fast_direct beam exhausted at stage 2/3 (target_refine2_1_candidate2_fallback2_fast_grasp): parent=1:PlanNotExecutable:target_refine2_1_candidate2_fallback2_fast_grasp_beam_parent1 none of 2 retained IK solution(s) passed joint-margin and motion-path validation: rank=1:UnsafeMotionTarget:target_refine2_1_candidate2_fallback2_fast_grasp_beam_parent1 gripper_finger_+1 gets within -6.2mm of environment at sample 11; required >= 1.0mm | rank=2:UnsafeMotionTarget:target_refine2_1_candidate2_fallback2_fast_grasp_beam_parent1_ik_option2 gripper_finger_+1 gets within -6.2mm of environment at sample 14; required >= 1.0mm | parent=2:PlanNotExecutable:target_refine2_1_candidate2_fallback2_fast_grasp_beam_parent2 none of 2 retained IK solution(s) passed joint-margin and motion-path validation: rank=1:UnsafeMotionTarget:target_refine2_1_candidate2_fallback2_fast_grasp_beam_parent2 gripper_finger_+1 gets within -6.2mm of environment at sample 10; required >= 1.0mm | rank=2:UnsafeMotionTarget:target_refine2_1_candidate2_fallback2_fast_grasp_beam_parent2_ik_option2 gripper_finger_+1 gets within -6.2mm of environment at sample 11; required >= 1.0mm",
+      "seconds": 3.792182542005321
+    }
+  ],
+  "refinement": {
+    "generator": "graspgenx",
+    "native_full_routes": 0,
+    "refined_full_routes": 0,
+    "input_candidates": 40,
+    "refinement_only_candidates": 40,
+    "route_attempts": 10,
+    "geometry_samples": 1223,
+    "attempts": [
+      {
+        "idx": 1,
+        "family": "level_jaws",
+        "generator_index": 20,
+        "from_table_rejected_pool": true,
+        "advance_m": 0.0,
+        "accepted": false,
+        "reason": "width_sign=+1:stage-aware attempts=1 failures={'grasp': 1}: grasp:UnsafeMotionTarget:candidate1_grasp full open mesh rejected: [grasp][mesh-table] open gripper CAD mesh vs table plane z=-0.0050m: modeled table clearance 1.2mm < required 2.0mm"
+      },
+      {
+        "idx": 1,
+        "family": "tilt30",
+        "generator_index": 20,
+        "from_table_rejected_pool": true,
+        "advance_m": 0.0,
+        "accepted": false,
+        "reason": "width_sign=+1:stage-aware attempts=1 failures={'grasp': 1}: grasp:UnsafeMotionTarget:candidate1_grasp full open mesh rejected: [grasp][mesh-table] open gripper CAD mesh vs table plane z=-0.0050m: modeled table clearance 1.2mm < required 2.0mm"
+      },
+      {
+        "idx": 1,
+        "family": "tilt15",
+        "generator_index": 20,
+        "from_table_rejected_pool": true,
+        "advance_m": 0.0,
+        "accepted": false,
+        "reason": "width_sign=+1:stage-aware attempts=4 failures={'pregrasp': 3, 'grasp': 1}: pregrasp:PlanNotExecutable:target_refine1_2_candidate1_fast_direct beam exhausted at stage 1/3 (target_refine1_2_candidate1_fast_to_pregrasp): parent=1:PlanNotExecutable:target_refine1_2_candidate1_fast_to_pregrasp none of 2 retained IK solution(s) passed joint-margin and motion-path validation: rank=1:UnsafeMotionTarget:target_refine1_2_candidate1_fast_to_pregrasp gripper_finger_+1 gets within -3.7mm of environment at sample 151; required >= 1.0mm | rank=2:UnsafeMotionTarget:target_refine1_2_candidate1_fast_to_pregrasp_ik_option2 gripper_finger_+1 gets within -3.7mm of environment at sample 153; required >= 1.0mm | pregrasp:PlanNotExecutable:target_refine1_2_candidate1_fallback1_fast_direct beam exhausted at stage 1/3 (target_refine1_2_candidate1_fallback1_fast_to_pregrasp): parent=1:PlanNotExecutable:target_refine1_2_candidate1_fallback1_fast_to_pregrasp none of 2 retained IK solution(s) passed joint-margin and motion-path validation: rank=1:UnsafeMotionTarget:target_refine1_2_candidate1_fallback1_fast_to_pregrasp gripper_finger_-1 gets within -3.8mm of environment at sample 145; required >= 1.0mm | rank=2:UnsafeMotionTarget:target_refine1_2_candidate1_fallback1_fast_to_pregrasp_ik_option2 gripper_finger_-1 gets within -3.7mm of environment at sample 147; required >= 1.0mm"
+      },
+      {
+        "idx": 1,
+        "family": "vertical",
+        "generator_index": 20,
+        "from_table_rejected_pool": true,
+        "advance_m": 0.0,
+        "accepted": false,
+        "reason": "width_sign=+1:stage-aware attempts=1 failures={'grasp': 1}: grasp:PlanNotExecutable:target_refine1_3_candidate1_fast_direct beam exhausted at stage 2/3 (target_refine1_3_candidate1_fast_grasp): parent=1:PlanNotExecutable:target_refine1_3_candidate1_fast_grasp_beam_parent1 none of 2 retained IK solution(s) passed joint-margin and motion-path validation: rank=1:UnsafeMotionTarget:target_refine1_3_candidate1_fast_grasp_beam_parent1 gripper_finger_-1 gets within -5.1mm of environment at sample 7; required >= 1.0mm | rank=2:UnsafeMotionTarget:target_refine1_3_candidate1_fast_grasp_beam_parent1_ik_option2 gripper_finger_-1 gets within -5.4mm of environment at sample 8; required >= 1.0mm | parent=2:PlanNotExecutable:target_refine1_3_candidate1_fast_grasp_beam_parent2 none of 2 retained IK solution(s) passed joint-margin and motion-path validation: rank=1:UnsafeMotionTarget:target_refine1_3_candidate1_fast_grasp_beam_parent2 gripper_finger_-1 gets within -5.1mm of environment at sample 7; required >= 1.0mm | rank=2:UnsafeMotionTarget:target_refine1_3_candidate1_fast_grasp_beam_parent2_ik_option2 gripper_finger_-1 gets within -5.4mm of environment at sample 8; required >= 1.0mm"
+      },
+      {
+        "idx": 1,
+        "family": "level_jaws_flip",
+        "generator_index": 20,
+        "from_table_rejected_pool": true,
+        "advance_m": 0.0,
+        "accepted": false,
+        "reason": "width_sign=+1:stage-aware attempts=1 failures={'grasp': 1}: grasp:UnsafeMotionTarget:candidate1_grasp full open mesh rejected: [grasp][mesh-table] open gripper CAD mesh vs table plane z=-0.0050m: modeled table clearance 1.3mm < required 2.0mm"
+      },
+      {
+        "idx": 1,
+        "family": "tilt30_flip",
+        "generator_index": 20,
+        "from_table_rejected_pool": true,
+        "advance_m": 0.0,
+        "accepted": false,
+        "reason": "width_sign=+1:stage-aware attempts=1 failures={'grasp': 1}: grasp:UnsafeMotionTarget:candidate1_grasp full open mesh rejected: [grasp][mesh-table] open gripper CAD mesh vs table plane z=-0.0050m: modeled table clearance 1.3mm < required 2.0mm"
+      },
+      {
+        "idx": 1,
+        "family": "tilt15_flip",
+        "generator_index": 20,
+        "from_table_rejected_pool": true,
+        "advance_m": 0.0,
+        "accepted": false,
+        "reason": "width_sign=+1:stage-aware attempts=4 failures={'pregrasp': 3, 'grasp': 1}: pregrasp:PlanNotExecutable:target_refine1_6_candidate1_fast_direct beam exhausted at stage 1/3 (target_refine1_6_candidate1_fast_to_pregrasp): parent=1:PlanNotExecutable:target_refine1_6_candidate1_fast_to_pregrasp none of 1 retained IK solution(s) passed joint-margin and motion-path validation: rank=1:UnsafeMotionTarget:target_refine1_6_candidate1_fast_to_pregrasp gripper_finger_-1 gets within -3.8mm of environment at sample 59; required >= 1.0mm | pregrasp:PlanNotExecutable:target_refine1_6_candidate1_fallback1_fast_direct beam exhausted at stage 1/3 (target_refine1_6_candidate1_fallback1_fast_to_pregrasp): parent=1:PlanNotExecutable:target_refine1_6_candidate1_fallback1_fast_to_pregrasp none of 1 retained IK solution(s) passed joint-margin and motion-path validation: rank=1:UnsafeMotionTarget:target_refine1_6_candidate1_fallback1_fast_to_pregrasp gripper_finger_+1 gets within -4.0mm of environment at sample 56; required >= 1.0mm"
+      },
+      {
+        "idx": 1,
+        "family": "vertical_flip",
+        "generator_index": 20,
+        "from_table_rejected_pool": true,
+        "advance_m": 0.0,
+        "accepted": false,
+        "reason": "width_sign=+1:stage-aware attempts=4 failures={'pregrasp': 3, 'grasp': 1}: pregrasp:PlanNotExecutable:target_refine1_7_candidate1_fast_direct beam exhausted at stage 1/3 (target_refine1_7_candidate1_fast_to_pregrasp): parent=1:PlanNotExecutable:target_refine1_7_candidate1_fast_to_pregrasp none of 2 retained IK solution(s) passed joint-margin and motion-path validation: rank=1:UnsafeMotionTarget:target_refine1_7_candidate1_fast_to_pregrasp gripper_finger_+1 gets within -3.8mm of environment at sample 135; required >= 1.0mm | rank=2:UnsafeMotionTarget:target_refine1_7_candidate1_fast_to_pregrasp_ik_option2 gripper_finger_+1 gets within -3.8mm of environment at sample 134; required >= 1.0mm | pregrasp:PlanNotExecutable:target_refine1_7_candidate1_fallback1_fast_direct beam exhausted at stage 1/3 (target_refine1_7_candidate1_fallback1_fast_to_pregrasp): parent=1:PlanNotExecutable:target_refine1_7_candidate1_fallback1_fast_to_pregrasp none of 2 retained IK solution(s) passed joint-margin and motion-path validation: rank=1:UnsafeMotionTarget:target_refine1_7_candidate1_fallback1_fast_to_pregrasp gripper_finger_+1 gets within -3.9mm of environment at sample 131; required >= 1.0mm | rank=2:UnsafeMotionTarget:target_refine1_7_candidate1_fallback1_fast_to_pregrasp_ik_option2 gripper_finger_+1 gets within -3.8mm of environment at sample 139; required >= 1.0mm"
+      },
+      {
+        "idx": 2,
+        "family": "level_jaws",
+        "generator_index": 3,
+        "from_table_rejected_pool": true,
+        "advance_m": 0.0,
+        "accepted": false,
+        "reason": "width_sign=+1:stage-aware attempts=4 failures={'pregrasp': 4}: pregrasp:PlanNotExecutable:target_refine2_0_candidate2_fast_direct beam exhausted at stage 1/3 (target_refine2_0_candidate2_fast_to_pregrasp): parent=1:PlanNotExecutable:target_refine2_0_candidate2_fast_to_pregrasp none of 2 retained IK solution(s) passed joint-margin and motion-path validation: rank=1:UnsafeMotionTarget:target_refine2_0_candidate2_fast_to_pregrasp gripper_body gets within -5.7mm of environment at sample 61; required >= 1.0mm | rank=2:UnsafeMotionTarget:target_refine2_0_candidate2_fast_to_pregrasp_ik_option2 gripper_body gets within -5.7mm of environment at sample 61; required >= 1.0mm | pregrasp:PlanNotExecutable:target_refine2_0_candidate2_fallback1_fast_direct beam exhausted at stage 1/3 (target_refine2_0_candidate2_fallback1_fast_to_pregrasp): parent=1:PlanNotExecutable:target_refine2_0_candidate2_fallback1_fast_to_pregrasp none of 2 retained IK solution(s) passed joint-margin and motion-path validation: rank=1:UnsafeMotionTarget:target_refine2_0_candidate2_fallback1_fast_to_pregrasp gripper_body gets within -15.1mm of environment at sample 62; required >= 1.0mm | rank=2:UnsafeMotionTarget:target_refine2_0_candidate2_fallback1_fast_to_pregrasp_ik_option2 gripper_body gets within -15.1mm of environment at sample 63; required >= 1.0mm"
+      },
+      {
+        "idx": 2,
+        "family": "tilt30",
+        "generator_index": 3,
+        "from_table_rejected_pool": true,
+        "advance_m": 0.0,
+        "accepted": false,
+        "reason": "width_sign=+1:stage-aware attempts=3 failures={'pregrasp': 2, 'grasp': 1}: pregrasp:PlanNotExecutable:target_refine2_1_candidate2_fast_direct beam exhausted at stage 1/3 (target_refine2_1_candidate2_fast_to_pregrasp): parent=1:PlanNotExecutable:target_refine2_1_candidate2_fast_to_pregrasp none of 2 retained IK solution(s) passed joint-margin and motion-path validation: rank=1:UnsafeMotionTarget:target_refine2_1_candidate2_fast_to_pregrasp gripper_finger_+1 gets within -2.7mm of environment at sample 85; required >= 1.0mm | rank=2:UnsafeMotionTarget:target_refine2_1_candidate2_fast_to_pregrasp_ik_option2 gripper_finger_+1 gets within -2.7mm of environment at sample 88; required >= 1.0mm | pregrasp:PlanNotExecutable:target_refine2_1_candidate2_fallback1_fast_direct beam exhausted at stage 1/3 (target_refine2_1_candidate2_fallback1_fast_to_pregrasp): parent=1:PlanNotExecutable:target_refine2_1_candidate2_fallback1_fast_to_pregrasp none of 2 retained IK solution(s) passed joint-margin and motion-path validation: rank=1:UnsafeMotionTarget:target_refine2_1_candidate2_fallback1_fast_to_pregrasp gripper_finger_+1 gets within -3.6mm of environment at sample 80; required >= 1.0mm | rank=2:UnsafeMotionTarget:target_refine2_1_candidate2_fallback1_fast_to_pregrasp_ik_option2 gripper_finger_+1 gets within -3.5mm of environment at sample 83; required >= 1.0mm"
+      }
+    ],
+    "stopped_by_budget": true,
+    "seconds": 62.2747331319988
+  }
+}

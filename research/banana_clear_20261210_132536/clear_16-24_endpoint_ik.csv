@@ -1,0 +1,9 @@
+﻿label,historical_status,replay_solutions,historical_solutions,endpoint_ik_seconds
+clear1_single_candidate3_fast_to_pregrasp,pass,2,2,0.16364039199834224
+clear1_single_candidate3_fallback1_fast_to_pregrasp,pass,2,2,0.16551861001062207
+clear1_single_candidate3_fallback2_fast_to_pregrasp,pass,2,2,0.16352159099187702
+clear1_single_candidate3_fallback3_fast_to_pregrasp,pass,2,2,0.16324292900389992
+clear1_single_candidate3_fallback4_fast_to_pregrasp,pass,2,2,0.16504854000231717
+clear1_single_candidate3_fallback5_fast_to_pregrasp,pass,2,2,0.16492428300261963
+clear1_single_candidate3_fallback6_fast_to_pregrasp,pass,2,2,0.1645912250096444
+clear1_single_candidate3_fallback7_fast_to_pregrasp,pass,2,2,0.16350513600627892

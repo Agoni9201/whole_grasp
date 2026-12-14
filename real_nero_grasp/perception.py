@@ -9,6 +9,7 @@ import copy
 import json
 import os
 import time
+from pathlib import Path
 
 import cv2
 import numpy as np
@@ -25,7 +26,8 @@ from .depth_processing import (
     refine_xyz_inside_visible_mask,
 )
 from .paths import DEFAULT_YOLO_WEIGHTS, PROJECT_ROOT
-from .target_appearance import match_target
+from .target_appearance import match_target, remember_target
+from .target_memory_segmentation import segment_target_from_memory
 from .types import TargetIdentityNotVerified
 from .visualization import get_o3d
 
@@ -127,6 +129,7 @@ def infer_yolo_instances(
 
     from ultralytics import YOLO
 
+    print(f"[YOLO26Visible] loading weights: {weights}", flush=True)
     model = YOLO(weights)
     if args.yolo_classes and hasattr(model, "set_classes"):
         classes = [
@@ -275,8 +278,6 @@ def reidentify_instance_from_reference_mask(
     label = str(reference_label or "").strip()
     observed_label = getattr(args, "_post_clear_observed_label", None)
     label_is_specific = label.lower() not in {"", "manual", "unknown", "target"}
-    reference_center = mask_center_fn(reference)
-    image_diag = float(np.hypot(reference.shape[0], reference.shape[1]))
     rows = []
     for inst in instances:
         detected_label = inst.get("label", "")
@@ -291,34 +292,45 @@ def reidentify_instance_from_reference_mask(
             continue
         if mask.shape != reference.shape:
             continue
-        intersection = int(np.count_nonzero(mask & reference))
-        coverage = float(intersection / max(reference_area, 1))
-        iou = mask_iou_fn(mask, reference)
-        center = mask_center_fn(mask)
-        if reference_center is None or center is None:
-            center_distance_norm = float("inf")
-        else:
-            center_distance_norm = float(
-                np.hypot(
-                    float(center[0] - reference_center[0]),
-                    float(center[1] - reference_center[1]),
-                )
-                / max(image_diag, 1.0)
-            )
-        rows.append(
-            {
-                "inst": inst,
-                "mask": mask,
-                "intersection": intersection,
-                "coverage": coverage,
-                "iou": iou,
-                "center_distance_norm": center_distance_norm,
-                "confidence": float(inst.get("score", 0.0)),
-            }
-        )
+        rows.append({"inst": inst, "mask": mask})
 
     if not rows:
         return None, None, f"no YOLO instance matches reference label {label!r}"
+    if getattr(args, "_post_clear_prefer_fresh_segmentation", False):
+        depth = xyz_img[:, :, 2]
+        valid_depth = (
+            np.isfinite(xyz_img).all(axis=2)
+            & (depth > args.min_depth)
+            & (depth < args.max_depth)
+        )
+        rows = [
+            row for row in rows
+            if np.count_nonzero(row["mask"] & valid_depth) >= int(args.min_target_points)
+        ]
+        if not rows:
+            return None, None, f"no YOLO candidate has enough measured depth for {label!r}"
+        if len(rows) == 1:
+            fresh = rows[0]
+            if (label_is_specific and class_matches_fn(fresh["inst"].get("label", ""), label)
+                    and not fresh["inst"].get("is_box_only", False)):
+                return fresh["mask"], fresh["inst"], f"unique fresh YOLO segmentation for {label!r}"
+
+    reference_center = mask_center_fn(reference)
+    image_diag = float(np.hypot(reference.shape[0], reference.shape[1]))
+    for row in rows:
+        mask = row["mask"]
+        center = mask_center_fn(mask)
+        center_distance_norm = float("inf")
+        if reference_center is not None and center is not None:
+            center_distance_norm = float(
+                np.hypot(center[0] - reference_center[0], center[1] - reference_center[1]) / image_diag
+            )
+        row.update(
+            coverage=np.count_nonzero(mask & reference) / reference_area,
+            iou=mask_iou_fn(mask, reference),
+            center_distance_norm=center_distance_norm,
+            confidence=float(row["inst"].get("score", 0.0)),
+        )
     rows.sort(
         key=lambda row: (
             float(row["coverage"]),
@@ -1767,9 +1779,10 @@ def recapture_original_target_after_clear(
     reference_inst,
     *,
     appearance_reference=None,
+    prefer_fresh_segmentation=False,
     capture_target_cloud_with_retries_hook=None,
 ):
-    """Recapture without silently switching to another same-class object."""
+    """Recapture a remembered target, optionally prioritizing a fresh unique segmentation."""
     capture_fn = (
         capture_target_cloud_with_retries
         if capture_target_cloud_with_retries_hook is None
@@ -1805,6 +1818,7 @@ def recapture_original_target_after_clear(
         "_post_clear_reference_label": reference_label,
         "_post_clear_reference_appearance": appearance_reference if reference_mask is not None else None,
         "_post_clear_observed_label": observed_label,
+        "_post_clear_prefer_fresh_segmentation": prefer_fresh_segmentation,
     }
     saved_reference = {name: getattr(args, name, marker) for name in reference_fields}
     try:
@@ -1869,6 +1883,7 @@ def capture_active_projected_target_cloud(
     view_label,
     *,
     appearance_reference=None,
+    memory_references=(),
     active_view_second_capture_args_hook=None,
     capture_rgbd_xyz_frame_hook=None,
     mask_from_projected_target_center_hook=None,
@@ -1943,8 +1958,16 @@ def capture_active_projected_target_cloud(
         else obstacle_cloud_from_non_target_mask_hook
     )
 
+    strict_clear = (
+        bool(getattr(args, "active_strict_target_identity", False))
+        and isinstance(first_inst, dict) and first_inst.get("role") == "clear_obstacle"
+    )
+    if strict_clear:
+        # A different YOLO class cannot replace an already selected blocker.
+        appearance_reference = None
+        memory_references = ()
     args2 = second_args_fn(args, first_inst)
-    if appearance_reference is not None:
+    if appearance_reference is not None or memory_references:
         args2.target_class = None
     args2._pointcloud_view_label = view_label
     args2._pointcloud_view_transform = T_base_camera
@@ -1953,8 +1976,9 @@ def capture_active_projected_target_cloud(
     mask = None
     inst = None
     instances = []
+    strict_clear_error = None
     target_class_label = ""
-    observed_label = _appearance_observed_label(first_inst)
+    observed_label = None if strict_clear else _appearance_observed_label(first_inst)
     if isinstance(first_inst, dict):
         target_class_label = str(
             first_inst.get("class_label", first_inst.get("label", ""))
@@ -2013,12 +2037,19 @@ def capture_active_projected_target_cloud(
                 chosen = None
                 label = target_class_label
                 if label and label.lower() not in {"manual", "unknown", "target"}:
-                    matching = [
-                        candidate
-                        for candidate in instances
-                        if class_matches_fn(candidate.get("label", ""), label)
-                        or (observed_label and class_matches_fn(candidate.get("label", ""), observed_label))
-                    ]
+                    if strict_clear:
+                        matching = [
+                            candidate for candidate in instances
+                            if str(candidate.get("label", "")).strip().casefold() == label.casefold()
+                            and not candidate.get("is_box_only", False)
+                        ]
+                    else:
+                        matching = [
+                            candidate
+                            for candidate in instances
+                            if class_matches_fn(candidate.get("label", ""), label)
+                            or (observed_label and class_matches_fn(candidate.get("label", ""), observed_label))
+                        ]
                     scored = []
                     for candidate in matching:
                         try:
@@ -2037,7 +2068,7 @@ def capture_active_projected_target_cloud(
                                 np.asarray(T_base_camera, dtype=float).reshape(4, 4)
                                 @ np.r_[center_camera, 1.0]
                             )[:3]
-                            distance = float(
+                            distance = None if strict_clear else float(
                                 np.linalg.norm(
                                     center_base
                                     - np.asarray(
@@ -2055,10 +2086,20 @@ def capture_active_projected_target_cloud(
                                 f"{candidate_exc}"
                             )
                     scored = dedup_fn(scored, args, view_label=view_label)
-                    scored.sort(key=lambda item: item[0])
-                    if len(scored) > 0:
+                    if strict_clear and len(scored) == 1:
+                        _, chosen, mask, _ = scored[0]
+                        print(f"[active][identity] {view_label} tracked {label!r} "
+                              "by unique same-class YOLO segmentation")
+                    elif scored:
+                        if strict_clear:
+                            reference_center = np.asarray(target_center_base, dtype=float).reshape(3)
+                            scored = [
+                                (float(np.linalg.norm(center - reference_center)), candidate, candidate_mask, center)
+                                for _, candidate, candidate_mask, center in scored
+                            ]
+                        scored.sort(key=lambda item: item[0])
                         best_distance, chosen, mask, best_center = scored[0]
-                        if appearance_reference is not None or bool(
+                        if appearance_reference is not None or memory_references or bool(
                             getattr(args, "active_strict_target_identity", False)
                         ):
                             max_distance = float(args.active_project_radius)
@@ -2095,7 +2136,7 @@ def capture_active_projected_target_cloud(
                             f"center={np.round(best_center, 4).tolist()}"
                         )
                     elif (
-                        len(matching) > 0 and appearance_reference is None
+                        len(matching) > 0 and appearance_reference is None and not memory_references
                         and not bool(
                             getattr(args, "active_strict_target_identity", False)
                         )
@@ -2110,10 +2151,13 @@ def capture_active_projected_target_cloud(
                 inst = _with_recovered_target_identity(chosen, label) if observed_label else chosen
                 save_fn(bgr, mask, inst, out_dir)
         except Exception as exc:
+            if strict_clear:
+                strict_clear_error = str(exc)
             print(
                 f"[active][warn] {view_label} YOLO target reselection failed: "
                 f"{type(exc).__name__}: {exc}"
             )
+        appearance_ambiguous = False
         if inst is None and appearance_reference is not None:
             mask, proposal, scores, detail = match_target(
                 appearance_reference, bgr, xyz_img, instances, args2, mask_fn,
@@ -2130,13 +2174,52 @@ def capture_active_projected_target_cloud(
                       f"from initial image (YOLO={inst['observed_label']!r}; {detail})")
             else:
                 print(f"[active][identity] {view_label} initial-image match failed: {detail}")
+                appearance_ambiguous = detail.startswith("appearance is ambiguous")
+        if (inst is None and not appearance_ambiguous
+                and bool(getattr(args, "active_memory_segmentation", True))):
+            references = list(memory_references)
+            if appearance_reference is not None and not any(ref is appearance_reference for ref in references):
+                references.insert(0, appearance_reference)
+            if references:
+                mask, report = segment_target_from_memory(
+                    references, bgr, xyz_img, T_base_camera, intr, args2,
+                )
+                os.makedirs(out_dir, exist_ok=True)
+                with open(os.path.join(out_dir, "active_target_memory_segmentation_report.json"), "w", encoding="utf-8") as stream:
+                    json.dump(report, stream, indent=2)
+                if mask is not None:
+                    cv2.imwrite(os.path.join(out_dir, "active_target_memory_mask.png"), mask.astype(np.uint8) * 255)
+                diagnostic_root = getattr(args, "_pointcloud_diagnostic_dir", None)
+                if diagnostic_root is not None:
+                    try:
+                        evidence = Path(diagnostic_root) / "views" / Path(out_dir).name
+                        evidence.mkdir(parents=True, exist_ok=True)
+                        (evidence / "active_target_memory_segmentation_report.json").write_text(
+                            json.dumps(report, indent=2), encoding="utf-8")
+                        if mask is not None:
+                            cv2.imwrite(str(evidence / "active_target_memory_mask.png"), mask.astype(np.uint8) * 255)
+                    except OSError as exc:
+                        print(f"[active][memory][warn] diagnostic copy failed: {exc}")
+                if mask is not None:
+                    inst = {"label": target_class_label, "class_label": target_class_label,
+                            "score": 0., "mask": mask.astype(np.uint8),
+                            "active_memory_segmentation": True,
+                            "selection": "memory_rgbd", "memory_reference_count": report["references"]}
+                    save_fn(bgr, mask, inst, out_dir)
+                    print(f"[active][memory] {view_label} recovered {target_class_label!r} "
+                          f"by RGB-D segmentation without a YOLO target mask: "
+                          f"pixels={report['pixels']} seeds={report['seed_pixels']} "
+                          f"references={report['references']}")
+                else:
+                    print(f"[active][memory] {view_label} RGB-D segmentation rejected: {report['reason']}")
     if mask is None or inst is None:
         print(f"[active][warn] {view_label} target reselection found no usable target")
         if bool(getattr(args, "active_strict_target_identity", False)):
+            detail = f"; {strict_clear_error}" if strict_clear_error else ""
             raise RuntimeError(
                 f"{view_label} could not re-identify required target class "
                 f"{target_class_label!r}; strict clear-target tracking forbids "
-                "projected/click fallback"
+                f"projected/click fallback{detail}"
             )
         fallback = str(args.active_yolo_fallback).lower()
         if fallback == "abort":
@@ -2210,6 +2293,13 @@ def capture_active_projected_target_cloud(
     target_cloud = target_cloud_fn(xyz_img, bgr, mask, args)
     scene_cloud = scene_cloud_fn(xyz_img, bgr, args)
     obstacle_cloud = obstacle_cloud_fn(xyz_img, bgr, mask, args)
+    if view_label == "active_center":
+        # Only a semantically/appearance-verified center can extend identity
+        # memory. Never promote a recovered region into its own future proof.
+        args._active_center_appearance_reference = (
+            remember_target(bgr, xyz_img, mask, inst, args, T_base_camera=T_base_camera)
+            if mode == "yolo" and not inst.get("active_memory_segmentation") else None
+        )
     if getattr(args, "occlusion_guided_grasp", False) and view_label == "active_center":
         from .types import ActiveCenterObservation
 

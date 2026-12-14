@@ -2517,6 +2517,59 @@ def _registration_report_value(value):
     return value
 
 
+def _active_fusion_pair_requirement(reference_count, source_count, args):
+    """Fusion support scales with the smaller visible cloud in either order.
+
+    The configured count remains a cap here and the unchanged minimum for
+    estimating a target transform. It is not a fixed minimum for fusion.
+    """
+    minimum = int(getattr(args, "active_reg_min_pairs", 60))
+    ratio = float(getattr(args, "active_reg_icp_min_overlap_ratio", 0.08))
+    enabled = bool(getattr(args, "active_fusion_partial_reference", True))
+    smaller, larger = min(reference_count, source_count), max(reference_count, source_count)
+    partial = bool(enabled and smaller > 0 and larger >= 3 * smaller)
+    if enabled and smaller > 0:
+        scaled = max(12, int(np.ceil(ratio * smaller)))
+        return min(minimum, scaled), partial
+    return minimum, False
+
+
+def _active_surface_key(reference, source):
+    return tuple(hashlib.sha256(np.asarray(p, dtype=np.float32).tobytes()).hexdigest()
+                 for p in (reference, source))
+
+
+def _active_fusion_overlap_ok(overlap, args, required_pairs):
+    return bool(
+        int(overlap["pairs"]) >= required_pairs
+        and float(overlap["overlap_ratio"])
+        >= float(getattr(args, "active_reg_icp_min_overlap_ratio", 0.08))
+        and np.isfinite(float(overlap["median"]))
+        and float(overlap["median"]) <= float(args.active_reg_max_median)
+        and np.isfinite(float(overlap["p95"]))
+        and float(overlap["p95"]) <= float(args.active_reg_max_p95)
+    )
+
+
+def _active_round_fusion_ok(after, overlap, center_delta, args, *, table_ok, required_pairs,
+                             partial_reference=False):
+    """Use identical complementary-surface checks at capture and final fusion."""
+    center_ok = bool(np.isfinite(center_delta) and center_delta
+                     <= float(getattr(args, "active_round_fusion_max_center_delta", 0.040)))
+    median_ok = bool(np.isfinite(after["median"]) and after["median"]
+                     <= float(getattr(args, "active_round_fusion_max_median", 0.015)))
+    inlier_ok = bool(after["inlier@1cm"]
+                     >= float(getattr(args, "active_round_fusion_min_inlier_1cm", 0.20)))
+    whole_surface_ok = bool(
+        np.isfinite(after["p95"])
+        and after["p95"] <= float(getattr(args, "active_round_fusion_max_p95", 0.040))
+        and (median_ok or inlier_ok)
+    )
+    overlap_ok = table_ok and _active_fusion_overlap_ok(overlap, args, required_pairs)
+    return bool((center_ok and (whole_surface_ok or overlap_ok))
+                or (partial_reference and overlap_ok))
+
+
 def register_active_fusion_views(
     view_names,
     target_base_clouds,
@@ -2581,15 +2634,15 @@ def register_active_fusion_views(
         getattr(args, "active_round_table_registration", True)
         and round_target_mode
     )
-    if ref_pts.shape[0] < int(args.active_reg_min_pairs):
+    if ref_pts.shape[0] < 12:
         print(
             "[active][reg][warn] reference target cloud too small; "
-            "skip registration"
+            "reject unsupported side views"
         )
         return (
             target_base_clouds,
             scene_base_clouds,
-            [True] * len(target_base_clouds),
+            [True] + [False] * (len(target_base_clouds)-1),
         )
 
     corrected_targets = [target_base_clouds[0]]
@@ -2635,6 +2688,8 @@ def register_active_fusion_views(
             src_pts_full,
             float(args.active_reg_voxel),
         )
+        partial_pairs, partial_reference = _active_fusion_pair_requirement(
+            len(ref_pts), len(src_pts), args)
         T_total = np.eye(4, dtype=float)
         T_scene = np.eye(4, dtype=float)
         before = nn_stats(src_pts, ref_pts)
@@ -2692,15 +2747,21 @@ def register_active_fusion_views(
             T_scene = T_static @ T_scene
             src_pts = apply_T_points(src_pts, T_static)
 
+        from .surface_fusion import complementary_faces
+        table_verified = bool(table_info.get("applied") and table_info.get("reason") == "accepted")
+        surface = (complementary_faces(ref_pts, src_pts, args) if table_verified
+                   else dict(accepted=False, reason="table_alignment_not_verified"))
+        no_local_registration = bool(round_target_mode or partial_reference or surface["accepted"])
         trans_info = {
             "applied": False,
             "reason": "round_target_no_local_registration"
-            if round_target_mode
-            else "disabled",
+            if round_target_mode else "partial_reference_no_local_registration"
+            if partial_reference else "complementary_faces_no_local_registration"
+            if surface["accepted"] else "disabled",
             "before": before,
             "after": before,
         }
-        if bool(args.active_fusion_translation_calib) and not round_target_mode:
+        if bool(args.active_fusion_translation_calib) and not no_local_registration:
             T_trans, trans_info = small_translation_registration(
                 src_pts,
                 ref_pts,
@@ -2712,12 +2773,13 @@ def register_active_fusion_views(
         icp_info = {
             "applied": False,
             "reason": "round_target_no_local_registration"
-            if round_target_mode
-            else "disabled",
+            if round_target_mode else "partial_reference_no_local_registration"
+            if partial_reference else "complementary_faces_no_local_registration"
+            if surface["accepted"] else "disabled",
             "before": nn_stats(src_pts, ref_pts),
             "after": nn_stats(src_pts, ref_pts),
         }
-        if bool(args.active_fusion_rigid_icp) and not round_target_mode:
+        if bool(args.active_fusion_rigid_icp) and not no_local_registration:
             T_icp, icp_info = rigid_icp_registration(
                 src_pts,
                 ref_pts,
@@ -2754,31 +2816,18 @@ def register_active_fusion_views(
         )
         keep_view = True
         reasons = []
+        required_pairs = (partial_pairs if table_verified or not partial_reference
+                          else int(args.active_reg_min_pairs))
         if round_target_mode:
-            corrected_points = points_from_cloud(corrected_target)
+            full_corrected_points = points_from_cloud(corrected_target)
             center_delta = float(
                 np.linalg.norm(
-                    np.median(corrected_points, axis=0) - np.median(ref_pts, axis=0)
+                    np.median(full_corrected_points, axis=0) - np.median(ref_pts, axis=0)
                 )
             )
-            median_ok = bool(
-                np.isfinite(after["median"])
-                and after["median"]
-                <= float(getattr(args, "active_round_fusion_max_median", 0.015))
-            )
-            inlier_ok = bool(
-                after["inlier@1cm"]
-                >= float(getattr(args, "active_round_fusion_min_inlier_1cm", 0.20))
-            )
-            keep_view = bool(
-                np.isfinite(center_delta)
-                and center_delta
-                <= float(getattr(args, "active_round_fusion_max_center_delta", 0.040))
-                and np.isfinite(after["p95"])
-                and after["p95"]
-                <= float(getattr(args, "active_round_fusion_max_p95", 0.040))
-                and (median_ok or inlier_ok)
-            )
+            keep_view = _active_round_fusion_ok(after, overlap_after, center_delta, args,
+                table_ok=(not table_requested or table_verified), required_pairs=required_pairs,
+                partial_reference=(partial_reference and table_verified))
             if not keep_view:
                 reasons.append(
                     f"round_sanity(center={center_delta:.4f},median={after['median']:.4f},"
@@ -2787,11 +2836,11 @@ def register_active_fusion_views(
         else:
             if (
                 int(overlap_after["pairs"])
-                < int(args.active_reg_min_pairs)
+                < required_pairs
             ):
                 keep_view = False
                 reasons.append(
-                    f"overlap_pairs={int(overlap_after['pairs'])}"
+                    f"overlap_pairs={int(overlap_after['pairs'])}<{required_pairs}"
                 )
             if (
                float(overlap_after["overlap_ratio"])
@@ -2826,6 +2875,12 @@ def register_active_fusion_views(
                     f"overlap_p95={overlap_after['p95']:.4f}"
                 )
 
+        if surface["accepted"]:
+            keep_view, reasons = True, []
+        evidence = getattr(args, "_active_fusion_surface_evidence", None)
+        if evidence is None:
+            evidence = args._active_fusion_surface_evidence = {}
+        evidence[_active_surface_key(ref_pts, corrected_points)] = surface
         if table_requested and not bool(table_info.get("applied", False)):
             keep_view = False
             reasons.append(f"table_alignment={table_info.get('reason')}")
@@ -2848,6 +2903,8 @@ def register_active_fusion_views(
             "target_transform": T_total, "background_transform": T_scene,
             "table": table_info, "translation": trans_info, "icp": icp_info,
             "overlap": overlap_after, "replaced_scene_target_points": replaced_target_points,
+            "required_overlap_pairs": required_pairs, "partial_reference": partial_reference,
+            "complementary_surface": surface,
             "background_correction_applied": bool(args.active_reg_apply_to_scene),
         })
         if background_transforms is not None and args.active_reg_apply_to_scene:
@@ -2889,6 +2946,8 @@ def register_active_fusion_views(
             f"after med={after['median']:.4f} p95={after['p95']:.4f} "
             f"in1cm={after['inlier@1cm']:.3f}; "
             f"overlap pairs={int(overlap_after['pairs'])} "
+            f"required_pairs={required_pairs} partial_reference={partial_reference} "
+            f"surface_gate={surface['reason']} "
             f"ratio={float(overlap_after['overlap_ratio']):.3f} "
             f"med={float(overlap_after['median']):.4f} "
             f"p95={float(overlap_after['p95']):.4f} "
@@ -2959,8 +3018,8 @@ def _active_side_capture_overlap_ok(
         float(args.active_reg_voxel),
     )
     if (
-        ref_pts.shape[0] < int(args.active_reg_min_pairs)
-        or side_pts.shape[0] < int(args.active_reg_min_pairs)
+        ref_pts.shape[0] < 12
+        or side_pts.shape[0] < 12
     ):
         print(
             f"[active][capture-quality] {label} rejected: too few target points "
@@ -2982,7 +3041,15 @@ def _active_side_capture_overlap_ok(
         if not bool(table_info.get("applied", False)):
             print(f"[active][capture-quality] {label} rejected: tabletop alignment {table_info.get('reason')}")
             return False
-    if bool(args.active_fusion_translation_calib) and not round_mode:
+    partial_pairs, partial_reference = _active_fusion_pair_requirement(
+        len(ref_pts), len(side_pts), args)
+    table_verified = bool(table_info.get("applied") and table_info.get("reason") == "accepted")
+    required_pairs = (partial_pairs if table_verified or not partial_reference
+                      else int(args.active_reg_min_pairs))
+    from .surface_fusion import complementary_faces
+    surface = (complementary_faces(ref_pts, apply_T_points(side_pts, T_preview), args)
+               if table_verified else dict(accepted=False, reason="table_alignment_not_verified"))
+    if bool(args.active_fusion_translation_calib) and not (round_mode or partial_reference or surface["accepted"]):
         T_translation, _ = small_translation_registration(
             apply_T_points(side_pts, T_preview),
             ref_pts,
@@ -3000,63 +3067,20 @@ def _active_side_capture_overlap_ok(
         center_delta = float(
             np.linalg.norm(np.median(registered, axis=0) - np.median(ref_pts, axis=0))
         )
-        keep = bool(
-            center_delta
-            <= float(getattr(args, "active_round_fusion_max_center_delta", 0.040))
-            and np.isfinite(float(after["p95"]))
-            and float(after["p95"])
-            <= float(getattr(args, "active_round_fusion_max_p95", 0.040))
-            and (
-                (
-                    np.isfinite(float(after["median"]))
-                    and float(after["median"])
-                    <= float(getattr(args, "active_round_fusion_max_median", 0.015))
-                )
-                or float(after["inlier@1cm"])
-                >= float(
-                    getattr(args, "active_round_fusion_min_inlier_1cm", 0.20)
-                )
-            )
-        )
-        # Novel vertical faces can exceed the all-point p95 despite precise overlap.
-        keep = keep or bool(
-            center_delta
-            <= float(getattr(args, "active_round_fusion_max_center_delta", 0.040))
-            and int(overlap["pairs"]) >= int(args.active_reg_min_pairs)
-            and float(overlap["overlap_ratio"])
-            >= float(getattr(args, "active_reg_icp_min_overlap_ratio", 0.08))
-            and np.isfinite(float(overlap["median"]))
-            and float(overlap["median"]) <= float(args.active_reg_max_median)
-            and np.isfinite(float(overlap["p95"]))
-            and float(overlap["p95"]) <= float(args.active_reg_max_p95)
-            and (not table_requested or table_info.get("reason") == "accepted")
-        )
+        keep = _active_round_fusion_ok(after, overlap, center_delta, args,
+            table_ok=(not table_requested or table_verified), required_pairs=required_pairs,
+            partial_reference=(partial_reference and table_verified))
     else:
         center_delta = float("nan")
-        keep = bool(
-            # np.isfinite(float(after["median"]))
-            # and float(after["median"]) <= float(args.active_reg_max_median)
-            # and np.isfinite(float(after["p95"]))
-            # and float(after["p95"]) <= float(args.active_reg_max_p95)
-            # and float(after["inlier@1cm"])
-            # >= float(args.active_reg_min_inlier_1cm)
-            int(overlap["pairs"]) >= int(args.active_reg_min_pairs)
-            and float(overlap["overlap_ratio"])
-            >= float(
-                getattr(args, "active_reg_icp_min_overlap_ratio", 0.08)
-            )
-            and np.isfinite(float(overlap["median"]))
-            and float(overlap["median"])
-            <= float(args.active_reg_max_median)
-            and np.isfinite(float(overlap["p95"]))
-            and float(overlap["p95"])
-            <= float(args.active_reg_max_p95)
-        )
+        keep = _active_fusion_overlap_ok(overlap, args, required_pairs)
+    keep = bool(keep or surface["accepted"])
     print(
         f"[active][capture-quality] {label}: "
         f"all_med={float(after['median']):.4f}m "
         f"all_p95={float(after['p95']):.4f}m "
         f"overlap_pairs={int(overlap['pairs'])} "
+        f"required_pairs={required_pairs} partial_reference={partial_reference} "
+        f"surface_gate={surface['reason']} "
         f"overlap_ratio={float(overlap['overlap_ratio']):.3f} "
         f"overlap_med={float(overlap['median']):.4f}m "
         f"overlap_p95={float(overlap['p95']):.4f}m "
@@ -3184,10 +3208,17 @@ def diagnose_active_fusion(
             else float(args.active_fusion_reject_delta)
         )
         center_close = bool(np.isfinite(delta_norm) and delta_norm <= center_limit)
+        # Registration/capture already require a verified table before using
+        # sparse evidence. Keep diagnostics from reintroducing the fixed count
+        # or treating the cap's PCA axis as the full object's orientation.
+        required_pairs, partial_reference = _active_fusion_pair_requirement(
+            len(ref_points), len(current_points) if not is_first else len(ref_points), args)
+        surface = (getattr(args, "_active_fusion_surface_evidence", {}).get(
+            _active_surface_key(ref_points, current_points), {}) if not is_first else {})
         overlap_override = bool(
             (not is_first)
             and int(overlap.get("pairs", 0))
-            >= int(getattr(args, "active_reg_min_pairs", 60))
+            >= required_pairs
             and float(overlap.get("overlap_ratio", 0.0))
             >= float(
                 getattr(
@@ -3223,10 +3254,13 @@ def diagnose_active_fusion(
             is_first
             or overlap_override
             or (round_mode and center_close)
+            or surface.get("accepted", False)
         )
         axis_reject = (
             (not is_first)
             and (not round_mode)
+            and (not partial_reference)
+            and (not surface.get("accepted", False))
             and bool(args.active_fusion_reject_axis_mismatch)
             and np.isfinite(axis_angle)
             and axis_angle > float(args.active_fusion_reject_axis_deg)
@@ -3243,6 +3277,8 @@ def diagnose_active_fusion(
             f"overlap_p95={float(overlap['p95']):.4f}m "
             f"overlap_in1cm={float(overlap['inlier@1cm']):.3f} "
             f"overlap_pairs={int(overlap.get('pairs', 0))} "
+            f"required_pairs={required_pairs} partial_reference={partial_reference} "
+            f"surface_gate={surface.get('reason', 'not_verified')} "
             f"overlap_ratio={float(overlap.get('overlap_ratio', 0.0)):.3f} "
             f"novel_ratio={float(overlap.get('novel_source_ratio', 0.0)):.3f} "
             f"overlap_override={overlap_override} "

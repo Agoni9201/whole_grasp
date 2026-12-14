@@ -1,0 +1,203 @@
+{
+  "note": "Offline reconstructed scene and current numerical checks; no motion command sent.",
+  "scene_points": 28774,
+  "target_points": 20105,
+  "routes": [
+    {
+      "name": "nbv_158_orb35",
+      "joint_max_delta_deg": 41.52258518970359,
+      "joint_l2_delta_deg": 68.15725940429382,
+      "status": "round_trip_valid",
+      "forward_stages": 1,
+      "reverse_metrics": {
+        "margin": 0.14608787107467652,
+        "nearest_clearance": 0.14708787107467652,
+        "required_clearance": 0.001,
+        "primitive": "gripper_finger_-1",
+        "source": "environment",
+        "nearest_point_base": [
+          -0.3387664556503296,
+          -0.24061644077301025,
+          0.08408155292272568
+        ],
+        "gripper_geometry": "finger_cad",
+        "cad_padding_m": 0.001,
+        "closest_point_clearance": 0.1461564769744873,
+        "finger_neighborhood_clearances": [
+          0.1461564769744873,
+          0.14826272630691528,
+          0.14690652692317963,
+          0.1466217359304428,
+          0.14749188923835754
+        ],
+        "geometric_nearest_clearance": 0.14708787107467652,
+        "geometric_required_clearance": 0.001,
+        "geometric_primitive": "gripper_finger_-1",
+        "geometric_source": "environment",
+        "samples": 43,
+        "sample_index": 0,
+        "max_joint_delta_deg": 41.52258518970359,
+        "joint_l2_deg": 68.15725940429382,
+        "final_support_rise": null,
+        "support_strict_latched": false
+      }
+    },
+    {
+      "name": "nbv_000_orb30",
+      "joint_max_delta_deg": 41.41581935581791,
+      "joint_l2_delta_deg": 48.038692203114145,
+      "status": "round_trip_valid",
+      "forward_stages": 1,
+      "reverse_metrics": {
+        "margin": 0.13633675682544708,
+        "nearest_clearance": 0.13733675682544708,
+        "required_clearance": 0.001,
+        "primitive": "gripper_finger_+1",
+        "source": "environment",
+        "nearest_point_base": [
+          -0.18069246411323547,
+          -0.3173617422580719,
+          0.09220520406961441
+        ],
+        "gripper_geometry": "finger_cad",
+        "cad_padding_m": 0.001,
+        "closest_point_clearance": 0.1315773447751999,
+        "finger_neighborhood_clearances": [
+          0.1315773447751999,
+          0.13530500435829163,
+          0.13922357761859894,
+          0.13927585089206695,
+          0.141302006483078
+        ],
+        "geometric_nearest_clearance": 0.13733675682544708,
+        "geometric_required_clearance": 0.001,
+        "geometric_primitive": "gripper_finger_+1",
+        "geometric_source": "environment",
+        "samples": 43,
+        "sample_index": 0,
+        "max_joint_delta_deg": 41.41581935581791,
+        "joint_l2_deg": 48.038692203114145,
+        "final_support_rise": null,
+        "support_strict_latched": false
+      }
+    },
+    {
+      "name": "nbv_135_orb45",
+      "joint_max_delta_deg": 28.10887007206243,
+      "joint_l2_delta_deg": 56.79587770598114,
+      "status": "round_trip_valid",
+      "forward_stages": 1,
+      "reverse_metrics": {
+        "margin": 0.12731258976459503,
+        "nearest_clearance": 0.12831258976459503,
+        "required_clearance": 0.001,
+        "primitive": "gripper_finger_-1",
+        "source": "environment",
+        "nearest_point_base": [
+          -0.33339861035346985,
+          -0.22872111201286316,
+          0.07675275206565857
+        ],
+        "gripper_geometry": "finger_cad",
+        "cad_padding_m": 0.001,
+        "closest_point_clearance": 0.12700315022468567,
+        "finger_neighborhood_clearances": [
+          0.12700315022468567,
+          0.12747477197647095,
+          0.12921430373191833,
+          0.12878647649288177,
+          0.12908424639701843
+        ],
+        "geometric_nearest_clearance": 0.12831258976459503,
+        "geometric_required_clearance": 0.001,
+        "geometric_primitive": "gripper_finger_-1",
+        "geometric_source": "environment",
+        "samples": 30,
+        "sample_index": 5,
+        "max_joint_delta_deg": 28.10887007206243,
+        "joint_l2_deg": 56.79587770598114,
+        "final_support_rise": null,
+        "support_strict_latched": false
+      }
+    },
+    {
+      "name": "nbv_135_orb45_rollfb1",
+      "joint_max_delta_deg": 33.891594181159455,
+      "joint_l2_delta_deg": 66.05969400243949,
+      "status": "round_trip_valid",
+      "forward_stages": 1,
+      "reverse_metrics": {
+        "margin": 0.15163431274890898,
+        "nearest_clearance": 0.15263431274890898,
+        "required_clearance": 0.001,
+        "primitive": "gripper_finger_-1",
+        "source": "environment",
+        "nearest_point_base": [
+          -0.3387664556503296,
+          -0.24061644077301025,
+          0.08408155292272568
+        ],
+        "gripper_geometry": "finger_cad",
+        "cad_padding_m": 0.001,
+        "closest_point_clearance": 0.15165515446662903,
+        "finger_neighborhood_clearances": [
+          0.15165515446662903,
+          0.15261270308494568,
+          0.15290242636203766,
+          0.15349725091457367,
+          0.15250402891635895
+        ],
+        "geometric_nearest_clearance": 0.15263431274890898,
+        "geometric_required_clearance": 0.001,
+        "geometric_primitive": "gripper_finger_-1",
+        "geometric_source": "environment",
+        "samples": 35,
+        "sample_index": 0,
+        "max_joint_delta_deg": 33.891594181159455,
+        "joint_l2_deg": 66.05969400243949,
+        "final_support_rise": null,
+        "support_strict_latched": false
+      }
+    },
+    {
+      "name": "nbv_112_orb45",
+      "joint_max_delta_deg": 29.839108836694958,
+      "joint_l2_delta_deg": 39.26220802078338,
+      "status": "round_trip_valid",
+      "forward_stages": 1,
+      "reverse_metrics": {
+        "margin": 0.1523181518316269,
+        "nearest_clearance": 0.1533181518316269,
+        "required_clearance": 0.001,
+        "primitive": "urdf_link1_part1",
+        "source": "environment",
+        "nearest_point_base": [
+          -0.1575462818145752,
+          -0.051909398287534714,
+          -0.012209135107696056
+        ],
+        "capsule_a_base": [
+          0.00018761779330868735,
+          -0.0019911807740474676,
+          0.10877718788300247
+        ],
+        "capsule_b_base": [
+          0.00018761779330868735,
+          -0.0019911807740474676,
+          0.13932903969897173
+        ],
+        "capsule_radius": 0.05164404310525502,
+        "geometric_nearest_clearance": 0.1533181518316269,
+        "geometric_required_clearance": 0.001,
+        "geometric_primitive": "urdf_link1_part1",
+        "geometric_source": "environment",
+        "samples": 31,
+        "sample_index": 0,
+        "max_joint_delta_deg": 29.839108836694958,
+        "joint_l2_deg": 39.26220802078338,
+        "final_support_rise": null,
+        "support_strict_latched": false
+      }
+    }
+  ]
+}

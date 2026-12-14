@@ -1,0 +1,150 @@
+{
+  "mode": "Offline cleanup audit of retained occupancy, with estimated source membership.\n\nRaw per-view PLY rows lived in a deleted temporary directory. Per-view depth\nagreement attributes each saved planner point to possible contributing views;\nany retained possible source keeps the point. This is not an exact re-fusion.\n",
+  "run_id": "2026-12-06_15-22-45_883515_p257269",
+  "input_points": 27316,
+  "removed_points": 216,
+  "remaining_points": 27100,
+  "estimated_source_counts": [
+    23066,
+    8961,
+    11469,
+    11824
+  ],
+  "unassigned_points_retained": 31,
+  "protected_target_points_removed": 0,
+  "nearest_obstacle_patch_removed": [
+    true,
+    true,
+    true,
+    true,
+    false,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false
+  ],
+  "elapsed_seconds": 1.9577577929994732,
+  "cleanup_audit": {
+    "enabled": true,
+    "policy": "two_independent_free_views_without_source_finger_ROI",
+    "pose_groups": [
+      [
+        0
+      ],
+      [
+        1
+      ],
+      [
+        2
+      ],
+      [
+        3
+      ]
+    ],
+    "source_views": [
+      {
+        "source_index": 0,
+        "input_points": 23066,
+        "candidate_points": 457,
+        "removed_points": 94,
+        "thin_structure_points": 0,
+        "independently_supported_points": 189
+      },
+      {
+        "source_index": 1,
+        "input_points": 8961,
+        "candidate_points": 201,
+        "removed_points": 2,
+        "thin_structure_points": 0,
+        "independently_supported_points": 144
+      },
+      {
+        "source_index": 2,
+        "input_points": 11469,
+        "candidate_points": 365,
+        "removed_points": 81,
+        "thin_structure_points": 0,
+        "independently_supported_points": 164
+      },
+      {
+        "source_index": 3,
+        "input_points": 11824,
+        "candidate_points": 240,
+        "removed_points": 42,
+        "thin_structure_points": 0,
+        "independently_supported_points": 174
+      }
+    ],
+    "removed_points": 219,
+    "options": {
+      "target_margin_m": 0.015,
+      "free_depth_margin_m": 0.03,
+      "minimum_table_height_m": 0.02,
+      "minimum_free_pose_groups": 2,
+      "supporting_pose_groups_veto": 2
+    }
+  },
+  "comparisons": [
+    {
+      "label": "original",
+      "metrics": {
+        "margin": 0.0010627552759833634,
+        "nearest_clearance": 0.0010627552759833634,
+        "required_clearance": 0.0,
+        "primitive": "gripper_finger_-1",
+        "source": "environment",
+        "nearest_point_base": [
+          -0.393642395734787,
+          0.18808667361736298,
+          0.08861912786960602
+        ],
+        "gripper_geometry": "finger_cad",
+        "cad_padding_m": 0.001,
+        "closest_point_clearance": -0.0017982112583704293,
+        "finger_neighborhood_clearances": [
+          -0.0017982112583704293,
+          0.0006448480309918523,
+          0.002309550229460001,
+          0.0020251636635512113,
+          0.0021324257142841816
+        ],
+        "geometric_nearest_clearance": 0.0010627552759833634,
+        "geometric_required_clearance": 0.0,
+        "geometric_primitive": "gripper_finger_-1",
+        "geometric_source": "environment"
+      }
+    },
+    {
+      "label": "cleaned",
+      "metrics": {
+        "margin": 0.0046827362626791,
+        "nearest_clearance": 0.0046827362626791,
+        "required_clearance": 0.0,
+        "primitive": "gripper_finger_-1",
+        "source": "environment",
+        "nearest_point_base": [
+          -0.3989843726158142,
+          0.19288715720176697,
+          0.09017062932252884
+        ],
+        "gripper_geometry": "finger_cad",
+        "cad_padding_m": 0.001,
+        "closest_point_clearance": 0.0021324257142841816,
+        "finger_neighborhood_clearances": [
+          0.0021324257142841816,
+          0.0030412754751741886,
+          0.005909435614943504,
+          0.005764950230717659,
+          0.006565594278275967
+        ],
+        "geometric_nearest_clearance": 0.0046827362626791,
+        "geometric_required_clearance": 0.0,
+        "geometric_primitive": "gripper_finger_-1",
+        "geometric_source": "environment"
+      }
+    }
+  ]
+}

@@ -1,0 +1,374 @@
+{
+  "run_id": "2026-12-07_21-39-41_590450_p279695",
+  "note": "Nested scopes and child timings are inclusive; do not add them to parent totals. Unavailable timings remain null. File mtime boundaries are estimates, not independently measured scoring or feasibility durations.",
+  "rows": [
+    {
+      "scope": "experiment",
+      "step": "启动预检及机械臂接入",
+      "seconds": 4.119,
+      "evidence": "stage timestamps",
+      "included_in_parent": "",
+      "status": "recorded"
+    },
+    {
+      "scope": "experiment",
+      "step": "初始位移动及开爪",
+      "seconds": 4.437,
+      "evidence": "stage timestamps",
+      "included_in_parent": "",
+      "status": "recorded"
+    },
+    {
+      "scope": "experiment",
+      "step": "初始采图识别及预览",
+      "seconds": 13.812,
+      "evidence": "stage timestamps; includes preview/operator wait",
+      "included_in_parent": "",
+      "status": "recorded"
+    },
+    {
+      "scope": "experiment",
+      "step": "第一轮NBV评分及可行性选择",
+      "seconds": 40.758,
+      "evidence": "stage timestamps; includes map, GenX, scoring, feasibility, confirmation",
+      "included_in_parent": "",
+      "status": "recorded"
+    },
+    {
+      "scope": "experiment",
+      "step": "23号移动采图配准及地图更新",
+      "seconds": 8.683627,
+      "evidence": "estimated from next GenX request mtime",
+      "included_in_parent": "",
+      "status": "recorded"
+    },
+    {
+      "scope": "experiment",
+      "step": "第二轮NBV评分及可行性选择",
+      "seconds": 43.739373,
+      "evidence": "estimated from GenX request mtime; includes confirmation",
+      "included_in_parent": "",
+      "status": "recorded"
+    },
+    {
+      "scope": "experiment",
+      "step": "21号移动采图及配准",
+      "seconds": 6.960629,
+      "evidence": "estimated from registration report mtime",
+      "included_in_parent": "",
+      "status": "recorded"
+    },
+    {
+      "scope": "experiment",
+      "step": "融合建图收尾及融合预览",
+      "seconds": 14.993371,
+      "evidence": "estimated; includes preview/operator wait",
+      "included_in_parent": "",
+      "status": "recorded"
+    },
+    {
+      "scope": "experiment",
+      "step": "物理桌面配准及抓取输入准备",
+      "seconds": 4.633638,
+      "evidence": "stage/monotonic timestamps",
+      "included_in_parent": "",
+      "status": "recorded"
+    },
+    {
+      "scope": "experiment",
+      "step": "最终GenX启动推理及交接",
+      "seconds": 8.525238,
+      "evidence": "recorded monotonic timestamps mapped to wall clock",
+      "included_in_parent": "",
+      "status": "recorded"
+    },
+    {
+      "scope": "experiment",
+      "step": "原生抓姿IK及完整路径筛选",
+      "seconds": 26.023041,
+      "evidence": "estimated refinement-start boundary from report mtime and explicit duration",
+      "included_in_parent": "",
+      "status": "recorded"
+    },
+    {
+      "scope": "experiment",
+      "step": "自动姿态修正搜索",
+      "seconds": 61.844716,
+      "evidence": "explicit refinement.seconds; end estimated from report mtime",
+      "included_in_parent": "",
+      "status": "recorded"
+    },
+    {
+      "scope": "experiment",
+      "step": "候选预览及退出收尾",
+      "seconds": 17.979367,
+      "evidence": "estimated; includes Open3D preview wait and shutdown",
+      "included_in_parent": "",
+      "status": "recorded"
+    },
+    {
+      "scope": "nbv_round_1",
+      "step": "首次准备至 GenX 输入写出",
+      "seconds": 0.5096249580383301,
+      "evidence": "stage timestamp and request mtime",
+      "included_in_parent": "",
+      "status": "estimated"
+    },
+    {
+      "scope": "nbv_round_1",
+      "step": "GenX 请求文件至候选文件",
+      "seconds": 1.1359999179840088,
+      "evidence": "original request/candidates mtimes",
+      "included_in_parent": "",
+      "status": "estimated"
+    },
+    {
+      "scope": "nbv_round_1",
+      "step": "GenX 结果后处理、区域映射、评分、可行性及确认剩余合计",
+      "seconds": 39.112375259399414,
+      "evidence": "candidate mtime to motion stage timestamp",
+      "included_in_parent": "",
+      "status": "estimated"
+    },
+    {
+      "scope": "nbv_round_1",
+      "step": "纯视角评分",
+      "seconds": null,
+      "evidence": "No independent timer persisted in the original experiment",
+      "included_in_parent": "",
+      "status": "unavailable"
+    },
+    {
+      "scope": "nbv_round_1",
+      "step": "IK 校验",
+      "seconds": null,
+      "evidence": "No independent timer persisted in the original experiment",
+      "included_in_parent": "",
+      "status": "unavailable"
+    },
+    {
+      "scope": "nbv_round_1",
+      "step": "末端碰撞",
+      "seconds": null,
+      "evidence": "No independent timer persisted in the original experiment",
+      "included_in_parent": "",
+      "status": "unavailable"
+    },
+    {
+      "scope": "nbv_round_1",
+      "step": "路径检查",
+      "seconds": null,
+      "evidence": "No independent timer persisted in the original experiment",
+      "included_in_parent": "",
+      "status": "unavailable"
+    },
+    {
+      "scope": "nbv_round_1",
+      "step": "人工确认等待",
+      "seconds": null,
+      "evidence": "No independent timer persisted in the original experiment",
+      "included_in_parent": "",
+      "status": "unavailable"
+    },
+    {
+      "scope": "nbv_round_1.genx",
+      "step": "纯生成推理",
+      "seconds": 0.9346177949919365,
+      "evidence": "candidates.json generation_seconds",
+      "included_in_parent": "GenX 请求文件至候选文件",
+      "status": "recorded"
+    },
+    {
+      "scope": "nbv_round_1.genx",
+      "step": "worker 启动（包含模型加载）",
+      "seconds": 6.317969183000969,
+      "evidence": "candidates.json worker_timing; first round preloaded in background",
+      "included_in_parent": "",
+      "status": "background_overlap"
+    },
+    {
+      "scope": "nbv_round_1.genx",
+      "step": "模型加载",
+      "seconds": 2.9960880449943943,
+      "evidence": "candidates.json worker_timing",
+      "included_in_parent": "worker 启动（包含模型加载）",
+      "status": "recorded"
+    },
+    {
+      "scope": "nbv_round_1.genx",
+      "step": "worker 请求处理（包含纯推理）",
+      "seconds": 1.1285734520060942,
+      "evidence": "candidates.json worker_timing",
+      "included_in_parent": "GenX 请求文件至候选文件",
+      "status": "recorded"
+    },
+    {
+      "scope": "nbv_round_2",
+      "step": "GenX 请求文件至候选文件",
+      "seconds": 8.392000198364258,
+      "evidence": "original request/candidates mtimes",
+      "included_in_parent": "",
+      "status": "estimated"
+    },
+    {
+      "scope": "nbv_round_2",
+      "step": "GenX 结果后处理、区域映射、评分、可行性及确认剩余合计",
+      "seconds": 35.34737300872803,
+      "evidence": "candidate mtime to motion stage timestamp",
+      "included_in_parent": "",
+      "status": "estimated"
+    },
+    {
+      "scope": "nbv_round_2",
+      "step": "纯视角评分",
+      "seconds": null,
+      "evidence": "No independent timer persisted in the original experiment",
+      "included_in_parent": "",
+      "status": "unavailable"
+    },
+    {
+      "scope": "nbv_round_2",
+      "step": "IK 校验",
+      "seconds": null,
+      "evidence": "No independent timer persisted in the original experiment",
+      "included_in_parent": "",
+      "status": "unavailable"
+    },
+    {
+      "scope": "nbv_round_2",
+      "step": "末端碰撞",
+      "seconds": null,
+      "evidence": "No independent timer persisted in the original experiment",
+      "included_in_parent": "",
+      "status": "unavailable"
+    },
+    {
+      "scope": "nbv_round_2",
+      "step": "路径检查",
+      "seconds": null,
+      "evidence": "No independent timer persisted in the original experiment",
+      "included_in_parent": "",
+      "status": "unavailable"
+    },
+    {
+      "scope": "nbv_round_2",
+      "step": "人工确认等待",
+      "seconds": null,
+      "evidence": "No independent timer persisted in the original experiment",
+      "included_in_parent": "",
+      "status": "unavailable"
+    },
+    {
+      "scope": "nbv_round_2.genx",
+      "step": "纯生成推理",
+      "seconds": 0.756809044003603,
+      "evidence": "candidates.json generation_seconds",
+      "included_in_parent": "GenX 请求文件至候选文件",
+      "status": "recorded"
+    },
+    {
+      "scope": "nbv_round_2.genx",
+      "step": "worker 启动（包含模型加载）",
+      "seconds": 7.382769406991429,
+      "evidence": "candidates.json worker_timing; first round preloaded in background",
+      "included_in_parent": "",
+      "status": "recorded"
+    },
+    {
+      "scope": "nbv_round_2.genx",
+      "step": "模型加载",
+      "seconds": 3.281350660006865,
+      "evidence": "candidates.json worker_timing",
+      "included_in_parent": "worker 启动（包含模型加载）",
+      "status": "recorded"
+    },
+    {
+      "scope": "nbv_round_2.genx",
+      "step": "worker 请求处理（包含纯推理）",
+      "seconds": 0.922420292001334,
+      "evidence": "candidates.json worker_timing",
+      "included_in_parent": "GenX 请求文件至候选文件",
+      "status": "recorded"
+    },
+    {
+      "scope": "final_grasp.genx",
+      "step": "worker 启动（包含模型加载）",
+      "seconds": 6.677441492996877,
+      "evidence": "candidates.json worker_timing",
+      "included_in_parent": "最终GenX启动推理及交接",
+      "status": "recorded"
+    },
+    {
+      "scope": "final_grasp.genx",
+      "step": "模型加载",
+      "seconds": 2.7478185619984288,
+      "evidence": "candidates.json worker_timing",
+      "included_in_parent": "最终GenX启动推理及交接",
+      "status": "recorded"
+    },
+    {
+      "scope": "final_grasp.genx",
+      "step": "worker 请求处理（包含纯推理）",
+      "seconds": 0.8203792820131639,
+      "evidence": "candidates.json worker_timing",
+      "included_in_parent": "最终GenX启动推理及交接",
+      "status": "recorded"
+    },
+    {
+      "scope": "final_grasp.genx",
+      "step": "纯生成推理",
+      "seconds": 0.6247068020020379,
+      "evidence": "candidates.json generation_seconds",
+      "included_in_parent": "worker 请求处理（包含纯推理）",
+      "status": "recorded"
+    },
+    {
+      "scope": "planning_worker.physical_table_reference",
+      "step": "独立进程请求总耗时",
+      "seconds": 3.357112092009629,
+      "evidence": "planning_process.jsonl",
+      "included_in_parent": "",
+      "status": "recorded"
+    },
+    {
+      "scope": "planning_worker.physical_table_reference",
+      "step": "进程内部计算",
+      "seconds": 2.226967994996812,
+      "evidence": "planning_process.jsonl",
+      "included_in_parent": "独立进程请求总耗时",
+      "status": "recorded"
+    },
+    {
+      "scope": "planning_worker.physical_table_reference",
+      "step": "进程通信及调度差值",
+      "seconds": 1.130144097012817,
+      "evidence": "round_trip_seconds - worker_seconds",
+      "included_in_parent": "独立进程请求总耗时",
+      "status": "derived"
+    },
+    {
+      "scope": "planning_worker.nero_grasp_geometry",
+      "step": "独立进程请求总耗时",
+      "seconds": 1.0390881179919234,
+      "evidence": "planning_process.jsonl",
+      "included_in_parent": "",
+      "status": "recorded"
+    },
+    {
+      "scope": "planning_worker.nero_grasp_geometry",
+      "step": "进程内部计算",
+      "seconds": 1.034749787999317,
+      "evidence": "planning_process.jsonl",
+      "included_in_parent": "独立进程请求总耗时",
+      "status": "recorded"
+    },
+    {
+      "scope": "planning_worker.nero_grasp_geometry",
+      "step": "进程通信及调度差值",
+      "seconds": 0.004338329992606305,
+      "evidence": "round_trip_seconds - worker_seconds",
+      "included_in_parent": "独立进程请求总耗时",
+      "status": "derived"
+    }
+  ]
+}

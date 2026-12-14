@@ -1,0 +1,110 @@
+[
+  {
+    "view": "Initial",
+    "contact": "A  Transit / finger",
+    "nearest_uv": [
+      648.3629808013598,
+      482.4814381054528
+    ],
+    "nearest_obstacle_distance_mm": 2.9158400150811623,
+    "nearest_depth_residual_mm": -1.0472773664326196,
+    "matched": 11,
+    "total": 26
+  },
+  {
+    "view": "Initial",
+    "contact": "B  Approach / finger",
+    "nearest_uv": [
+      640.0004029477012,
+      534.5001842911186
+    ],
+    "nearest_obstacle_distance_mm": 8.366329619197835e-06,
+    "nearest_depth_residual_mm": 0.1666653686465125,
+    "matched": 48,
+    "total": 129
+  },
+  {
+    "view": "Initial",
+    "contact": "C  Approach / camera",
+    "nearest_uv": [
+      642.5454558458439,
+      307.7272819279319
+    ],
+    "nearest_obstacle_distance_mm": 5.76687563564729e-06,
+    "nearest_depth_residual_mm": -3.0943366757796298e-06,
+    "matched": 39,
+    "total": 56
+  },
+  {
+    "view": "Side / NBV 35",
+    "contact": "A  Transit / finger",
+    "nearest_uv": [
+      653.2558983138138,
+      439.0827038991528
+    ],
+    "nearest_obstacle_distance_mm": 2.159531018563478e-06,
+    "nearest_depth_residual_mm": -0.028574382564872103,
+    "matched": 26,
+    "total": 26
+  },
+  {
+    "view": "Side / NBV 35",
+    "contact": "B  Approach / finger",
+    "nearest_uv": [
+      677.0270875471799,
+      478.3110215736388
+    ],
+    "nearest_obstacle_distance_mm": 2.335019601938831,
+    "nearest_depth_residual_mm": -1.6294352219196062,
+    "matched": 128,
+    "total": 129
+  },
+  {
+    "view": "Side / NBV 35",
+    "contact": "C  Approach / camera",
+    "nearest_uv": [
+      563.1853128668017,
+      341.9992484450713
+    ],
+    "nearest_obstacle_distance_mm": 1.8350257295490293,
+    "nearest_depth_residual_mm": 0.3700896543799015,
+    "matched": 56,
+    "total": 56
+  },
+  {
+    "view": "Side / NBV 45",
+    "contact": "A  Transit / finger",
+    "nearest_uv": [
+      632.6036018640016,
+      439.4205648363165
+    ],
+    "nearest_obstacle_distance_mm": 5.0526737285744465,
+    "nearest_depth_residual_mm": 5.03883375974995,
+    "matched": 26,
+    "total": 26
+  },
+  {
+    "view": "Side / NBV 45",
+    "contact": "B  Approach / finger",
+    "nearest_uv": [
+      650.7812840397752,
+      481.1713164478643
+    ],
+    "nearest_obstacle_distance_mm": 0.6014858768491161,
+    "nearest_depth_residual_mm": -0.4456685643866587,
+    "matched": 129,
+    "total": 129
+  },
+  {
+    "view": "Side / NBV 45",
+    "contact": "C  Approach / camera",
+    "nearest_uv": [
+      558.9131733246021,
+      334.3199454017929
+    ],
+    "nearest_obstacle_distance_mm": 3.895376493872355,
+    "nearest_depth_residual_mm": 2.5350908922401327,
+    "matched": 56,
+    "total": 56
+  }
+]

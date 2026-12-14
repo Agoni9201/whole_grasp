@@ -12,6 +12,7 @@ import os
 import cv2
 import numpy as np
 
+from .clear_collision import rank_collision_blockers
 from .types import GraspAttemptStatus
 from .target_appearance import remember_target
 
@@ -749,6 +750,7 @@ def maybe_clear_obstacles_before_active(
     recapture_original_target_after_clear_hook=None,
     after_observation=False,
     observation_safety_cloud=None,
+    collision_evidence=None,
 ):
     if not bool(args.enable_clear_obstacle):
         return captured
@@ -806,7 +808,9 @@ def maybe_clear_obstacles_before_active(
         dict(captured[4]) if isinstance(captured[4], dict) else {}
     )
     guided = bool(getattr(args, "occlusion_guided_grasp", False))
-    clears_done = int(getattr(args, "_occlusion_clears_done", 0)) if guided else 0
+    sim_strategy = getattr(args, "active_view_strategy", "legacy") == "sim_evidence_nbv"
+    track_clears = guided or sim_strategy
+    clears_done = int(getattr(args, "_occlusion_clears_done", 0)) if track_clears else 0
     max_clear_rounds = int(max(args.clear_max_rounds, 1))
     empty_grasp_retries_used = 0
     max_empty_grasp_retries = max(
@@ -825,6 +829,9 @@ def maybe_clear_obstacles_before_active(
             f"limit={max_clear_rounds}: visible/amodal + depth occlusion check"
         )
         missing_target_fallback = bool(inst.get("clear_fallback_largest_visible", False))
+        if collision_evidence is not None and missing_target_fallback:
+            print("[clear][collision] original target unavailable in the confirmation capture")
+            return current
         if missing_target_fallback:
             area = int(inst.get("visible_area_px", np.count_nonzero(target_mask)))
             chosen = {
@@ -851,8 +858,21 @@ def maybe_clear_obstacles_before_active(
             args._last_clear_recommended_action = None
             if guided:
                 args._occlusion_band = "unknown"
-            rows = detect_candidates_fn(bgr, xyz_img, target_mask, inst, args, out_dir)
-            actionable = [r for r in rows if actionable_fn(r, args)]
+            rows = (detect_candidates_fn(bgr, xyz_img, target_mask, inst, args, out_dir)
+                    if collision_evidence is None or collision_evidence.contacts else [])
+            actionable = [r for r in rows if actionable_fn(r, args)] if collision_evidence is None else []
+        if collision_evidence is not None:
+            pose = T_base_camera_fn(arm, args) if collision_evidence.contacts else None
+            actionable, report = rank_collision_blockers(
+                collision_evidence, rows, xyz_img, target_mask, intr, pose,
+            )
+            args._last_clear_recommended_action = "clear_first" if actionable else "no_confirmed_collision_blocker"
+            path = os.path.join(out_dir, "clear_collision_evidence.json")
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump(report, f, ensure_ascii=False, indent=2)
+            print(f"[clear][collision] status={report['status']} blockers={report['blockers']} report={path}")
+            if not actionable:
+                return current
         if guided:
             band = "unknown" if missing_target_fallback else args._occlusion_band
             phase = "after_observation" if after_observation else "initial"
@@ -888,6 +908,26 @@ def maybe_clear_obstacles_before_active(
             return None
         chosen = actionable[0]
         round_number = clears_done + 1
+        if sim_strategy and args.execute and collision_evidence is None:
+            from .vlm_clear_decision import assess_real_clear_candidates
+
+            label = inst.get("requested_target_class", inst.get("label", "unknown"))
+            selected, report = assess_real_clear_candidates(
+                bgr, xyz_img, target_mask, label, actionable, lambda: T_base_camera_fn(arm, args),
+                after_observation=after_observation, target_missing=missing_target_fallback,
+            )
+            phase = "after_observation" if after_observation else "initial"
+            path = os.path.join(out_dir, f"vlm_clear_{phase}_{round_number}_{empty_grasp_retries_used}.json")
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump(report, f, ensure_ascii=False, indent=2)
+            print(f"[clear][vlm] source={report['source']} action={report['action']} detail={report['reason']}")
+            if report["action"] == "ABORT" or (missing_target_fallback and report["action"] == "ATTEMPT_GRASP"):
+                args._last_clear_failure_detail = "VLM stopped the clear assessment"
+                return None
+            if report["action"] == "ATTEMPT_GRASP":
+                return current
+            if selected is not None:
+                chosen = selected
         retry_dir_suffix = (
             ""
             if empty_grasp_retries_used == 0
@@ -916,7 +956,7 @@ def maybe_clear_obstacles_before_active(
         )
         os.makedirs(clear_dir, exist_ok=True)
         appearance = None
-        if guided and not missing_target_fallback:
+        if not missing_target_fallback:
             appearance = remember_target(bgr, xyz_img, target_mask, inst, args, clear_dir)
         clear_xyz_img = refine_xyz_fn(
             xyz_img,
@@ -950,12 +990,35 @@ def maybe_clear_obstacles_before_active(
         save_target_visuals_fn(bgr, chosen["mask"], clear_inst, clear_dir)
         T_base_camera = T_base_camera_fn(arm, args)
         clear_plan_args = copy.copy(args)
+        clear_plan_args.target_class = clear_inst["class_label"]
+        clear_plan_args._active_target_label = clear_inst["class_label"]
         # A validation-only pickup deliberately stops with the obstacle held
         # just above its support.  That is useful for final-target experiments
         # but it is not a completed clear action and must never advance the
         # clear state machine to recapture/re-identify the original target.
         clear_plan_args.grasp_validation_mode = False
+        # Clearing places and releases the obstacle before returning to observe.
+        clear_plan_args.post_grasp_hold_joints_deg = None
         clear_plan_args.yes = bool(args.yes or args.yes_clear)
+        if sim_strategy and getattr(args, "grasp_table_reference_z", None) is not None:
+            from .multiview_archive import save_unfused_view, update_unfused_view
+
+            # Use the same archive reader as the target planner. Keep this
+            # single capture separate from a possible multi-view clear retry.
+            single_capture_dir = os.path.join(clear_dir, "single_table_capture")
+            archive = save_unfused_view(
+                single_capture_dir, "initial", clear_cloud, clear_scene_cloud, T_base_camera,
+                obstacle_cloud=clear_obstacle_cloud, capture_dir=out_dir,
+                capture_joints=np.asarray(arm.get_joint_angles(), dtype=float).reshape(7),
+                intrinsics=intr, instance=clear_inst, args=args, pose_timing="measured_after_capture",
+                target_mask=clear_inst["mask"],
+            )
+            if archive is None:
+                args._last_clear_failure_detail = "could not archive the initial clear observation for table verification"
+                return None
+            update_unfused_view(archive, fusion_used=True)
+            clear_plan_args._probabilistic_nbv_capture_dir = single_capture_dir
+            clear_plan_args.grasp_required_view_count = 1
         clear_single_plan_kwargs = {}
         if (
             callable(prepare_motion_scene_fn)
@@ -1057,13 +1120,22 @@ def maybe_clear_obstacles_before_active(
                 f"[clear] single-view planning failed for {clear_inst['label']}; "
                 "force active multi-view for the same clear target"
             )
-            clear_view_args = copy.copy(args)
+            clear_view_args = copy.copy(clear_plan_args)
             clear_view_args.active_view = True
             clear_view_args.active_multiview_gate = False
             clear_view_args.active_target_reselect = "yolo"
             clear_view_args.active_strict_target_identity = True
             clear_view_args.yes = bool(args.yes)
+            clear_view_args._last_capture_bgr = bgr
+            clear_view_args._last_capture_xyz_img = xyz_img
+            clear_view_args._last_capture_intr = intr
+            clear_view_args._last_capture_out_dir = out_dir
+            clear_view_args._last_target_mask = clear_inst["mask"]
+            clear_view_args._last_target_inst = clear_inst
             clear_view_args._last_obstacle_cloud = clear_obstacle_cloud
+            if sim_strategy:
+                clear_view_args.grasp_required_view_count = 2
+                clear_view_args._probabilistic_nbv_capture_dir = clear_dir
             active_result = active_view_fn(
                 arm,
                 clear_view_args,
@@ -1098,8 +1170,7 @@ def maybe_clear_obstacles_before_active(
                     "the obstacle was not cleared and the original target remains forbidden"
                 )
                 return None
-            clear_multi_args = copy.copy(args)
-            clear_multi_args.grasp_validation_mode = False
+            clear_multi_args = copy.copy(clear_view_args)
             clear_multi_args.yes = bool(args.yes or args.yes_clear)
             clear_multiview_plan_kwargs = {}
             active_environment_map = getattr(
@@ -1201,21 +1272,21 @@ def maybe_clear_obstacles_before_active(
             )
             return None
         clears_done += 1
-        if guided:
+        if track_clears:
             args._occlusion_clears_done = clears_done
         empty_grasp_retries_used = 0
         print("[clear] clear-first executed; recapturing original target before active view / target grasp")
         reference_mask = original_target_reference_mask if appearance is None else appearance.mask
-        recapture_options = {} if appearance is None else {"appearance_reference": appearance}
         recaptured = recapture_fn(
             args,
             reference_mask,
             original_target_reference_inst,
-            **recapture_options,
+            appearance_reference=appearance,
+            prefer_fresh_segmentation=True,
         )
         if recaptured is None:
             print("[clear][warn] recapture after clear failed; stop before target grasp")
             return None
         current = recaptured
-        if guided:
+        if track_clears:
             return current

@@ -1,14 +1,9 @@
 """L3 high-level semantic arbiter: 448x448 SoM, 3D instance summaries, FastGate, VLM & Rule fallback."""
 from __future__ import annotations
 
-import base64
-import json
 import os
 from time import perf_counter
-import urllib.error
-import urllib.request
 
-import cv2
 import numpy as np
 
 from ._grasp_probe import deproject_pixels
@@ -20,14 +15,7 @@ from .contracts import (
     VLMDecision,
 )
 
-_PALETTE_BGR = (
-    (255, 165, 20),
-    (50, 120, 255),
-    (220, 60, 220),
-    (255, 220, 40),
-    (40, 200, 180),
-    (120, 100, 255),
-)
+from real_nero_grasp.vlm_clear_decision import render_som_image as _render_som, request_clear_decision
 
 
 def _bbox_iou(a: tuple[int, int, int, int], b: tuple[int, int, int, int]) -> float:
@@ -124,39 +112,7 @@ def render_som_image(
     size: int = 448,
 ) -> np.ndarray:
     """Render a 448x448 Set-of-Mark (SoM) RGB image: green TARGET + numbered obstacle IDs."""
-    h, w = frame.rgb.shape[:2]
-    bgr = cv2.cvtColor(frame.rgb, cv2.COLOR_RGB2BGR)
-    sx, sy = size / float(w), size / float(h)
-    canvas = cv2.resize(bgr, (size, size), interpolation=cv2.INTER_AREA)
-
-    markers = []
-    for idx, item in enumerate(summaries):
-        x1, y1, x2, y2 = item.bbox_xyxy
-        rx1, ry1 = int(round(x1 * sx)), int(round(y1 * sy))
-        rx2, ry2 = int(round(x2 * sx)), int(round(y2 * sy))
-        is_target = item.instance_id == int(target_id)
-        color = (40, 220, 50) if is_target else _PALETTE_BGR[idx % len(_PALETTE_BGR)]
-        tag = f"TARGET ID={item.instance_id}" if is_target else f"ID={item.instance_id}"
-        markers.append((is_target, rx1, ry1, rx2, ry2, color, tag))
-    for _, x1, y1, x2, y2, color, _ in sorted(markers):
-        cv2.rectangle(canvas, (x1, y1), (x2, y2), color, 2)
-
-    occupied = []
-    for _, rx1, ry1, _, _, color, tag in sorted(markers, key=lambda marker: not marker[0]):
-        (tw, th), _ = cv2.getTextSize(tag, cv2.FONT_HERSHEY_SIMPLEX, 0.55, 2)
-        height = th + 6
-        left = min(rx1, max(0, size - tw - 8))
-        right = left + tw + 8
-        ideal = max(height, ry1)
-        possible = sorted(range(height, size, height + 3), key=lambda y: abs(ideal - y))
-        bottom = next((y for y in [ideal, *possible] if
-                       all(right < a or left > c or y < b or y - height > d for a, b, c, d in occupied)), ideal)
-        occupied.append((left, bottom - height, right, bottom))
-        if abs(bottom - ideal) > 3:
-            cv2.line(canvas, (left, bottom), (rx1, ry1), color, 1, cv2.LINE_AA)
-        cv2.rectangle(canvas, (left, bottom - height), (right, bottom), color, -1)
-        cv2.putText(canvas, tag, (left + 4, bottom - 4), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (15, 15, 15), 2, cv2.LINE_AA)
-    return cv2.cvtColor(canvas, cv2.COLOR_BGR2RGB)
+    return _render_som(frame.rgb, [summary.to_dict() for summary in summaries], target_id, size=size)
 
 
 class FastGate:
@@ -330,10 +286,6 @@ class VLMArbiter:
         if not self.api_base:
             return None
         start = perf_counter()
-        ok, buf = cv2.imencode(".jpg", cv2.cvtColor(som_rgb, cv2.COLOR_RGB2BGR), [int(cv2.IMWRITE_JPEG_QUALITY), 85])
-        if not ok:
-            return None
-        b64 = base64.b64encode(buf.tobytes()).decode("ascii")
         payload_summary = {
             "target_id": int(target_id),
             "instances": [s.to_dict() for s in summaries],
@@ -341,55 +293,15 @@ class VLMArbiter:
             "failed_ids": sorted(failed_ids),
             "feedback": feedback.to_dict() if feedback is not None else None,
         }
-        prompt = (
-            "You are a robotic manipulation arbiter (L3). Output ONLY compact JSON with keys "
-            '{"action":"ATTEMPT_GRASP"|"CLEAR_OBSTACLE"|"ABORT","candidate_queue":[int,...]}. '
-            "Rules: (1) Never predict 3D coordinates. "
-            "(2) Output CLEAR_OBSTACLE ONLY if: an obstacle is stacked directly ON TOP of target (nearby XY and higher z_max_base), "
-            "OR target is missing from instances, OR feedback reports UNGRASPABLE/OBSTACLE_BLOCKED. "
-            "(3) If target is visible with obstacles only BESIDE it (not stacked on top) and feedback is null, "
-            "output ATTEMPT_GRASP with candidate_queue=[] so L2 active multi-view handles side occlusion first. "
-            "(4) For CLEAR_OBSTACLE, include only obstacles that genuinely block the target: "
-            "those stacked directly on top of the target, listed in feedback.blocking_instance_ids, "
-            "or immediately obstructing the target's grasp space. Do not include distant or unrelated obstacles. "
-            "Order candidate_queue from topmost (highest z_max_base) to lowest.\n"
-            f"State: {json.dumps(payload_summary, ensure_ascii=False)}"
-        )
-        body = {
-            "model": self.model_name,
-            "temperature": 0.0,
-            "max_tokens": 64,
-            "enable_thinking": False,
-            "messages": [
-                {
-                    "role": "user",
-                    "content": [
-                        {"type": "text", "text": prompt},
-                        {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{b64}"}},
-                    ],
-                }
-            ],
-        }
-        req = urllib.request.Request(
-            self.api_base.rstrip("/") + "/chat/completions",
-            data=json.dumps(body).encode("utf-8"),
-            headers={"Content-Type": "application/json", "Authorization": f"Bearer {self.api_key}"},
-            method="POST",
-        )
         try:
-            with urllib.request.urlopen(req, timeout=self.timeout_s) as resp:
-                data = json.loads(resp.read().decode("utf-8"))
-            text = data["choices"][0]["message"]["content"].strip()
-            start_idx = text.find("{")
-            end_idx = text.rfind("}")
-            parsed = json.loads(text[start_idx : end_idx + 1])
-            action = str(parsed["action"])
-            if action not in ("ATTEMPT_GRASP", "CLEAR_OBSTACLE", "ABORT"):
-                raise ValueError(f"Unsupported VLM action: {action!r}")
-            queue = [int(x) for x in parsed.get("candidate_queue", []) if int(x) not in cleared_ids and int(x) not in failed_ids]
-            return VLMDecision(action=action, candidate_queue=queue, reason=str(parsed.get("reason", "vlm")),
+            action, ids, reason = request_clear_decision(
+                som_rgb, payload_summary, api_base=self.api_base, api_key=self.api_key,
+                model_name=self.model_name, timeout_s=self.timeout_s,
+            )
+            queue = [item for item in ids if item not in cleared_ids and item not in failed_ids]
+            return VLMDecision(action=action, candidate_queue=queue, reason=reason,
                                latency_s=perf_counter() - start, source="vlm")
-        except (urllib.error.URLError, TimeoutError, KeyError, ValueError, json.JSONDecodeError) as exc:
+        except (OSError, KeyError, IndexError, AttributeError, TypeError, ValueError) as exc:
             print(f"[VLM fallback -> rule] {type(exc).__name__}: {exc}", flush=True)
             return None
 

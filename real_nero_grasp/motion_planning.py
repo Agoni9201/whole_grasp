@@ -8,6 +8,7 @@ import numpy as np
 from scipy.spatial.transform import Rotation as R
 
 from . import ik_solver
+from .planning_timing import measure
 from .transforms import (
     _as_pose_list,
     _make_T_from_pose,
@@ -114,6 +115,7 @@ def _motion_context(
     initial_support_release=None,
     closed_gripper_width=None,
     require_support_release_latch_at_endpoint=True,
+    supervised_finger_environment=False,
 ):
     return MotionCollisionContext(
         scene=scene,
@@ -136,6 +138,7 @@ def _motion_context(
         require_support_release_latch_at_endpoint=bool(
             require_support_release_latch_at_endpoint
         ),
+        supervised_finger_environment=bool(supervised_finger_environment),
     )
 
 def _check_motion_joint_margin(
@@ -165,6 +168,13 @@ def _check_motion_joint_margin(
             f"{label} joint-limit margin={margin_deg:.2f}deg < "
             f"required {minimum_deg:.2f}deg"
         )
+
+_PREGRASP_STAGE = re.compile(
+    r"_to_pregrasp(?P<neutral_entry>_via_neutral_entry)?"
+    r"(?:_(?P<step>direct|beam_parent\d+|source_high|orient_high|destination_high|"
+    r"orient_destination_high|combined_high|goal)(?:_(?P<part>\d+)of(?P<parts>\d+))?)?$"
+)
+
 
 def _plan_tcp_motion_stage_options(
     arm,
@@ -239,6 +249,19 @@ def _plan_tcp_motion_stage_options(
 
     tcp_pose = np.asarray(tcp_pose, dtype=float).reshape(6)
     assert_table_guard(tcp_pose, args, label)
+    pregrasp = (
+        _PREGRASP_STAGE.search(str(label))
+        if context.phase in ("free_open", "target_approach") else None
+    )
+    path_timing = "pregrasp_path" if pregrasp else None
+    ik_timing = "pregrasp_waypoint_ik" if pregrasp else None
+    if pregrasp and not pregrasp["neutral_entry"]:
+        step = pregrasp["step"]
+        # An adaptive goal transition solves each interpolated waypoint in order.
+        # Only its final waypoint solves the actual pregrasp pose.
+        if (step in (None, "direct") or (step and step.startswith("beam_parent"))
+                or (step == "goal" and pregrasp["part"] == pregrasp["parts"])):
+            ik_timing = "pregrasp_ik"
     if fixed_joints is None:
         flange_pose = np.asarray(
             arm.get_tcp2flange_pose(tcp_pose), dtype=float
@@ -257,13 +280,14 @@ def _plan_tcp_motion_stage_options(
         from .genx_training_log import emit as training_emit
         training_emit(args, "pregrasp_ik_started", tcp_pose, flange_pose, q_previous, label)
         try:
-            joint_options = solve_ik_solutions(
-                arm,
-                flange_pose,
-                args,
-                f"{label}_plan",
-                **solve_kwargs,
-            )
+            with measure(args, ik_timing):
+                joint_options = solve_ik_solutions(
+                    arm,
+                    flange_pose,
+                    args,
+                    f"{label}_plan",
+                    **solve_kwargs,
+                )
         except BaseException as exc:
             training_emit(args, "pregrasp_ik_finished", label, exc=exc)
             raise
@@ -301,20 +325,22 @@ def _plan_tcp_motion_stage_options(
                             getattr(args, "motion_path_sample_joint_deg", 1.0)
                         ),
                     )
-                    validate_joint_path(
+                    with measure(args, path_timing):
+                        validate_joint_path(
+                            q_previous,
+                            option_joints,
+                            context,
+                            coarse_args,
+                            f"{option_label}_coarse_screen",
+                        )
+                with measure(args, path_timing):
+                    path_metrics = validate_joint_path(
                         q_previous,
                         option_joints,
                         context,
-                        coarse_args,
-                        f"{option_label}_coarse_screen",
+                        args,
+                        option_label,
                     )
-                path_metrics = validate_joint_path(
-                    q_previous,
-                    option_joints,
-                    context,
-                    args,
-                    option_label,
-                )
             except (PlanNotExecutable, UnsafeMotionTarget) as exc:
                 rejected_options.append(
                     f"rank={option_index}:{type(exc).__name__}:{exc}"
@@ -411,9 +437,8 @@ def _plan_tcp_motion_stage_options(
                 f"pos_err={pos_err:.4f}m rpy_err={np.rad2deg(rpy_err):.2f}deg"
             )
         check_motion_joint_margin(joints, args, label)
-        path_metrics = validate_joint_path(
-            q_previous, joints, context, args, label
-        )
+        with measure(args, path_timing):
+            path_metrics = validate_joint_path(q_previous, joints, context, args, label)
         path_margin = None
         if isinstance(path_metrics, dict) and "margin" in path_metrics:
             value = float(path_metrics["margin"])

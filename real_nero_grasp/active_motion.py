@@ -176,6 +176,7 @@ def _subdivide_active_direct_stage(
                 min_tcp_z=stage.min_tcp_z,
                 runtime_min_tcp_z_slack=stage.runtime_min_tcp_z_slack,
                 path_clearance_margin=stage.path_clearance_margin,
+                supervised_finger_environment=bool(getattr(stage, "supervised_finger_environment", False)),
             )
         )
     stages.append(stage)

@@ -1,0 +1,64 @@
+{
+  "run_id": "2026-12-09_13-08-54_225237_p91750",
+  "mode": "full",
+  "full_fallback": true,
+  "refinement_budget_s": 180.0,
+  "environment_points": 21101,
+  "candidate_ids": [
+    4
+  ],
+  "target_points": 3180,
+  "start_q_deg": [
+    -34.958,
+    -16.179000000000002,
+    -25.928,
+    110.909,
+    39.537,
+    14.986,
+    67.325
+  ],
+  "initial_seconds": 0.005208429000049364,
+  "refinement_and_hold_seconds": 1.2045301700018172,
+  "planner_seconds": 1.2097385990018665,
+  "valid": [],
+  "route_attempts": [],
+  "refinement": {
+    "generator": "graspgenx",
+    "native_full_routes": 0,
+    "refined_full_routes": 0,
+    "input_candidates": 1,
+    "refinement_only_candidates": 1,
+    "route_attempts": 2,
+    "geometry_samples": 98,
+    "attempts": [
+      {
+        "idx": 4,
+        "family": "vertical",
+        "generator_index": 0,
+        "from_table_rejected_pool": true,
+        "advance_m": 0.0,
+        "accepted": false,
+        "reason": "width_sign=+1:stage-aware attempts=1 failures={'grasp': 1}: grasp:UnsafeMotionTarget:candidate4_grasp full open mesh rejected: [grasp][mesh-table] open gripper CAD mesh vs table plane z=-0.0050m: modeled table clearance -1.9mm < required 2.0mm"
+      },
+      {
+        "idx": 4,
+        "family": "vertical_flip",
+        "generator_index": 0,
+        "from_table_rejected_pool": true,
+        "advance_m": 0.0,
+        "accepted": false,
+        "reason": "width_sign=+1:stage-aware attempts=1 failures={'grasp': 1}: grasp:UnsafeMotionTarget:candidate4_grasp full open mesh rejected: [grasp][mesh-table] open gripper CAD mesh vs table plane z=-0.0050m: modeled table clearance -1.9mm < required 2.0mm"
+      }
+    ],
+    "stopped_by_budget": false,
+    "seconds": 1.204349796000315
+  },
+  "historical_refinement": {
+    "native_full_routes": 0,
+    "refined_full_routes": 0,
+    "route_attempts": 13,
+    "geometry_samples": 1320,
+    "stopped_by_budget": false,
+    "seconds": 34.56713538800068
+  }
+}

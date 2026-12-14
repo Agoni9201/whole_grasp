@@ -1793,12 +1793,15 @@ def _motion_configuration_metrics(
         raise UnsafeMotionTarget("motion collision guard received non-finite joints")
     scene = context.scene
     phase = str(context.phase)
+    strict_open = bool(getattr(scene, "strict_open_gripper", False)) and phase in {
+        "free_open", "target_approach",
+    }
     environment = np.asarray(scene.environment_base, dtype=np.float32).reshape(-1, 3)
     target = np.asarray(scene.target_base, dtype=np.float32).reshape(-1, 3)
 
     if phase == "free_open":
         robot_environment = np.asarray(scene.full_scene_base, dtype=np.float32).reshape(-1, 3)
-        target_extra = np.zeros((0, 3), dtype=np.float32)
+        target_extra = target if strict_open else np.zeros((0, 3), dtype=np.float32)
     else:
         robot_environment = environment
         target_extra = target if phase == "target_approach" else np.zeros((0, 3), dtype=np.float32)
@@ -1846,6 +1849,11 @@ def _motion_configuration_metrics(
         "primitive": "none",
         "source": "none",
     }
+    supervised_jog = not strict_open and phase == "target_approach" and (
+        bool(getattr(args, "_manual_supervised_jog", False))
+        or bool(getattr(context, "supervised_finger_environment", False))
+    )
+    finger_advisory = None
 
     def consider_geometric(clearance, required, primitive, source):
         nonlocal geometric_best
@@ -1859,7 +1867,7 @@ def _motion_configuration_metrics(
             }
 
     def consider(points, shape, source, required, *, body_cad=None, body_points_tcp=None):
-        nonlocal best
+        nonlocal best, finger_advisory
         primitive = shape[3]
         pts = np.asarray(points, dtype=np.float32).reshape(-1, 3)
         if pts.shape[0] == 0:
@@ -1871,18 +1879,29 @@ def _motion_configuration_metrics(
             surface_distances = _primitive_distances(pts, shape, point_segment_distances)
             nearest_index = int(np.argmin(surface_distances))
             clearance = float(surface_distances[nearest_index])
-        elif body_cad is not None:
+        elif body_points_tcp is not None:
             nearest_index, clearance = body_cad.nearest_tcp(body_points_tcp)
         else:
             sample_count = getattr(args, "graspgenx_finger_clearance_samples", 1)
-            if finger is not None and source == "environment" and sample_count > 1:
+            if not strict_open and finger is not None and source == "environment" and sample_count > 1:
                 nearest_index, clearance, finger_samples = finger.neighborhood_clearance(
                     pts, T_base_tcp, sample_count
                 )
             else:
                 nearest_index, clearance = cad.nearest(pts, T_base_tcp)
-        consider_geometric(clearance, required, primitive, source)
         margin = clearance - float(required)
+        if supervised_jog and source == "environment" and str(primitive).startswith("gripper_finger_"):
+            if finger_advisory is None or margin < finger_advisory["margin"]:
+                finger_advisory = dict(margin=margin, nearest_clearance=clearance,
+                                       required_clearance=float(required), primitive=str(primitive),
+                                       source=source, operator_supervised=True)
+            if runtime and margin < 0. and not getattr(args, "_manual_supervised_jog_warned", False):
+                print(f"[genx-manual][supervised-jog][advisory] {primitive} "
+                      f"environment CAD clearance={clearance*1000:.1f}mm "
+                      f"nominal_required={float(required)*1000:.1f}mm; operator-directed jog continues")
+                args._manual_supervised_jog_warned = True
+            return
+        consider_geometric(clearance, required, primitive, source)
         if margin < float(best["margin"]):
             best = {
                 "margin": float(margin),
@@ -1912,6 +1931,21 @@ def _motion_configuration_metrics(
                 if finger_samples is not None:
                     best.update(closest_point_clearance=finger_samples[0],
                                 finger_neighborhood_clearances=finger_samples)
+            if margin < 0. and getattr(args, "_preoffset_collision_feedback", None) is not None:
+                if body_points_tcp is not None:
+                    indices = body_cad.violating_indices_tcp(body_points_tcp, required)
+                elif body_cad is not None:
+                    local = (pts - T_base_tcp[:3, 3]) @ T_base_tcp[:3, :3]
+                    indices = body_cad.violating_indices_tcp(local, required)
+                elif finger is not None:
+                    indices = finger.violating_indices(pts, T_base_tcp, required)
+                else:
+                    indices = np.flatnonzero(surface_distances < required)
+                if not len(indices):
+                    indices = np.array([nearest_index])
+                if len(indices) > 512:
+                    indices = indices[np.linspace(0, len(indices) - 1, 512, dtype=int)]
+                best["collision_points_base"] = pts[indices].tolist()
 
     def consider_constraint(
         margin, primitive, source="initial_support_constraint"
@@ -1926,16 +1960,18 @@ def _motion_configuration_metrics(
                 "source": str(source),
             }
 
-    # GenX uses the open-jaw CAD for the final approach. The existing table
-    # plane check and non-finger guards retain their independent geometries.
+    # Use the same padded open-finger CAD for GenX transit/recovery and final
+    # approach, including planned samples, live preflight and measured poses.
+    # Table-plane and non-finger guards keep their independent geometries.
     trial_clearance = getattr(args, "grasp_contact_check_clearance", None)
-    cad_table_check = (
+    cad_table_check = strict_open or (
         phase == "target_approach"
         and getattr(args, "grasp_table_reference_z", None) is not None
     )
     finger_cad = (
         open_finger_cad(args)
-        if phase == "target_approach" and getattr(args, "grasp_generator", None) == "graspgenx"
+        if phase in {"free_open", "target_approach"}
+        and (strict_open or getattr(args, "grasp_generator", None) == "graspgenx")
         else {}
     )
     finger_path_margin = getattr(args, "graspgenx_finger_path_margin", None)
@@ -1951,7 +1987,9 @@ def _motion_configuration_metrics(
         clearance = float(heights[lowest])
         required = grasp_mesh_table_margin(args)
         # Manual collection uses the same CAD/table margin at every stage.
-        if (trial_clearance is None and (runtime or runtime_open_finger_start)
+        if strict_open:
+            required = max(required, 0.0)
+        elif (trial_clearance is None and (runtime or runtime_open_finger_start)
                 and not getattr(args, "graspgenx_manual_collect", False)):
             slack = max(float(getattr(args, "motion_runtime_target_approach_finger_clearance_slack", .002)), 0.)
             required = max(min(required, runtime_clearance) - slack, 0.)
@@ -1976,13 +2014,25 @@ def _motion_configuration_metrics(
             context.closed_gripper_width
         )
     robot_capsules = motion_robot_capsules(q, args, **robot_capsule_kwargs)
+    open_body = gripper_body_cad(args) if strict_open else None
     for shape in robot_capsules:
         primitive = shape[3]
         primitive_name = str(primitive)
         closed_finger = primitive_name.startswith("gripper_closed_finger_")
         approach_finger = phase == "target_approach" and primitive_name.startswith("gripper_finger_")
+        body = open_body if primitive_name == "gripper_body" else None
+        if strict_open and body is None and primitive not in finger_cad:
+            if isinstance(shape, _CollisionBox):
+                table_clearance = (
+                    table_plane.signed_height(shape.center)
+                    - np.abs(shape.axes.T @ table_plane.normal) @ shape.half_extents
+                )
+            else:
+                table_clearance = np.min(table_plane.signed_height(shape[:2])) - shape[2]
+            consider_geometric(table_clearance, 0.0, primitive, "table_plane")
+            consider_constraint(table_clearance, primitive, "table_plane")
         ignore_target_approach_finger_environment = (
-            approach_finger
+            not strict_open and approach_finger
             and (
                 bool(getattr(args, "direct_pickup_contact_override", False))
                 or not bool(
@@ -2000,7 +2050,7 @@ def _motion_configuration_metrics(
             and bool(getattr(args, "direct_pickup_contact_override", False))
         )
         primitive_environment = robot_environment
-        if approach_finger and scene.finger_approach_environment_base is not None:
+        if not strict_open and approach_finger and scene.finger_approach_environment_base is not None:
             primitive_environment = scene.finger_approach_environment_base
         if (
             phase == "support_release"
@@ -2019,7 +2069,7 @@ def _motion_configuration_metrics(
             or ignore_closed_tool_environment
         ):
             primitive_required_environment = required_environment
-            if primitive in finger_cad and finger_path_margin is not None:
+            if phase == "target_approach" and primitive in finger_cad and finger_path_margin is not None:
                 primitive_required_environment = float(finger_path_margin)
             if (
                 (runtime or runtime_open_finger_start)
@@ -2043,7 +2093,7 @@ def _motion_configuration_metrics(
             trial_open_finger = (phase == "target_approach"
                                  and primitive_name.startswith("gripper_finger_")
                                  and trial_clearance is not None)
-            if trial_open_finger:
+            if trial_open_finger and not strict_open:
                 primitive_required_environment = max(float(trial_clearance), 0.0)
             if (
                 closed_finger
@@ -2063,7 +2113,10 @@ def _motion_configuration_metrics(
                     ),
                     0.0,
                 )
-            if cad_table_check and primitive_name.startswith("gripper_finger_"):
+            if strict_open:
+                consider(primitive_environment, shape, "environment",
+                         max(primitive_required_environment, 0.0), body_cad=body)
+            elif cad_table_check and primitive_name.startswith("gripper_finger_"):
                 # CAD vs the confirmed plane above owns the table check at
                 # every sampled configuration. Do not also reject the same
                 # surface using a padded capsule and noisy depth points.
@@ -2083,10 +2136,17 @@ def _motion_configuration_metrics(
             phase == "target_approach"
             and str(primitive).startswith("gripper_finger_")
         )
-        if target_extra.shape[0] > 0 and not (
+        if target_extra.shape[0] > 0 and (strict_open or not (
             bool(context.allow_target_tool_contact) and target_contact_primitive
-        ):
+        )):
             target_required = required_target
+            if strict_open:
+                if phase == "free_open":
+                    target_required = required_environment
+                elif primitive in finger_cad:
+                    # The open gap may contain the target. The padded CAD
+                    # solid itself must remain clear at every sample.
+                    target_required = 0.0
             if phase == "target_approach" and str(primitive) == "gripper_body":
                 # Only the final approach receives this narrow selected-target
                 # allowance.  The same body still uses the normal environment
@@ -2109,7 +2169,8 @@ def _motion_configuration_metrics(
                 target_extra,
                 shape,
                 "selected_target",
-                target_required,
+                max(target_required, 0.0) if strict_open else target_required,
+                body_cad=body,
             )
         placed_contact_primitive = (
             primitive_name == "gripper_tool" or closed_finger
@@ -2336,6 +2397,8 @@ def _motion_configuration_metrics(
                 }
     if support_rise is not None:
         best["support_rise"] = float(support_rise)
+    if finger_advisory is not None:
+        best["supervised_finger_environment_advisory"] = finger_advisory
     best.update(
         {
             "geometric_nearest_clearance": float(
@@ -2545,6 +2608,9 @@ def validate_motion_joint_path(
     if path_model == "nero_async" and motion_joint_path_metrics_hook is None:
         path_options["path_model"] = path_model
     metrics = motion_joint_path_metrics(q_start, q_target, context, args, **path_options)
+    feedback = getattr(args, "_preoffset_collision_feedback", None)
+    if feedback is not None:
+        feedback.record(metrics)
     if (
         context.initial_support_release is not None
         and bool(
@@ -2583,6 +2649,13 @@ def validate_motion_joint_path(
         if bool(getattr(args, "motion_path_require_scene", True)):
             raise UnsafeMotionTarget(f"{label} motion-path clearance is unavailable")
     elif float(metrics["margin"]) < 0.0:
+        grasp_evidence = getattr(args, "_grasp_collision_evidence", None)
+        if (grasp_evidence is not None and metrics["source"] == "environment"
+                and context.phase in ("free_open", "target_approach") and "_empty_" not in label):
+            grasp_evidence.record(
+                metrics, label, context.phase,
+                endpoint=context.phase == "target_approach" and np.array_equal(q_start, q_target),
+            )
         if metrics["source"] == "initial_support_constraint":
             raise UnsafeMotionTarget(
                 f"{label} violates {metrics['primitive']} at sample "

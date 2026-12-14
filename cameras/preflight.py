@@ -31,6 +31,8 @@ def grasp_preflight(args):
             detail = result.stderr.strip().splitlines()
             raise RuntimeError(f"GraspGenX worker preflight failed: {detail[-1] if detail else result.returncode}")
         print('[preflight][graspgenx] worker CUDA and generator/discriminator checkpoints verified')
+        from real_nero_grasp.genx_preload import start_graspgenx_preload
+        start_graspgenx_preload(args)
         open_finger_cad(args)
     else:
         root = Path(__file__).resolve().parents[1]

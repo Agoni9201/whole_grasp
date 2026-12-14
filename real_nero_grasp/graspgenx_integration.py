@@ -191,6 +191,7 @@ def generate_graspgenx_candidates(proposal_cloud, T_base_camera, args, out_dir, 
     from .graspgenx_evaluation import use_raw_candidates
     raw_candidates = use_raw_candidates(args)
     table_only = bool(getattr(args, "graspgenx_table_only", False))
+    table_first = bool(getattr(args, "graspgenx_table_first", False)) and not proposal_only
     auto_advance = args.graspgenx_contact_advance == "auto" and not raw_candidates
     if auto_advance and measured_target is None and not proposal_only:
         raise ValueError("GraspGenX auto contact advance requires the measured target cloud")
@@ -224,11 +225,14 @@ def generate_graspgenx_candidates(proposal_cloud, T_base_camera, args, out_dir, 
         "table_margin": float(args.graspgenx_table_margin)
             if getattr(args, "grasp_contact_check_clearance", None) is None
             else grasp_mesh_table_margin(args),
-        "pregrasp_offset": float(args.pregrasp_offset),
+        "pregrasp_offset": (0.0 if getattr(args, "grasp_reverse_pregrasp_search", False)
+                            else float(args.pregrasp_offset)),
         "num_grasps": int(args.graspgenx_num_grasps),
         "topk_per_pass": int(args.graspgenx_topk_per_pass),
         "seed": int(args.graspgenx_seed),
     }
+    if table_first:
+        request["table_first_two_pass"] = True
     if tilted:
         request["T_table_camera"] = np.eye(4).tolist()
         request["physical_table_plane_base"] = plane.to_list()
@@ -256,7 +260,12 @@ def generate_graspgenx_candidates(proposal_cloud, T_base_camera, args, out_dir, 
     (folder / "request.json").write_text(json.dumps(request, indent=2) + "\n")
     try:
         with (folder / "worker.log").open("w") as log:
-            if (training_scene is not None or adapter is not None) and runner is None:
+            preloaded = getattr(args, "_graspgenx_preload", None)
+            if runner is None and preloaded is not None and not preloaded.used:
+                preloaded.run(folder / "request.json", timeout=float(args.graspgenx_timeout),
+                    log=log, scene=training_scene,
+                    adapter_context=adapter_context if adapter is not None else None)
+            elif (training_scene is not None or adapter is not None) and runner is None:
                 from .genx_training_log import run_worker_with_state
                 run_worker_with_state(command, scene=training_scene,
                     ready=request["training_ready_path"], release=request["training_release_path"],
@@ -276,6 +285,8 @@ def generate_graspgenx_candidates(proposal_cloud, T_base_camera, args, out_dir, 
     data = json.loads(output.read_text())
     if data.get("source") != f"GraspGenX diffusion, {asset_name}":
         raise RuntimeError("[graspgenx] unexpected worker output")
+    if table_first and len(data.get("table_first_passes", ())) != 2:
+        raise RuntimeError("[graspgenx] table-first request did not return two sampling passes")
     if tilted:
         # Worker poses are in the table frame. Restore the public camera-frame API;
         # downstream T_base_camera then maps them back to physical base_link.
@@ -294,7 +305,7 @@ def generate_graspgenx_candidates(proposal_cloud, T_base_camera, args, out_dir, 
         sys.path.insert(0, grasp_api)
     from graspnetAPI import Grasp
     native = [candidate for candidate in data["candidates"] if candidate["table_safe"]]
-    if raw_candidates:
+    if raw_candidates or table_first:
         native.sort(key=lambda candidate: -float(candidate["score"]))
     else:
         native = native[:int(args.manual_topk)]
@@ -351,6 +362,8 @@ def generate_graspgenx_candidates(proposal_cloud, T_base_camera, args, out_dir, 
             "genx_contact_advance_m": 0.0 if auto_advance or raw_candidates else float(args.graspgenx_contact_advance),
             "genx_contact_advance_mode": advance_mode,
         })
+        if table_first:
+            rows[-1]["genx_sampler_pass"] = int(candidate["sampler_pass"])
     if not rows:
         raise RuntimeError("[graspgenx] no candidate passed full open-mesh table clearance")
     if training_scene is not None:
@@ -389,7 +402,11 @@ def generate_graspgenx_candidates(proposal_cloud, T_base_camera, args, out_dir, 
                 pre, contact, _ = grasp_to_tcp_poses(
                     original["grasp"], T_base_camera, args, None,
                     width_sign=variant["width_sign"], width_shift=variant["tcp_width_shift"])
-                poses = [_make_T_from_pose(pose) for pose in (pre, contact)]
+                endpoints = (
+                    (contact,) if table_first and getattr(args, "grasp_reverse_pregrasp_search", False)
+                    else (pre, contact)
+                )
+                poses = [_make_T_from_pose(pose) for pose in endpoints]
                 clearance = min(float(np.min(TablePlane.from_args(args).signed_height(
                     vertices @ pose[:3, :3].T + pose[:3, 3]))) for pose in poses)
                 if training_scene is not None:

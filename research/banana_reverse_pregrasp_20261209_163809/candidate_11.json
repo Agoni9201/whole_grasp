@@ -1,0 +1,606 @@
+{
+  "candidate": 11,
+  "variant_id": "2026-12-09_16-38-09_315144_p202707/scene_0001:g17:v1392",
+  "geometry": [
+    [
+      -0.43394450766063536,
+      0.027876400373076066,
+      0.06794892654828126,
+      -1.5707963267948966,
+      1.0471975511965983,
+      1.5394223807505827
+    ],
+    [
+      -0.43316028767879244,
+      0.05286409732617835,
+      0.024647656359059314,
+      -1.5707963267948966,
+      1.0471975511965983,
+      1.5394223807505827
+    ],
+    [
+      -0.43316028767879244,
+      0.05286409732617835,
+      0.049647656359059315,
+      -1.5707963267948966,
+      1.0471975511965983,
+      1.5394223807505827
+    ]
+  ],
+  "trials": [
+    {
+      "mode": "legacy",
+      "passed": false,
+      "wall_seconds": 13.1040033439931,
+      "failures": [
+        {
+          "offset_mm": 50,
+          "reason": "legacy_50mm_direct beam exhausted at stage 1/3 (legacy_50mm_to_pregrasp): parent=1:PlanNotExecutable:legacy_50mm_to_pregrasp none of 2 retained IK solution(s) passed joint-margin and motion-path validation: rank=1:UnsafeMotionTarget:legacy_50mm_to_pregrasp gripper_finger_-1 gets within -3.9mm of environment at sample 97; required >= 1.0mm | rank=2:UnsafeMotionTarget:legacy_50mm_to_pregrasp_ik_option2 gripper_finger_-1 gets within -3.6mm of environment at sample 111; required >= 1.0mm"
+        },
+        {
+          "offset_mm": 40,
+          "reason": "legacy_40mm_direct beam exhausted at stage 1/3 (legacy_40mm_to_pregrasp): parent=1:PlanNotExecutable:legacy_40mm_to_pregrasp none of 2 retained IK solution(s) passed joint-margin and motion-path validation: rank=1:UnsafeMotionTarget:legacy_40mm_to_pregrasp gripper_finger_-1 gets within -3.8mm of environment at sample 98; required >= 1.0mm | rank=2:UnsafeMotionTarget:legacy_40mm_to_pregrasp_ik_option2 gripper_finger_-1 gets within -4.2mm of environment at sample 107; required >= 1.0mm"
+        },
+        {
+          "offset_mm": 70,
+          "reason": "legacy_70mm_direct beam exhausted at stage 1/3 (legacy_70mm_to_pregrasp): parent=1:PlanNotExecutable:legacy_70mm_to_pregrasp none of 2 retained IK solution(s) passed joint-margin and motion-path validation: rank=1:UnsafeMotionTarget:legacy_70mm_to_pregrasp gripper_finger_-1 gets within -3.6mm of environment at sample 102; required >= 1.0mm | rank=2:UnsafeMotionTarget:legacy_70mm_to_pregrasp_ik_option2 gripper_finger_-1 gets within -3.6mm of environment at sample 131; required >= 1.0mm"
+        },
+        {
+          "offset_mm": 90,
+          "reason": "legacy_90mm_direct beam exhausted at stage 2/3 (legacy_90mm_grasp): parent=1:PlanNotExecutable:legacy_90mm_grasp none of 2 retained IK solution(s) passed joint-margin and motion-path validation: rank=1:UnsafeMotionTarget:legacy_90mm_grasp gripper_finger_-1 gets within -6.9mm of environment at sample 13; required >= 1.0mm | rank=2:UnsafeMotionTarget:legacy_90mm_grasp_ik_option2 gripper_finger_-1 gets within -6.8mm of environment at sample 20; required >= 1.0mm"
+        }
+      ],
+      "distance_mm": null,
+      "direction": null,
+      "planning_path_checks": [
+        {
+          "label": "legacy_50mm_to_pregrasp",
+          "phase": "free_open",
+          "path_model": "linear",
+          "kind": "swept",
+          "q_start_deg": [
+            -34.956,
+            -16.179000000000002,
+            -25.931,
+            110.91,
+            39.53800000000001,
+            14.986,
+            67.328
+          ],
+          "q_end_deg": [
+            43.62517435519148,
+            84.21992149553253,
+            -97.96258490516536,
+            79.27739108717792,
+            73.1429344878359,
+            54.43098985440929,
+            75.36791270964332
+          ],
+          "sampling_seconds": 2.5010407289955765,
+          "nearest_clearance": -0.003923715626820922,
+          "required_clearance": 0.001,
+          "margin": -0.004923715626820922,
+          "primitive": "gripper_finger_-1",
+          "source": "environment",
+          "sample_index": 97,
+          "samples": 102,
+          "nearest_point_base": [
+            -0.37367650866508484,
+            0.04010700061917305,
+            0.07693549990653992
+          ],
+          "geometric_nearest_clearance": -0.003923715626820922,
+          "passed": false,
+          "error": "legacy_50mm_to_pregrasp gripper_finger_-1 gets within -3.9mm of environment at sample 97; required >= 1.0mm",
+          "guard_seconds": 2.516713081000489
+        },
+        {
+          "label": "legacy_50mm_to_pregrasp_ik_option2",
+          "phase": "free_open",
+          "path_model": "linear",
+          "kind": "swept",
+          "q_start_deg": [
+            -34.956,
+            -16.179000000000002,
+            -25.931,
+            110.91,
+            39.53800000000001,
+            14.986,
+            67.328
+          ],
+          "q_end_deg": [
+            2.654732568374771,
+            44.460772447329305,
+            7.404303479984309,
+            79.27758356149835,
+            106.85738433183079,
+            54.43098985440929,
+            -49.100152898676996
+          ],
+          "sampling_seconds": 1.467436468010419,
+          "nearest_clearance": -0.0036138387620449066,
+          "required_clearance": 0.001,
+          "margin": -0.004613838762044907,
+          "primitive": "gripper_finger_-1",
+          "source": "environment",
+          "sample_index": 111,
+          "samples": 118,
+          "nearest_point_base": [
+            -0.3821815252304077,
+            0.026241373270750046,
+            0.08392785489559174
+          ],
+          "geometric_nearest_clearance": -0.0036138387620449066,
+          "passed": false,
+          "error": "legacy_50mm_to_pregrasp_ik_option2 gripper_finger_-1 gets within -3.6mm of environment at sample 111; required >= 1.0mm",
+          "guard_seconds": 1.4852335720061092
+        },
+        {
+          "label": "legacy_40mm_to_pregrasp",
+          "phase": "free_open",
+          "path_model": "linear",
+          "kind": "swept",
+          "q_start_deg": [
+            -34.956,
+            -16.179000000000002,
+            -25.931,
+            110.91,
+            39.53800000000001,
+            14.986,
+            67.328
+          ],
+          "q_end_deg": [
+            43.45063138760623,
+            82.67600980965767,
+            -94.05364860995734,
+            79.92079373153581,
+            76.10096233022232,
+            54.43098985440929,
+            69.03447975094977
+          ],
+          "sampling_seconds": 1.2417260939982953,
+          "nearest_clearance": -0.0037816190849989653,
+          "required_clearance": 0.001,
+          "margin": -0.004781619084998965,
+          "primitive": "gripper_finger_-1",
+          "source": "environment",
+          "sample_index": 98,
+          "samples": 100,
+          "nearest_point_base": [
+            -0.37627291679382324,
+            0.035421788692474365,
+            0.08983190357685089
+          ],
+          "geometric_nearest_clearance": -0.0037816190849989653,
+          "passed": false,
+          "error": "legacy_40mm_to_pregrasp gripper_finger_-1 gets within -3.8mm of environment at sample 98; required >= 1.0mm",
+          "guard_seconds": 1.2582981239975197
+        },
+        {
+          "label": "legacy_40mm_to_pregrasp_ik_option2",
+          "phase": "free_open",
+          "path_model": "linear",
+          "kind": "swept",
+          "q_start_deg": [
+            -34.956,
+            -16.179000000000002,
+            -25.931,
+            110.91,
+            39.53800000000001,
+            14.986,
+            67.328
+          ],
+          "q_end_deg": [
+            7.722954807699249,
+            45.07562183567584,
+            -2.1020982726778814,
+            79.92069703822827,
+            103.90101986184473,
+            54.43098985440929,
+            -39.879346497319275
+          ],
+          "sampling_seconds": 1.342630259008729,
+          "nearest_clearance": -0.004160495776683092,
+          "required_clearance": 0.001,
+          "margin": -0.005160495776683092,
+          "primitive": "gripper_finger_-1",
+          "source": "environment",
+          "sample_index": 107,
+          "samples": 109,
+          "nearest_point_base": [
+            -0.3750581443309784,
+            0.004365486558526754,
+            0.08323244005441666
+          ],
+          "geometric_nearest_clearance": -0.004160495776683092,
+          "passed": false,
+          "error": "legacy_40mm_to_pregrasp_ik_option2 gripper_finger_-1 gets within -4.2mm of environment at sample 107; required >= 1.0mm",
+          "guard_seconds": 1.3585181339876726
+        },
+        {
+          "label": "legacy_70mm_to_pregrasp",
+          "phase": "free_open",
+          "path_model": "linear",
+          "kind": "swept",
+          "q_start_deg": [
+            -34.956,
+            -16.179000000000002,
+            -25.931,
+            110.91,
+            39.53800000000001,
+            14.986,
+            67.328
+          ],
+          "q_end_deg": [
+            43.74523945945469,
+            85.58943437546648,
+            -103.61400751428688,
+            77.78025393871907,
+            67.73908221187602,
+            54.43096077753501,
+            84.97969083821616
+          ],
+          "sampling_seconds": 1.3333798539970303,
+          "nearest_clearance": -0.0035926288217306137,
+          "required_clearance": 0.001,
+          "margin": -0.004592628821730614,
+          "primitive": "gripper_finger_-1",
+          "source": "environment",
+          "sample_index": 102,
+          "samples": 103,
+          "nearest_point_base": [
+            -0.38118770718574524,
+            0.012207037769258022,
+            0.08054929971694946
+          ],
+          "geometric_nearest_clearance": -0.0035926288217306137,
+          "passed": false,
+          "error": "legacy_70mm_to_pregrasp gripper_finger_-1 gets within -3.6mm of environment at sample 102; required >= 1.0mm",
+          "guard_seconds": 1.349990942995646
+        },
+        {
+          "label": "legacy_70mm_to_pregrasp_ik_option2",
+          "phase": "free_open",
+          "path_model": "linear",
+          "kind": "swept",
+          "q_start_deg": [
+            -34.956,
+            -16.179000000000002,
+            -25.931,
+            110.91,
+            39.53800000000001,
+            14.986,
+            67.328
+          ],
+          "q_end_deg": [
+            -3.7709304853352386,
+            44.324032968044186,
+            20.686333966095695,
+            77.77971271241177,
+            112.26084891020018,
+            54.43098985440929,
+            -63.0732702928384
+          ],
+          "sampling_seconds": 1.7041156589984894,
+          "nearest_clearance": -0.003590065822005272,
+          "required_clearance": 0.001,
+          "margin": -0.004590065822005272,
+          "primitive": "gripper_finger_-1",
+          "source": "environment",
+          "sample_index": 131,
+          "samples": 132,
+          "nearest_point_base": [
+            -0.38118770718574524,
+            0.012207037769258022,
+            0.08054929971694946
+          ],
+          "geometric_nearest_clearance": -0.003590065822005272,
+          "passed": false,
+          "error": "legacy_70mm_to_pregrasp_ik_option2 gripper_finger_-1 gets within -3.6mm of environment at sample 131; required >= 1.0mm",
+          "guard_seconds": 1.7255373899970436
+        },
+        {
+          "label": "legacy_90mm_to_pregrasp",
+          "phase": "free_open",
+          "path_model": "linear",
+          "kind": "swept",
+          "q_start_deg": [
+            -34.956,
+            -16.179000000000002,
+            -25.931,
+            110.91,
+            39.53800000000001,
+            14.986,
+            67.328
+          ],
+          "q_end_deg": [
+            -7.162175406382954,
+            44.5373036167919,
+            29.407265426602624,
+            75.99148389288499,
+            117.32524970599505,
+            54.43098985440929,
+            -73.73472611893929
+          ],
+          "sampling_seconds": 1.8249682280002162,
+          "nearest_clearance": 0.006635623682290316,
+          "required_clearance": 0.001,
+          "margin": 0.005635623682290316,
+          "primitive": "gripper_finger_-1",
+          "source": "environment",
+          "sample_index": 142,
+          "samples": 143,
+          "nearest_point_base": [
+            -0.3829796612262726,
+            -0.002906321082264185,
+            0.08435212075710297
+          ],
+          "geometric_nearest_clearance": 0.006635623682290316,
+          "passed": true,
+          "guard_seconds": 1.8468856690014945
+        },
+        {
+          "label": "legacy_90mm_pregrasp_target_policy",
+          "phase": "target_approach",
+          "path_model": "linear",
+          "kind": "endpoint",
+          "q_start_deg": [
+            -7.162175406382954,
+            44.5373036167919,
+            29.407265426602624,
+            75.99148389288499,
+            117.32524970599505,
+            54.43098985440929,
+            -73.73472611893929
+          ],
+          "q_end_deg": [
+            -7.162175406382954,
+            44.5373036167919,
+            29.407265426602624,
+            75.99148389288499,
+            117.32524970599505,
+            54.43098985440929,
+            -73.73472611893929
+          ],
+          "sampling_seconds": 0.06683932000305504,
+          "nearest_clearance": 0.006635623682290316,
+          "required_clearance": 0.001,
+          "margin": 0.005635623682290316,
+          "primitive": "gripper_finger_-1",
+          "source": "environment",
+          "sample_index": 0,
+          "samples": 2,
+          "nearest_point_base": [
+            -0.3829796612262726,
+            -0.002906321082264185,
+            0.08435212075710297
+          ],
+          "geometric_nearest_clearance": 0.006635623682290316,
+          "passed": true,
+          "guard_seconds": 0.06712957099080086
+        },
+        {
+          "label": "legacy_90mm_grasp",
+          "phase": "target_approach",
+          "path_model": "linear",
+          "kind": "swept",
+          "q_start_deg": [
+            -7.162175406382954,
+            44.5373036167919,
+            29.407265426602624,
+            75.99148389288499,
+            117.32524970599505,
+            54.43098985440929,
+            -73.73472611893929
+          ],
+          "q_end_deg": [
+            -14.89345740562863,
+            52.85053594909869,
+            31.82949214399785,
+            81.78266578742647,
+            99.8219386150443,
+            46.372380320668576,
+            -62.18642186918098
+          ],
+          "sampling_seconds": 0.20817622799950186,
+          "nearest_clearance": -0.0068993021957576275,
+          "required_clearance": 0.001,
+          "margin": -0.007899302195757628,
+          "primitive": "gripper_finger_-1",
+          "source": "environment",
+          "sample_index": 13,
+          "samples": 19,
+          "nearest_point_base": [
+            -0.37803933024406433,
+            -0.002772113773971796,
+            0.08331304043531418
+          ],
+          "geometric_nearest_clearance": -0.0068993021957576275,
+          "passed": false,
+          "error": "legacy_90mm_grasp gripper_finger_-1 gets within -6.9mm of environment at sample 13; required >= 1.0mm",
+          "guard_seconds": 0.21114498301176354
+        },
+        {
+          "label": "legacy_90mm_grasp_ik_option2",
+          "phase": "target_approach",
+          "path_model": "linear",
+          "kind": "swept",
+          "q_start_deg": [
+            -7.162175406382954,
+            44.5373036167919,
+            29.407265426602624,
+            75.99148389288499,
+            117.32524970599505,
+            54.43098985440929,
+            -73.73472611893929
+          ],
+          "q_end_deg": [
+            -8.14434467141705,
+            50.28066657229946,
+            19.952804094335978,
+            81.78312607134289,
+            99.61584305195524,
+            47.51492724265567,
+            -52.43916165259048
+          ],
+          "sampling_seconds": 0.2615493289922597,
+          "nearest_clearance": -0.006837676115334034,
+          "required_clearance": 0.001,
+          "margin": -0.007837676115334034,
+          "primitive": "gripper_finger_-1",
+          "source": "environment",
+          "sample_index": 20,
+          "samples": 23,
+          "nearest_point_base": [
+            -0.3721719980239868,
+            0.036110859364271164,
+            0.08729498088359833
+          ],
+          "geometric_nearest_clearance": -0.006837676115334034,
+          "passed": false,
+          "error": "legacy_90mm_grasp_ik_option2 gripper_finger_-1 gets within -6.8mm of environment at sample 20; required >= 1.0mm",
+          "guard_seconds": 0.2649155169929145
+        }
+      ],
+      "final_path_checks": [],
+      "ik_calls": [
+        {
+          "label": "legacy_50mm_to_pregrasp_plan",
+          "passed": true,
+          "solutions": 2,
+          "seconds": 0.16640563300461508
+        },
+        {
+          "label": "legacy_40mm_to_pregrasp_plan",
+          "passed": true,
+          "solutions": 2,
+          "seconds": 0.16352194199862424
+        },
+        {
+          "label": "legacy_70mm_to_pregrasp_plan",
+          "passed": true,
+          "solutions": 2,
+          "seconds": 0.16371852600423153
+        },
+        {
+          "label": "legacy_90mm_to_pregrasp_plan",
+          "passed": true,
+          "solutions": 1,
+          "seconds": 0.16373131900036242
+        },
+        {
+          "label": "legacy_90mm_grasp_plan",
+          "passed": true,
+          "solutions": 2,
+          "seconds": 0.16375874099321663
+        }
+      ]
+    },
+    {
+      "mode": "reverse",
+      "passed": false,
+      "wall_seconds": 1.2584144589927746,
+      "failures": [
+        {
+          "offset_mm": null,
+          "reason": "reverse_reverse_grasp no safe grasp IK branch: reverse_reverse_grasp_endpoint gripper_finger_-1 gets within -6.3mm of environment at sample 0; required >= 1.0mm | reverse_reverse_grasp_endpoint gripper_finger_-1 gets within -6.3mm of environment at sample 0; required >= 1.0mm"
+        }
+      ],
+      "distance_mm": null,
+      "direction": null,
+      "planning_path_checks": [
+        {
+          "label": "reverse_reverse_grasp_endpoint",
+          "phase": "target_approach",
+          "path_model": "linear",
+          "kind": "endpoint",
+          "q_start_deg": [
+            29.828349256514663,
+            57.62412076542843,
+            -45.88268072924931,
+            81.78347732022004,
+            93.52174692187475,
+            52.13934377705726,
+            4.573308898595074
+          ],
+          "q_end_deg": [
+            29.828349256514663,
+            57.62412076542843,
+            -45.88268072924931,
+            81.78347732022004,
+            93.52174692187475,
+            52.13934377705726,
+            4.573308898595074
+          ],
+          "sampling_seconds": 0.9946280009899056,
+          "nearest_clearance": -0.00629387965798378,
+          "required_clearance": 0.001,
+          "margin": -0.00729387965798378,
+          "primitive": "gripper_finger_-1",
+          "source": "environment",
+          "sample_index": 0,
+          "samples": 2,
+          "nearest_point_base": [
+            -0.3684811592102051,
+            0.04081780090928078,
+            0.08163519948720932
+          ],
+          "geometric_nearest_clearance": -0.00629387965798378,
+          "passed": false,
+          "error": "reverse_reverse_grasp_endpoint gripper_finger_-1 gets within -6.3mm of environment at sample 0; required >= 1.0mm",
+          "guard_seconds": 0.994965295001748
+        },
+        {
+          "label": "reverse_reverse_grasp_endpoint",
+          "phase": "target_approach",
+          "path_model": "linear",
+          "kind": "endpoint",
+          "q_start_deg": [
+            29.28158344966984,
+            57.159455869270666,
+            -44.73366960875423,
+            81.78250618452398,
+            93.71647731431904,
+            52.09209285164411,
+            3.3510888122516342
+          ],
+          "q_end_deg": [
+            29.28158344966984,
+            57.159455869270666,
+            -44.73366960875423,
+            81.78250618452398,
+            93.71647731431904,
+            52.09209285164411,
+            3.3510888122516342
+          ],
+          "sampling_seconds": 0.029540791001636535,
+          "nearest_clearance": -0.006291313864290714,
+          "required_clearance": 0.001,
+          "margin": -0.007291313864290714,
+          "primitive": "gripper_finger_-1",
+          "source": "environment",
+          "sample_index": 0,
+          "samples": 2,
+          "nearest_point_base": [
+            -0.3684811592102051,
+            0.04081780090928078,
+            0.08163519948720932
+          ],
+          "geometric_nearest_clearance": -0.006291313864290714,
+          "passed": false,
+          "error": "reverse_reverse_grasp_endpoint gripper_finger_-1 gets within -6.3mm of environment at sample 0; required >= 1.0mm",
+          "guard_seconds": 0.029844949996913783
+        }
+      ],
+      "final_path_checks": [],
+      "ik_calls": [
+        {
+          "label": "reverse_reverse_grasp",
+          "passed": true,
+          "solutions": 2,
+          "seconds": 0.1633650809963001
+        }
+      ]
+    }
+  ]
+}

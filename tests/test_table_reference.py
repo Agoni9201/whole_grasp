@@ -83,6 +83,27 @@ def test_insufficient_or_narrow_plane_is_rejected():
         fit_table_reference(narrow, [-.5, 0], 0.)
 
 
+@pytest.mark.parametrize("rows,clutter_count,accepted", [
+    (25, 600, True),   # 500 inliers, below 60%
+    (12, 160, True),   # 240 inliers, exactly 60%
+    (12, 250, False),  # 240 inliers, below 60%
+])
+def test_table_support_accepts_inlier_count_or_ratio(rows, clutter_count, accepted):
+    x, y = np.meshgrid(np.linspace(-.20, .20, 20), np.linspace(-.20, .20, rows))
+    table = np.c_[x.ravel(), y.ravel(), np.zeros(x.size)]
+    clutter = np.random.default_rng(37).uniform(
+        [-.20, -.20, .025], [.20, .20, .090], size=(clutter_count, 3)
+    )
+    points = np.vstack([table, clutter])
+    if not accepted:
+        with pytest.raises(ValueError, match="insufficient table support"):
+            fit_table_reference(points, [0., 0.], 0.)
+        return
+    _, report = fit_table_reference(points, [0., 0.], 0.)
+    assert report["inliers"] == len(table)
+    assert report["inlier_ratio"] == pytest.approx(len(table) / len(points))
+
+
 def test_table_reference_is_opt_in_cli(monkeypatch):
     from real_nero_grasp.cli import parse_args
     monkeypatch.setattr("sys.argv", ["runner", "--calib-json", "unused.json"])
@@ -118,6 +139,86 @@ def test_multiview_requires_side_archives_instead_of_silently_using_center_only(
     args = SimpleNamespace(active_view=True, active_side_view_count=1,
                            grasp_table_reference_z=0., table_z=0.)
     with pytest.raises(ValueError, match="archived side"):
+        build_table_reference(args, tmp_path, np.eye(4), tmp_path / "output")
+
+
+@pytest.mark.parametrize("strategy,side_labels", [
+    ("probabilistic_nbv", ()),
+    ("probabilistic_nbv", ("nbv_4", "nbv_7")),
+    ("sim_evidence_nbv", ()),
+    ("sim_evidence_nbv", ("nbv_4", "nbv_7")),
+    ("sim_evidence_nbv", ("center", "side1")),
+])
+def test_direct_observations_use_initial_as_the_physical_table_anchor(tmp_path, monkeypatch, side_labels, strategy):
+    import json
+    import open3d as o3d
+    from real_nero_grasp.cli import parse_args
+    from real_nero_grasp.multiview_archive import save_unfused_view, update_unfused_view
+    from real_nero_grasp.planning_process import close_planning_process
+    from real_nero_grasp.table_reference import prepare_table_referenced_scene
+    from real_nero_grasp.types import PlanNotExecutable
+
+    monkeypatch.setattr("sys.argv", ["runner", "--calib-json", "unused.json", "--active-view",
+                                    "--active-view-strategy", strategy])
+    args = parse_args()
+    args.grasp_table_reference_z = args.table_z = 0.
+    args.grasp_required_view_count = 1 + len(side_labels)
+    args.save_dir = str(tmp_path / "run")
+    tx, ty = np.meshgrid(np.linspace(-.70, -.30, 45), np.linspace(-.20, .20, 40))
+    table = np.c_[tx.ravel(), ty.ravel(), np.zeros(tx.size)]
+    target = np.c_[np.linspace(-.52, -.48, 200), np.sin(np.arange(200))*.01,
+                   .025 + np.cos(np.arange(200))*.005]
+    camera = np.eye(4)
+    camera[:3, 3] = [-.45, .03, .50]
+
+    def cloud(points):
+        return o3d.geometry.PointCloud(o3d.utility.Vector3dVector(points - camera[:3, 3]))
+
+    for index, name in enumerate(("initial", *side_labels)):
+        offset = np.array([0, 0, .018 + .002 * index])
+        obstacle = table + offset
+        target_i = target + offset
+        archive = save_unfused_view(
+            tmp_path / "capture", name, cloud(target_i), cloud(np.vstack([obstacle, target_i])),
+            camera, obstacle_cloud=cloud(obstacle), args=args,
+        )
+        assert archive is not None
+        update_unfused_view(archive, fusion_used=True)
+    local_target = cloud(target + [0, 0, .018])
+    previews = []
+    args._nbv_workspace_preview = ((tmp_path / "capture").resolve(), lambda *data: previews.append(data))
+    close_planning_process()
+    try:
+        prepared = prepare_table_referenced_scene(
+            args, local_target, cloud(table), camera, tmp_path / "capture")
+        _, _, registered_camera, _, _, environment = prepared
+        np.testing.assert_allclose(registered_camera[:3, 3], camera[:3, 3] - [0, 0, .018], atol=1e-6)
+        assert tuple(name.split("_capture_")[0] for name in environment.source_view_names) == (
+            "initial", *side_labels)
+        report = json.loads((tmp_path / "capture/table_reference/table_reference_report.json").read_text())
+        assert report["anchor_view"] == "initial"
+        assert all(row["anchor_applied"] for row in report["views"][1:])
+        preview, = previews
+        assert preview[0] is prepared[0] and preview[1] is prepared[4]
+        np.testing.assert_array_equal(preview[2], registered_camera)
+        assert not hasattr(args, "_nbv_workspace_preview")
+        if not side_labels:
+            args.grasp_required_view_count = 3
+            with pytest.raises(PlanNotExecutable, match="needs 3 accepted views"):
+                prepare_table_referenced_scene(args, local_target, cloud(table), camera, tmp_path / "capture")
+    finally:
+        close_planning_process()
+
+
+def test_legacy_table_reference_still_requires_center(tmp_path):
+    import json
+    from real_nero_grasp.table_reference import build_table_reference
+
+    archive = tmp_path / "multiview_raw" / "initial"
+    archive.mkdir(parents=True)
+    (archive / "metadata.json").write_text(json.dumps({"view_label": "initial", "archive_status": "complete"}))
+    args = SimpleNamespace(active_view=True, active_view_strategy="legacy", table_z=0., grasp_table_reference_z=0.)
+    with pytest.raises(ValueError, match="needs initial and centered raw archives"):
         build_table_reference(args, tmp_path, np.eye(4), tmp_path / "output")
 
 

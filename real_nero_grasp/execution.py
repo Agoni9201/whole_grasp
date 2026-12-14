@@ -136,6 +136,8 @@ def _collision_context_for_planned_stage(
         "_motion_context", motion_context_hook
     )
     phase = str(stage.phase)
+    supervision = ({"supervised_finger_environment": True}
+                   if getattr(stage, "supervised_finger_environment", False) else {})
     return motion_context_fn(
         plan.safety_scene,
         phase,
@@ -164,6 +166,7 @@ def _collision_context_for_planned_stage(
                 True,
             )
         ),
+        **supervision,
     )
 
 
@@ -753,6 +756,8 @@ def save_grasp_motion_plan(
             "min_tcp_z": (
                 None if stage.min_tcp_z is None else float(stage.min_tcp_z)
             ),
+            "runtime_min_tcp_z_slack": float(stage.runtime_min_tcp_z_slack),
+            "supervised_finger_environment": bool(getattr(stage, "supervised_finger_environment", False)),
             "require_support_release_latch_at_endpoint": bool(
                 getattr(
                     stage,

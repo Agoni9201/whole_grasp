@@ -1373,12 +1373,14 @@ def recapture_original_target_after_clear(
     reference_inst,
     *,
     appearance_reference=None,
+    prefer_fresh_segmentation=False,
 ):
     return _perception_impl.recapture_original_target_after_clear(
         args,
         reference_mask,
         reference_inst,
         appearance_reference=appearance_reference,
+        prefer_fresh_segmentation=prefer_fresh_segmentation,
         capture_target_cloud_with_retries_hook=capture_target_cloud_with_retries,
     )
 
@@ -1391,6 +1393,7 @@ def capture_active_projected_target_cloud(
     view_label,
     *,
     appearance_reference=None,
+    memory_references=(),
 ):
     return _perception_impl.capture_active_projected_target_cloud(
         args,
@@ -1399,6 +1402,7 @@ def capture_active_projected_target_cloud(
         target_center_base,
         view_label,
         appearance_reference=appearance_reference,
+        memory_references=memory_references,
         active_view_second_capture_args_hook=_active_view_second_capture_args,
         capture_rgbd_xyz_frame_hook=capture_rgbd_xyz_frame,
         mask_from_projected_target_center_hook=mask_from_projected_target_center,
@@ -3271,6 +3275,10 @@ def maybe_clear_obstacles_before_active(arm, args, captured, **policy_options):
 
 def _workflow_hooks(args=None):
     """Resolve all legacy-patchable session dependencies for one run."""
+    clear_recapture_enabled = getattr(args, "occlusion_guided_grasp", False) or (
+        getattr(args, "active_view_strategy", "legacy") == "sim_evidence_nbv"
+        and getattr(args, "enable_clear_obstacle", False)
+    )
     return _workflow_impl.WorkflowHooks(
         arm_factory=RealNeroGraspArm,
         configure_amodal_clear_model=configure_amodal_clear_model, # 配置 amodal 相关模型的权重路径和输入图像尺寸
@@ -3286,7 +3294,7 @@ def _workflow_hooks(args=None):
         with_workflow_motion=with_workflow_motion, # 为操作附加工作流运动相关处理
         recapture_original_target_after_clear=(
             recapture_original_target_after_clear
-            if getattr(args, "occlusion_guided_grasp", False) else None
+            if clear_recapture_enabled else None
         ),
         after_grasp_lifted=(
             _servo_delivery_after_grasp # 抓取并抬起后的可选回调
@@ -3390,16 +3398,29 @@ def main(argv=None):
         raise
     finally:
         from .planning_process import close_planning_process
+        from .genx_preload import close_graspgenx_preload
+        close_graspgenx_preload(args)
         close_planning_process()
         _ik_solver_impl._IK_SOLVER = None
         _ik_solver_impl._IK_SOLVER_KEY = None
-        if args is not None and hasattr(args, "_experiment_log_state"):
-            finalize_experiment_log(
-                args,
-                result,
-                terminal_status=terminal_status,
-                exception=terminal_exception,
-            )
+        try:
+            if args is not None and bool(getattr(args, "genx_adapter_collect", False)):
+                # run_single_grasp has already unwound the arm context and
+                # stopped/disconnected its controller. Do not block that
+                # cleanup with operator input, or infer truth from exit status.
+                from .manual_genx_collection import complete_pending_physical_results
+                complete_pending_physical_results(args)
+        except Exception as record_exc:
+            print(f"[genx-training][record-error] post-shutdown physical result: "
+                  f"{type(record_exc).__name__}: {record_exc}")
+        finally:
+            if args is not None and hasattr(args, "_experiment_log_state"):
+                finalize_experiment_log(
+                    args,
+                    result,
+                    terminal_status=terminal_status,
+                    exception=terminal_exception,
+                )
     return exit_code
 
 

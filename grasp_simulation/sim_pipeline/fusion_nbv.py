@@ -9,7 +9,7 @@ import numpy as np
 from scipy.spatial import ConvexHull, cKDTree
 
 from . import common
-from .genx_bridge import topdown_tcp
+from real_nero_grasp.sim_view_evidence import EvidenceViewScorer, probes
 from real_nero_grasp import perception_evidence as evidence
 from real_nero_grasp.active_view_scoring import (
     _active_spherical_azimuths, _active_spherical_camera_position, _parse_active_orbit_tilts,
@@ -67,25 +67,6 @@ def observe(env, camera, label, visualizer):
     return pts,obs,dense_obstacles,evidence.DepthEvidence(str(f.sequence),f.T_base_camera,f.depth_m,mask,intr)
 
 
-def probes(pts, plane):
-    """Two symmetric jaw-axis hypotheses; their centers and widths use the center exposure."""
-    result = []
-    for yaw in (0.,np.pi/2):
-        tcp = topdown_tcp(pts,plane,yaw)
-        local = (pts-tcp[:3,3])@tcp[:3,:3]
-        low,high = np.quantile(local[:,2],[.02,.98])
-        contacts, cn, sweep, sn = [],[],[],[]
-        for sign,edge in ((-1,low),(1,high)):
-            for x in np.arange(-.020,.018,.004):
-                for y in (-.008,-.004,0,.004,.008):
-                    for bias in (-.005,0,.005):
-                        contacts.append([x,y,edge+bias]); cn.append(sign*tcp[:3,2])
-            for x in np.linspace(-.095,.006,18):
-                for y in (-.008,0,.008):
-                    for z in np.linspace(edge,sign*.055,8):
-                        sweep.append([x,y,z]); sn.append((sign*tcp[:3,2]-tcp[:3,0])/np.sqrt(2))
-        result.append((evidence.transform(contacts,tcp),np.array(cn),evidence.transform(sweep,tcp),np.array(sn)))
-    return result
 
 
 def sightline_solution(guard, center, position, roll_samples, roll_budget):
@@ -123,10 +104,7 @@ def score_views(env, arm, pts, obstacles, history, hypotheses, strategy):
     start_pose = history[0].T_base_camera
     center = np.median(pts,axis=0).astype(float)
     radius = max(.30,float(np.linalg.norm(start_pose[:3,3]-center)))
-    obstacle_cloud = voxel(obstacles,.008)
-    obstacle_tree = cKDTree(obstacle_cloud)
-    direction = start_pose[:3,3]-center
-    direction /= np.linalg.norm(direction)
+    scorer = EvidenceViewScorer(pts, obstacles, history, hypotheses)
     guard = view_guard(env,pts,obstacles)
     config = SimpleNamespace(active_nbv_azimuth_step_deg=22.5)
     directions = _build_scene_aware_nbv_records(pts,None,guard.obstacles,center,config)
@@ -144,35 +122,18 @@ def score_views(env, arm, pts, obstacles, history, hypotheses, strategy):
                 continue
             goal = np.asarray(record["q"])
             T = np.asarray(record["T_command"])
-            ct=sw=conf=0.
-            for points, normals, corridor, sweep_normals in hypotheses:
-                state,_,_ = evidence.classify_prediction(points,pts,history,.004)
-                space = evidence.classify_space(corridor,history,.004)
-                def gain(x,n,mask):
-                    if not np.any(mask):
-                        return 0.
-                    return mask.mean()*evidence.visible_validation_gain(T,x[mask],n[mask],np.ones(mask.sum()),
-                                                                      obstacle_cloud)
-                ct += gain(points,normals,state==evidence.UNKNOWN)
-                sw += gain(corridor,sweep_normals,space==evidence.SPACE_UNKNOWN)
-                conf += gain(points,normals,np.isin(state,[evidence.CONFLICT,evidence.INCONSISTENT]))
-            ct, sw, conf = np.array([ct,sw,conf])/len(hypotheses)
+            score = scorer.score(T, q, goal)
             # Geometry-only baseline prefers a new viewing direction with visible proxy surface.
             rays = pts-center
             rays /= np.maximum(np.linalg.norm(rays,axis=1,keepdims=True),1e-8)
-            new_dir = T[:3,3]-center
-            angular = np.arccos(np.clip(new_dir@direction/np.linalg.norm(new_dir),-1,1))
-            geom = _target_visibility_score(pts,rays,T[:3,3])*angular
-            cost = .8+2*np.max(np.abs(goal-q))/.65  # acquisition/settle plus outbound and potential return
-            # Sparse single-pixel z-buffers can see through gaps between obstacle voxels.
-            # Test rays to the measured patch against their finite spatial support.
-            witnesses = pts[::max(1,len(pts)//100)]
-            ts = np.linspace(0., .986, 128)
-            rays = T[:3,3] + ts[:,None,None]*(witnesses-T[:3,3])
-            visibility = np.mean(obstacle_tree.query(rays)[0].min(axis=0) > .007)
-            utility = visibility*(min(np.sin(angular), np.sin(np.deg2rad(25)))*(ct+sw+conf) if strategy=="evidence_nbv" else geom)/cost
-            record.update(utility=float(utility),cost_s=cost,predicted_visibility=float(visibility),
-                          contact_unknown_gain=ct,sweep_unknown_gain=sw,conflict_gain=conf,geometry_gain=geom)
+            geom = _target_visibility_score(pts,rays,T[:3,3])*score.angular_separation_rad
+            utility = (score.utility if strategy == "evidence_nbv" else
+                       score.predicted_visibility * geom / score.motion_cost_s)
+            record.update(utility=float(utility), cost_s=score.motion_cost_s,
+                          predicted_visibility=score.predicted_visibility,
+                          contact_unknown_gain=score.contact_unknown_gain,
+                          sweep_unknown_gain=score.sweep_unknown_gain,
+                          conflict_gain=score.conflict_gain, geometry_gain=geom)
     return sorted(records,key=lambda r:(not r["roundtrip_clear"],-r["utility"]))
 
 

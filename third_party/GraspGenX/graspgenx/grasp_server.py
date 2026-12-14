@@ -173,7 +173,7 @@ class GraspGenXSampler:
         grasp_sampler: "GraspGenXSampler",
         grasp_threshold: float = -1.0,
         num_grasps: int = 200,
-        topk_num_grasps: int = -1,
+        topk_num_grasps: int | None = -1,
         min_grasps: int = 40,
         max_tries: int = 6,
         remove_outliers: bool = True,
@@ -185,7 +185,7 @@ class GraspGenXSampler:
             grasp_sampler: Initialized GraspGenXSampler instance
             grasp_threshold: Threshold for valid grasps. If -1.0, then the top topk_grasps grasps will be ranked and returned
             num_grasps: Number of grasps to generate
-            topk_grasps: Maximum number of grasps to return
+            topk_num_grasps: Maximum number of grasps to return per pass. None leaves the pass unpruned.
             min_grasps: Minimum number of grasps required. If fewer grasps are found, inference will be retried
             max_tries: Maximum number of inference attempts to make before returning results
 
@@ -216,7 +216,7 @@ class GraspGenXSampler:
             grasps = output[0]
 
             # Sort and prune grasps within this iteration
-            if topk_num_grasps != -1 and len(grasps) > 0:
+            if topk_num_grasps is not None and topk_num_grasps != -1 and len(grasps) > 0:
                 grasp_conf, grasps = zip(
                     *sorted(zip(grasp_conf, grasps), key=lambda x: x[0], reverse=True)
                 )

@@ -11,6 +11,7 @@ from scipy.spatial.transform import Rotation as R
 from .grasp_geometry import grasp_planning_pose_variants
 from .graspgenx_evaluation import use_raw_candidates
 from . import ik_solver
+from .planning_timing import planning_candidate, record_preflight_candidate
 from .types import (
     GraspMotionPlan,
     PlanNotExecutable,
@@ -285,8 +286,13 @@ def _plan_grasp_pose_fallbacks(
     complete workflow preflight and returns its frozen plan.  Failures are
     returned as structured records so callers can preserve detailed logs.
     """
+    reverse_search = bool(getattr(args, "grasp_reverse_pregrasp_search", False))
+    variant_args = args
+    if reverse_search:
+        variant_args = copy(args)
+        variant_args.adaptive_pregrasp_offsets = False
     variants = grasp_planning_pose_variants(
-        base_pre_tcp, base_grasp_tcp, base_lift_tcp, args
+        base_pre_tcp, base_grasp_tcp, base_lift_tcp, variant_args
     )
     requested_lift = [
         item
@@ -310,7 +316,7 @@ def _plan_grasp_pose_fallbacks(
         index = attempt_index
         attempt_index += 1
         try:
-            if callable(lift_endpoint_precheck) and not bool(
+            if not reverse_search and callable(lift_endpoint_precheck) and not bool(
                 variant.get("validation_only", False)
             ):
                 lift_endpoint_precheck(variant)
@@ -325,6 +331,23 @@ def _plan_grasp_pose_fallbacks(
             }
             failures.append(record)
             return None, record
+        if reverse_search and getattr(plan, "reverse_pregrasp_direction", None) is not None:
+            variant["pre_tcp"] = plan.before_close[-2].tcp_pose.copy()
+            variant["pregrasp_offset"] = float(np.linalg.norm(
+                variant["pre_tcp"][:3] - np.asarray(variant["grasp_tcp"])[:3]
+            ))
+            if "mesh_table_check" in variant:
+                from .graspgenx_integration import selected_mesh_table_clearance
+
+                check = variant["mesh_table_check"]
+                mesh_args = copy(args)
+                mesh_args.graspgenx_table_margin = check["required_margin"]
+                check.update(
+                    pre_tcp=variant["pre_tcp"].copy(),
+                    clearance=selected_mesh_table_clearance(
+                        variant["pre_tcp"], variant["grasp_tcp"], mesh_args
+                    ),
+                )
         return plan, None
 
     def try_transport_fallback(variant):
@@ -641,6 +664,7 @@ def _plan_direct_grasp_sequence_beam(
     tcp_transform_from_joints,
     modeled_tcp_pose_for_joints,
     settled_grasp_plan=None,
+    reverse_pair=None,
 ):
     """Plan the complete direct workflow with cross-stage IK backtracking."""
     route_mode = str(pregrasp_route_mode or "direct")
@@ -712,7 +736,7 @@ def _plan_direct_grasp_sequence_beam(
             f"{plan_label}_pregrasp_target_policy",
         )
 
-    if settled_grasp_plan is None:
+    if settled_grasp_plan is None and reverse_pair is None:
         specs.append(
             {
                 "tcp_pose": pre_tcp,
@@ -762,16 +786,17 @@ def _plan_direct_grasp_sequence_beam(
             f"max_delta={float(cached['micro_lift_max_joint_delta']):.2f}deg"
         )
 
-    specs.append(
-        {
-            "tcp_pose": grasp_tcp,
-            "context": approach_context,
-            "label": f"{plan_label}_grasp",
-            "fixed_joints": q_start if settled_grasp_plan is not None else None,
-            "post_validate": validate_grasp_micro_lift,
-        }
-    )
-    roles.append("grasp")
+    if reverse_pair is None:
+        specs.append(
+            {
+                "tcp_pose": grasp_tcp,
+                "context": approach_context,
+                "label": f"{plan_label}_grasp",
+                "fixed_joints": q_start if settled_grasp_plan is not None else None,
+                "post_validate": validate_grasp_micro_lift,
+            }
+        )
+        roles.append("grasp")
 
     skip_separate_lift = False
     support_spec_index = None
@@ -904,7 +929,7 @@ def _plan_direct_grasp_sequence_beam(
         return plan_tcp_stage_sequence_beam(
             arm,
             stage_specs,
-            q_start,
+            q_start if reverse_pair is None else reverse_pair.grasp.joints,
             args,
             f"{plan_label}_{route_mode}",
             beam_width=max(
@@ -966,11 +991,15 @@ def _plan_direct_grasp_sequence_beam(
         core_branches = run_core(segmented_specs)
         specs = segmented_specs
         roles = segmented_roles
+    if reverse_pair is not None:
+        roles = ["pregrasp", "grasp", *roles]
     completion_failures = []
     for branch_index, (stages, beam_score) in enumerate(
         core_branches, start=1
     ):
         stages = tuple(stages)
+        if reverse_pair is not None:
+            stages = (reverse_pair.pregrasp, reverse_pair.grasp, *stages)
         try:
             grasp_index = roles.index("grasp")
             before_close = list(stages[: grasp_index + 1])
@@ -1116,7 +1145,10 @@ def _plan_direct_grasp_sequence_beam(
 
             if settled_grasp_plan is not None:
                 for stage in settled_grasp_plan.empty_recovery:
-                    context = motion_context(scene, stage.phase, min_tcp_z=stage.min_tcp_z)
+                    supervision = ({"supervised_finger_environment": True}
+                                   if getattr(stage, "supervised_finger_environment", False) else {})
+                    context = motion_context(scene, stage.phase, min_tcp_z=stage.min_tcp_z,
+                                             **supervision)
                     validate_motion_joint_path(q_previous, stage.joints, context, args, stage.label)
                     empty_recovery.append(stage)
                     q_previous = stage.joints
@@ -1176,6 +1208,9 @@ def _plan_direct_grasp_sequence_beam(
                 initial_support_release=initial_support_release,
                 closed_gripper_width=closed_gripper_width,
                 validation_only=bool(validation_only),
+                reverse_pregrasp_direction=(
+                    None if reverse_pair is None else reverse_pair.direction_tag
+                ),
             )
         except (PlanNotExecutable, UnsafeMotionTarget) as exc:
             completion_failures.append(
@@ -1302,7 +1337,12 @@ def plan_up_and_over_grasp_sequence(
         scene_kwargs["environment_map"] = motion_environment_map
     scene = (settled_grasp_plan.safety_scene if settled_grasp_plan is not None else
              prepare_motion_safety_scene_fn(target_cloud, motion_scene_cloud, T_base_camera, args, **scene_kwargs))
+    reverse_search = bool(getattr(args, "grasp_reverse_pregrasp_search", False))
+    if reverse_search and settled_grasp_plan is None:
+        scene = replace(scene, strict_open_gripper=True)
     if getattr(args, "genx_residual_collect", False):
+        if reverse_search:
+            raise PlanNotExecutable("reverse pregrasp does not support open-only residual collection")
         free = motion_context_fn(scene, "free_open")
         approach = motion_context_fn(scene, "target_approach")
         specs = (
@@ -1337,30 +1377,14 @@ def plan_up_and_over_grasp_sequence(
     )
     start_tcp = np.asarray(arm.get_tcp_pose(), dtype=float).reshape(6)
 
-    if settled_grasp_plan is not None or (bool(getattr(args, "grasp_stage_beam_search", False)) and not bool(
-        getattr(args, "motion_up_and_over", False)
-    )):
+    def plan_direct(reverse_pair=None):
         return _plan_direct_grasp_sequence_beam(
-            arm,
-            start_tcp,
-            q_start,
-            np.asarray(pre_tcp, dtype=float).reshape(6),
+            arm, start_tcp, q_start, np.asarray(pre_tcp, dtype=float).reshape(6),
             np.asarray(grasp_tcp, dtype=float).reshape(6),
             np.asarray(lift_tcp, dtype=float).reshape(6),
-            (
-                None
-                if place_tcp is None
-                else np.asarray(place_tcp, dtype=float).reshape(6)
-            ),
-            scene,
-            args,
-            plan_label,
-            pregrasp_route_mode,
-            transport_route_mode,
-            neutral_joints,
-            planning_stage_cache,
-            planning_metrics,
-            bool(validation_only),
+            None if place_tcp is None else np.asarray(place_tcp, dtype=float).reshape(6),
+            scene, args, plan_label, pregrasp_route_mode, transport_route_mode,
+            neutral_joints, planning_stage_cache, planning_metrics, bool(validation_only),
             plan_guarded_route=plan_guarded_route_fn,
             motion_context=motion_context_fn,
             plan_tcp_motion_stage=plan_tcp_motion_stage_fn,
@@ -1373,7 +1397,60 @@ def plan_up_and_over_grasp_sequence(
             tcp_transform_from_joints=tcp_transform_from_joints_fn,
             modeled_tcp_pose_for_joints=modeled_tcp_pose_for_joints_fn,
             settled_grasp_plan=settled_grasp_plan,
+            reverse_pair=reverse_pair,
         )
+
+    if reverse_search and settled_grasp_plan is None:
+        from .reverse_pregrasp import search_reverse_pregrasp
+
+        if str(pregrasp_route_mode or "direct") != "direct" or getattr(args, "motion_up_and_over", False):
+            raise PlanNotExecutable("reverse pregrasp requires direct guarded transit")
+        grasp_tcp = np.asarray(grasp_tcp, dtype=float).reshape(6)
+        micro_lifts = {}
+
+        def micro_lift(joints):
+            micro_lifts[tuple(joints)] = _micro_lift_feasibility(
+                arm, joints, grasp_tcp, args, plan_label
+            )
+
+        last_failure = None
+        failed_lift_branches = set()
+        for pair in search_reverse_pregrasp(
+            arm, q_start, grasp_tcp, args, plan_label,
+            free_context=motion_context_fn(scene, "free_open"),
+            approach_context=motion_context_fn(scene, "target_approach"),
+            validate_path=validate_motion_joint_path_fn, micro_lift=micro_lift,
+        ):
+            branch = tuple(pair.grasp.joints)
+            if branch in failed_lift_branches:
+                continue
+            try:
+                plan = plan_direct(pair)
+            except (PlanNotExecutable, UnsafeMotionTarget) as exc:
+                last_failure = exc
+                if (_grasp_plan_failure_stage(exc) in {"lift", "support_release", "transport"}
+                        and "release/return/recovery validation" not in str(exc)):
+                    # The closed-gripper path starts at the same grasp joints.
+                    # A different pregrasp cannot repair a failed post-close beam.
+                    failed_lift_branches.add(branch)
+                continue
+            if isinstance(planning_metrics, dict):
+                planning_metrics.update(micro_lifts[branch])
+                planning_metrics["reverse_pregrasp_direction"] = pair.direction_tag
+            clearance_margin = min(
+                pair.pregrasp.path_clearance_margin, pair.grasp.path_clearance_margin
+            )
+            print(f"[{plan_label}][reverse-pregrasp] distance={pair.distance_m:.3f}m "
+                  f"direction={pair.direction_tag} margin_above_required={clearance_margin*1000:.1f}mm")
+            return plan
+        if last_failure is not None:
+            raise last_failure
+        raise PlanNotExecutable(f"{plan_label} reverse pregrasp search exhausted")
+
+    if settled_grasp_plan is not None or (bool(getattr(args, "grasp_stage_beam_search", False)) and not bool(
+        getattr(args, "motion_up_and_over", False)
+    )):
+        return plan_direct()
 
     if str(pregrasp_route_mode or "direct") == "neutral":
         q_neutral = _neutral_joints_for_pregrasp(args, neutral_joints)
@@ -2067,9 +2144,15 @@ def annotate_grasp_candidate_workflow_preflight(
             eligible, strict=True
         )
     planning_stats["cheap_eligible_count"] = len(eligible)
+    table_first = bool(getattr(args, "graspgenx_table_first", False))
     preflight_budget = max(
         int(getattr(args, "grasp_preflight_max_candidates", 12)), 1
     )
+    if table_first:
+        # Per-pass Top-K already bounded the native queue. The ordinary
+        # candidate and early-success budgets still govern local refinement.
+        eligible.sort(key=lambda row: (-float(row["generator_score"]), int(row["idx"])))
+        preflight_budget = len(eligible)
     budgeted_eligible = list(eligible[:preflight_budget])
     for row in eligible[preflight_budget:]:
         row["workflow_preflight_ok"] = False
@@ -2084,6 +2167,8 @@ def annotate_grasp_candidate_workflow_preflight(
     target_valid_plans = max(
         int(getattr(args, "grasp_target_valid_plans", 3)), 1
     )
+    if table_first:
+        target_valid_plans = max(len(eligible), 1)
     if getattr(args, "graspgenx_table_only", False):
         target_valid_plans = 1
     print(
@@ -2114,9 +2199,11 @@ def annotate_grasp_candidate_workflow_preflight(
             f"{bool(row.get('workflow_preflight_ok', False))}"
         )
 
+    route_rows = eligible if table_first else rows
+
     def run_route_pass(route_mode):
         route_passed = 0
-        for row in rows:
+        for row in route_rows:
             if id(row) not in eligible_ids or bool(
                 row.get("workflow_preflight_ok", False)
             ):
@@ -2127,6 +2214,7 @@ def annotate_grasp_candidate_workflow_preflight(
             candidate_started.setdefault(row_id, time.perf_counter())
             if route_mode == "direct" and row_id not in preflighted_ids:
                 preflighted_ids.add(row_id)
+                record_preflight_candidate(args, row)
                 planning_stats["full_preflight_candidate_count"] = len(
                     preflighted_ids
                 )
@@ -2374,6 +2462,7 @@ def annotate_grasp_candidate_workflow_preflight(
                     lift_tcp = np.asarray(
                         pose_variant["lift_tcp"], dtype=float
                     ).reshape(6)
+                    reverse_search = bool(getattr(args, "grasp_reverse_pregrasp_search", False))
                     if (
                         str(getattr(args, "grasp_generator", "graspnet")) == "graspgenx"
                         or getattr(args, "grasp_table_reference_z", None) is not None
@@ -2382,7 +2471,9 @@ def annotate_grasp_candidate_workflow_preflight(
                         mesh_args = copy(args)
                         mesh_args.graspgenx_table_margin = grasp_mesh_table_margin(args)
                         try:
-                            clearance = selected_mesh_table_clearance(pre_tcp, grasp_tcp, mesh_args)
+                            clearance = selected_mesh_table_clearance(
+                                grasp_tcp if reverse_search else pre_tcp, grasp_tcp, mesh_args
+                            )
                         except (RuntimeError, ValueError, OSError) as exc:
                             evidence = getattr(exc, "training_table_check", None)
                             if evidence is not None:
@@ -2391,7 +2482,8 @@ def annotate_grasp_candidate_workflow_preflight(
                                 f"candidate{candidate_idx}_grasp full open mesh rejected: {exc}"
                             ) from exc
                         pose_variant["mesh_table_check"] = dict(
-                            pre_tcp=pre_tcp.copy(), grasp_tcp=grasp_tcp.copy(),
+                            pre_tcp=(grasp_tcp if reverse_search else pre_tcp).copy(),
+                            grasp_tcp=grasp_tcp.copy(),
                             required_margin=mesh_args.graspgenx_table_margin,
                             clearance=float(clearance),
                         )
@@ -2407,7 +2499,7 @@ def annotate_grasp_candidate_workflow_preflight(
                         candidate_place_tcp, pose_variant
                     )
                     for stage_label, tcp_pose in (
-                        ("pregrasp", pre_tcp),
+                        ("pregrasp", None if reverse_search else pre_tcp),
                         ("grasp", grasp_tcp),
                         ("lift", None if open_only else lift_tcp),
                         ("place", candidate_place_tcp),
@@ -2596,7 +2688,8 @@ def annotate_grasp_candidate_workflow_preflight(
                     from .genx_training_log import emit
                     emit(args, "planner_attempt_started", row, pose_variant, route_mode, attempt_index)
                     try:
-                        plan = plan_pose_attempt_impl(pose_variant, transport_route_mode, attempt_index)
+                        with planning_candidate(args, row):
+                            plan = plan_pose_attempt_impl(pose_variant, transport_route_mode, attempt_index)
                     except BaseException as exc:
                         emit(args, "planner_attempt", row, pose_variant, route_mode,
                              attempt_index, exc=exc)
@@ -2843,6 +2936,11 @@ def annotate_grasp_candidate_workflow_preflight(
                     row["_workflow_mesh_table_check"] = selected_variant["mesh_table_check"]
                     row["workflow_preflight_mesh_table_clearance_m"] = float(
                         selected_variant["mesh_table_check"]["clearance"]
+                    )
+                if (getattr(args, "grasp_reverse_pregrasp_search", False)
+                        and getattr(candidate_plan, "reverse_pregrasp_direction", None) is not None):
+                    row["workflow_preflight_reverse_pregrasp_direction"] = (
+                        candidate_plan.reverse_pregrasp_direction
                     )
                 row["_workflow_pre_tcp"] = np.asarray(pre_tcp, dtype=float)
                 row["_workflow_grasp_tcp"] = np.asarray(grasp_tcp, dtype=float)

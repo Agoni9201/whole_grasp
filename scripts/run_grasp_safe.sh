@@ -22,6 +22,7 @@ if [[ "${1:-}" == "--profile" ]]; then
         --grasp-required-view-count 2
         --active-path-obstacle-cap 100000 --motion-path-obstacle-cap 100000
         --table-workspace-crop --motion-compact-noise-filter
+        --motion-gripper-fringe-filter
         --grasp-movable-contact-classes banana,carrot,cucumber,potato,radish,tomato
         --grasp-generator graspgenx --grasp-close-pos-tol 0.004
       )
@@ -161,7 +162,7 @@ exec bash "$PROJECT_DIR/run_grasp.sh" \
   --motion-support-strict-rise "${MOTION_SUPPORT_STRICT_RISE:-0.018}" \
   --motion-runtime-support-xy-drift-slack "${MOTION_RUNTIME_SUPPORT_XY_DRIFT_SLACK:-0.015}" \
   --motion-runtime-support-tilt-slack-deg "${MOTION_RUNTIME_SUPPORT_TILT_SLACK_DEG:-5.0}" \
-  --motion-runtime-support-drop-slack "${MOTION_RUNTIME_SUPPORT_DROP_SLACK:-0.005}" \
+  --motion-runtime-support-drop-slack "${MOTION_RUNTIME_SUPPORT_DROP_SLACK:-0.009}" \
   --motion-local-support-enable \
   --motion-local-support-max-gap "${MOTION_LOCAL_SUPPORT_MAX_GAP:-0.025}" \
   --motion-local-support-contact-distance "${MOTION_LOCAL_SUPPORT_CONTACT_DISTANCE:-0.008}" \

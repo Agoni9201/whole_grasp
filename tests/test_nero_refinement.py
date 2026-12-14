@@ -176,11 +176,12 @@ def test_real_genx_geometry_search_uses_measured_cloud_and_native_tcp(tmp_path):
     with closing(PlanningProcess()) as worker:
         result = worker.request('nero_grasp_geometry', dict(config=config_snapshot(args),
             rows=[dict(idx=0, generator='graspgenx', grasp=refinement.pack_grasp(grasp))],
-            target_points=points, T_base_camera=np.eye(4)), timeout_s=60)
+            target_points=points, T_base_camera=np.eye(4), record_geometry_timing=True), timeout_s=60)
         telemetry = worker.request('ping', {})
     assert telemetry['can_forbidden']
     assert not telemetry['runtime_loaded'] and not telemetry['camera_loaded']
     assert result[0]['proposals']
+    assert result[0]['geometry_seconds'] > 0.0
     assert all(0 < p['advance_m'] <= .015 for p in result[0]['proposals'])
     assert all(p['cad_table_clearance_m'] >= .005 for p in result[0]['proposals'])
     for p in result[0]['proposals']:

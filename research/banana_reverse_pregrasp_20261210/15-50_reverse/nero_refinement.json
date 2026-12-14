@@ -1,0 +1,157 @@
+{
+  "generator": "graspgenx",
+  "native_full_routes": 0,
+  "refined_full_routes": 0,
+  "input_candidates": 40,
+  "refinement_only_candidates": 40,
+  "route_attempts": 16,
+  "geometry_samples": 1622,
+  "attempts": [
+    {
+      "idx": 6,
+      "family": "tilt30",
+      "generator_index": 38,
+      "from_table_rejected_pool": true,
+      "advance_m": 0.0,
+      "accepted": false,
+      "reason": "width_sign=+1:stage-aware attempts=1 failures={'grasp': 1}: grasp:PlanNotExecutable:target_refine6_0_candidate6_fast_reverse_grasp no safe grasp IK branch: target_refine6_0_candidate6_fast_reverse_grasp_endpoint gripper_finger_+1 gets within -3.9mm of environment at sample 0; required >= 1.0mm | target_refine6_0_candidate6_fast_reverse_grasp_endpoint gripper_finger_+1 gets within -3.9mm of environment at sample 0; required >= 1.0mm"
+    },
+    {
+      "idx": 6,
+      "family": "tilt15",
+      "generator_index": 38,
+      "from_table_rejected_pool": true,
+      "advance_m": 0.0,
+      "accepted": false,
+      "reason": "width_sign=+1:stage-aware attempts=1 failures={'grasp': 1}: grasp:PlanNotExecutable:target_refine6_1_candidate6_fast_reverse_grasp no safe grasp IK branch: target_refine6_1_candidate6_fast_reverse_grasp_endpoint gripper_finger_+1 gets within -5.6mm of environment at sample 0; required >= 1.0mm | target_refine6_1_candidate6_fast_reverse_grasp_endpoint gripper_finger_+1 gets within -5.6mm of environment at sample 0; required >= 1.0mm"
+    },
+    {
+      "idx": 6,
+      "family": "tilt30_flip",
+      "generator_index": 38,
+      "from_table_rejected_pool": true,
+      "advance_m": 0.0,
+      "accepted": false,
+      "reason": "width_sign=+1:stage-aware attempts=1 failures={'grasp': 1}: grasp:PlanNotExecutable:target_refine6_2_candidate6_fast_reverse_grasp no safe grasp IK branch: target_refine6_2_candidate6_fast_reverse_grasp_endpoint gripper_finger_-1 gets within -4.1mm of environment at sample 0; required >= 1.0mm"
+    },
+    {
+      "idx": 6,
+      "family": "tilt15_flip",
+      "generator_index": 38,
+      "from_table_rejected_pool": true,
+      "advance_m": 0.0,
+      "accepted": false,
+      "reason": "width_sign=+1:stage-aware attempts=1 failures={'grasp': 1}: grasp:PlanNotExecutable:target_refine6_3_candidate6_fast_reverse_grasp no safe grasp IK branch: target_refine6_3_candidate6_fast_reverse_grasp_endpoint gripper_finger_-1 gets within -5.6mm of environment at sample 0; required >= 1.0mm"
+    },
+    {
+      "idx": 7,
+      "family": "tilt30",
+      "generator_index": 5,
+      "from_table_rejected_pool": true,
+      "advance_m": 0.012,
+      "accepted": false,
+      "reason": "width_sign=+1:stage-aware attempts=1 failures={'grasp': 1}: grasp:PlanNotExecutable:target_refine7_0_candidate7_fast_reverse_grasp no safe grasp IK branch: target_refine7_0_candidate7_fast_reverse_grasp_endpoint gripper_finger_-1 gets within -5.7mm of environment at sample 0; required >= 1.0mm | target_refine7_0_candidate7_fast_reverse_grasp_endpoint gripper_finger_-1 gets within -5.7mm of environment at sample 0; required >= 1.0mm"
+    },
+    {
+      "idx": 7,
+      "family": "tilt15",
+      "generator_index": 5,
+      "from_table_rejected_pool": true,
+      "advance_m": 0.005,
+      "accepted": false,
+      "reason": "width_sign=+1:stage-aware attempts=1 failures={'grasp': 1}: grasp:PlanNotExecutable:target_refine7_1_candidate7_fast_reverse_grasp no safe grasp IK branch: target_refine7_1_candidate7_fast_reverse_grasp_endpoint gripper_finger_-1 gets within -6.5mm of environment at sample 0; required >= 1.0mm | target_refine7_1_candidate7_fast_reverse_grasp_endpoint gripper_finger_-1 gets within -6.5mm of environment at sample 0; required >= 1.0mm"
+    },
+    {
+      "idx": 7,
+      "family": "tilt30_flip",
+      "generator_index": 5,
+      "from_table_rejected_pool": true,
+      "advance_m": 0.012,
+      "accepted": false,
+      "reason": "width_sign=+1:stage-aware attempts=1 failures={'grasp': 1}: grasp:PlanNotExecutable:target_refine7_2_candidate7_fast_reverse_grasp no safe grasp IK branch: target_refine7_2_candidate7_fast_reverse_grasp_endpoint gripper_finger_+1 gets within -5.7mm of environment at sample 0; required >= 1.0mm | target_refine7_2_candidate7_fast_reverse_grasp_endpoint gripper_finger_+1 gets within -5.7mm of environment at sample 0; required >= 1.0mm"
+    },
+    {
+      "idx": 7,
+      "family": "tilt15_flip",
+      "generator_index": 5,
+      "from_table_rejected_pool": true,
+      "advance_m": 0.005,
+      "accepted": false,
+      "reason": "width_sign=+1:stage-aware attempts=1 failures={'grasp': 1}: grasp:PlanNotExecutable:target_refine7_3_candidate7_fast_reverse_grasp no safe grasp IK branch: target_refine7_3_candidate7_fast_reverse_grasp_endpoint gripper_finger_+1 gets within -6.5mm of environment at sample 0; required >= 1.0mm | target_refine7_3_candidate7_fast_reverse_grasp_endpoint gripper_finger_+1 gets within -6.5mm of environment at sample 0; required >= 1.0mm"
+    },
+    {
+      "idx": 8,
+      "family": "vertical",
+      "generator_index": 4,
+      "from_table_rejected_pool": true,
+      "advance_m": 0.0,
+      "accepted": false,
+      "reason": "width_sign=+1:stage-aware attempts=1 failures={'grasp': 1}: grasp:PlanNotExecutable:target_refine8_0_candidate8_fast_reverse_grasp no safe grasp IK branch: target_refine8_0_candidate8_fast_reverse_grasp_endpoint gripper_finger_+1 gets within -3.4mm of environment at sample 0; required >= 1.0mm | target_refine8_0_candidate8_fast_reverse_grasp_endpoint gripper_finger_+1 gets within -3.4mm of environment at sample 0; required >= 1.0mm"
+    },
+    {
+      "idx": 8,
+      "family": "vertical_flip",
+      "generator_index": 4,
+      "from_table_rejected_pool": true,
+      "advance_m": 0.0,
+      "accepted": false,
+      "reason": "width_sign=+1:stage-aware attempts=1 failures={'grasp': 1}: grasp:PlanNotExecutable:target_refine8_1_candidate8_fast_reverse_grasp no safe grasp IK branch: target_refine8_1_candidate8_fast_reverse_grasp_endpoint gripper_finger_-1 gets within -3.2mm of environment at sample 0; required >= 1.0mm | target_refine8_1_candidate8_fast_reverse_grasp_endpoint gripper_finger_-1 gets within -3.2mm of environment at sample 0; required >= 1.0mm"
+    },
+    {
+      "idx": 9,
+      "family": "vertical",
+      "generator_index": 15,
+      "from_table_rejected_pool": true,
+      "advance_m": 0.014,
+      "accepted": false,
+      "reason": "width_sign=+1:stage-aware attempts=1 failures={'grasp': 1}: grasp:PlanNotExecutable:target_refine9_0_candidate9_fast_reverse_grasp no safe grasp IK branch: target_refine9_0_candidate9_fast_reverse_grasp_endpoint gripper_finger_+1 gets within -2.7mm of environment at sample 0; required >= 1.0mm | target_refine9_0_candidate9_fast_reverse_grasp_endpoint gripper_finger_+1 gets within -2.7mm of environment at sample 0; required >= 1.0mm"
+    },
+    {
+      "idx": 9,
+      "family": "vertical_flip",
+      "generator_index": 15,
+      "from_table_rejected_pool": true,
+      "advance_m": 0.014,
+      "accepted": false,
+      "reason": "width_sign=+1:stage-aware attempts=1 failures={'grasp': 1}: grasp:PlanNotExecutable:target_refine9_1_candidate9_fast_reverse_grasp no safe grasp IK branch: target_refine9_1_candidate9_fast_reverse_grasp_endpoint gripper_finger_-1 gets within -2.7mm of environment at sample 0; required >= 1.0mm | target_refine9_1_candidate9_fast_reverse_grasp_endpoint gripper_finger_-1 gets within -2.7mm of environment at sample 0; required >= 1.0mm"
+    },
+    {
+      "idx": 10,
+      "family": "vertical",
+      "generator_index": 17,
+      "from_table_rejected_pool": true,
+      "advance_m": 0.0,
+      "accepted": false,
+      "reason": "width_sign=+1:stage-aware attempts=1 failures={'grasp': 1}: grasp:PlanNotExecutable:target_refine10_0_candidate10_fast_reverse_grasp no safe grasp IK branch: target_refine10_0_candidate10_fast_reverse_grasp_endpoint gripper_finger_-1 gets within -5.5mm of environment at sample 0; required >= 1.0mm | target_refine10_0_candidate10_fast_reverse_grasp_endpoint gripper_finger_-1 gets within -5.5mm of environment at sample 0; required >= 1.0mm"
+    },
+    {
+      "idx": 10,
+      "family": "vertical_flip",
+      "generator_index": 17,
+      "from_table_rejected_pool": true,
+      "advance_m": 0.0,
+      "accepted": false,
+      "reason": "width_sign=+1:stage-aware attempts=1 failures={'grasp': 1}: grasp:PlanNotExecutable:target_refine10_1_candidate10_fast_reverse_grasp no safe grasp IK branch: target_refine10_1_candidate10_fast_reverse_grasp_endpoint gripper_finger_+1 gets within -5.5mm of environment at sample 0; required >= 1.0mm | target_refine10_1_candidate10_fast_reverse_grasp_endpoint gripper_finger_+1 gets within -5.5mm of environment at sample 0; required >= 1.0mm"
+    },
+    {
+      "idx": 11,
+      "family": "vertical",
+      "generator_index": 34,
+      "from_table_rejected_pool": true,
+      "advance_m": 0.0,
+      "accepted": false,
+      "reason": "width_sign=+1:stage-aware attempts=1 failures={'grasp': 1}: grasp:PlanNotExecutable:target_refine11_0_candidate11_fast_reverse_grasp no safe grasp IK branch: target_refine11_0_candidate11_fast_reverse_grasp_endpoint gripper_finger_+1 gets within -3.4mm of environment at sample 0; required >= 1.0mm | target_refine11_0_candidate11_fast_reverse_grasp_endpoint gripper_finger_+1 gets within -3.4mm of environment at sample 0; required >= 1.0mm"
+    },
+    {
+      "idx": 11,
+      "family": "vertical_flip",
+      "generator_index": 34,
+      "from_table_rejected_pool": true,
+      "advance_m": 0.0,
+      "accepted": false,
+      "reason": "width_sign=+1:stage-aware attempts=1 failures={'grasp': 1}: grasp:PlanNotExecutable:target_refine11_1_candidate11_fast_reverse_grasp no safe grasp IK branch: target_refine11_1_candidate11_fast_reverse_grasp_endpoint gripper_finger_-1 gets within -3.3mm of environment at sample 0; required >= 1.0mm | target_refine11_1_candidate11_fast_reverse_grasp_endpoint gripper_finger_-1 gets within -3.3mm of environment at sample 0; required >= 1.0mm"
+    }
+  ],
+  "stopped_by_budget": false,
+  "seconds": 11.589241783003672
+}

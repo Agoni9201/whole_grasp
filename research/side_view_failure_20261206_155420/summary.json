@@ -1,0 +1,76 @@
+{
+  "root_cause": "Bounded information-ranked search misses feasible orientations; one preliminary geometry rejection consumes a slot.",
+  "original_grid_positions": 64,
+  "original_position_budget": 32,
+  "original_distinct_positions_tested": 32,
+  "original_valid_positions": 0,
+  "expanded_valid_positions": 4,
+  "expanded_valid_rolls": 5,
+  "round_trip_validated_routes": 5,
+  "minimum_validated_clearance_mm": 128.31258976459503,
+  "first_valid_position_ordinal_in_original_ranking": 33,
+  "first_valid_IK_eligible_ordinal": 32,
+  "limits_unchanged": {
+    "max_joint_sweep_deg": 45,
+    "joint_l2_sweep_deg": 75,
+    "required_clearance_mm": 1
+  },
+  "options_for_next_run": [
+    "--active-nbv-plan-candidate-num",
+    "64"
+  ],
+  "production_code_changed": false,
+  "hardware_commands_sent": false,
+  "limitations": [
+    "Target masks re-inferred with the saved local YOLO weights; compare point counts to original terminal.",
+    "Saved command and current defaults; original per-candidate reason list was not retained.",
+    "Candidate acceptance is endpoint validation; full route validation is a separate check."
+  ],
+  "routes": [
+    {
+      "name": "nbv_158_orb35",
+      "azimuth_deg": 157.5,
+      "tilt_deg": 35.0,
+      "joint_max_delta_deg": 41.52258518970359,
+      "joint_l2_delta_deg": 68.15725940429382,
+      "round_trip_clearance_mm": 147.0878710746765,
+      "eligible_search_ordinal": 32
+    },
+    {
+      "name": "nbv_000_orb30",
+      "azimuth_deg": 0.0,
+      "tilt_deg": 30.0,
+      "joint_max_delta_deg": 41.41581935581791,
+      "joint_l2_delta_deg": 48.038692203114145,
+      "round_trip_clearance_mm": 137.33675682544708,
+      "eligible_search_ordinal": 36
+    },
+    {
+      "name": "nbv_135_orb45",
+      "azimuth_deg": 135.0,
+      "tilt_deg": 45.0,
+      "joint_max_delta_deg": 28.10887007206243,
+      "joint_l2_delta_deg": 56.79587770598114,
+      "round_trip_clearance_mm": 128.31258976459503,
+      "eligible_search_ordinal": 37
+    },
+    {
+      "name": "nbv_135_orb45_rollfb1",
+      "azimuth_deg": 135.0,
+      "tilt_deg": 45.0,
+      "joint_max_delta_deg": 33.891594181159455,
+      "joint_l2_delta_deg": 66.05969400243949,
+      "round_trip_clearance_mm": 152.634312748909,
+      "eligible_search_ordinal": 37
+    },
+    {
+      "name": "nbv_112_orb45",
+      "azimuth_deg": 112.5,
+      "tilt_deg": 45.0,
+      "joint_max_delta_deg": 29.839108836694958,
+      "joint_l2_delta_deg": 39.26220802078338,
+      "round_trip_clearance_mm": 153.3181518316269,
+      "eligible_search_ordinal": 40
+    }
+  ]
+}

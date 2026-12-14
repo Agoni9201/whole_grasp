@@ -1,0 +1,182 @@
+{
+  "case": "clear",
+  "source_run": "2026-12-10_13-25-36_732248_p441904",
+  "env_points": 31985,
+  "target_points": 650,
+  "endpoint_ik_calls": 8,
+  "endpoint_ik_seconds": 1.3184703350125346,
+  "endpoint_status_matches": 8,
+  "retained_solution_count_matches": 8,
+  "transit_checks": 16,
+  "transit_seconds": 43.72608918197511,
+  "trials": [
+    {
+      "label": "clear1_single_candidate2_fallback4_fast_to_pregrasp",
+      "historical_status": "pass",
+      "replay_solutions": 2,
+      "historical_solutions": 2,
+      "endpoint_ik_seconds": 0.1635194840055192,
+      "transit_checks": [
+        {
+          "rank": 1,
+          "passed": true,
+          "margin_mm": 15.582753673195837,
+          "seconds": 4.054494162002811
+        },
+        {
+          "rank": 2,
+          "passed": true,
+          "margin_mm": 14.140654683113096,
+          "seconds": 2.8245395779958926
+        }
+      ]
+    },
+    {
+      "label": "clear1_single_candidate2_fallback5_fast_to_pregrasp",
+      "historical_status": "pass",
+      "replay_solutions": 2,
+      "historical_solutions": 2,
+      "endpoint_ik_seconds": 0.16529313899809495,
+      "transit_checks": [
+        {
+          "rank": 1,
+          "passed": true,
+          "margin_mm": 15.583735287189482,
+          "seconds": 2.8279964859975735
+        },
+        {
+          "rank": 2,
+          "passed": true,
+          "margin_mm": 13.35477116703987,
+          "seconds": 2.693897356002708
+        }
+      ]
+    },
+    {
+      "label": "clear1_single_candidate2_fallback6_fast_to_pregrasp",
+      "historical_status": "pass",
+      "replay_solutions": 2,
+      "historical_solutions": 2,
+      "endpoint_ik_seconds": 0.16494493100617547,
+      "transit_checks": [
+        {
+          "rank": 1,
+          "passed": true,
+          "margin_mm": 15.583847045898436,
+          "seconds": 2.5422232290002285
+        },
+        {
+          "rank": 2,
+          "passed": true,
+          "margin_mm": 14.990449279546736,
+          "seconds": 2.6569040159956785
+        }
+      ]
+    },
+    {
+      "label": "clear1_single_candidate2_fallback7_fast_to_pregrasp",
+      "historical_status": "pass",
+      "replay_solutions": 2,
+      "historical_solutions": 2,
+      "endpoint_ik_seconds": 0.1654179190081777,
+      "transit_checks": [
+        {
+          "rank": 1,
+          "passed": true,
+          "margin_mm": 15.58243329823017,
+          "seconds": 2.8720688330067787
+        },
+        {
+          "rank": 2,
+          "passed": true,
+          "margin_mm": 13.898596495389937,
+          "seconds": 2.8460545080015436
+        }
+      ]
+    },
+    {
+      "label": "clear1_single_candidate2_fallback8_fast_to_pregrasp",
+      "historical_status": "pass",
+      "replay_solutions": 2,
+      "historical_solutions": 2,
+      "endpoint_ik_seconds": 0.16506637498969212,
+      "transit_checks": [
+        {
+          "rank": 1,
+          "passed": true,
+          "margin_mm": 15.582058906555174,
+          "seconds": 2.523899972002255
+        },
+        {
+          "rank": 2,
+          "passed": true,
+          "margin_mm": 14.918549314141272,
+          "seconds": 2.616718104996835
+        }
+      ]
+    },
+    {
+      "label": "clear1_single_candidate2_fallback9_fast_to_pregrasp",
+      "historical_status": "pass",
+      "replay_solutions": 2,
+      "historical_solutions": 2,
+      "endpoint_ik_seconds": 0.16428944100334775,
+      "transit_checks": [
+        {
+          "rank": 1,
+          "passed": true,
+          "margin_mm": 15.584037035703657,
+          "seconds": 2.531640329005313
+        },
+        {
+          "rank": 2,
+          "passed": true,
+          "margin_mm": 13.736624598503111,
+          "seconds": 2.58308266599488
+        }
+      ]
+    },
+    {
+      "label": "clear1_single_candidate2_fallback10_fast_to_pregrasp",
+      "historical_status": "pass",
+      "replay_solutions": 2,
+      "historical_solutions": 2,
+      "endpoint_ik_seconds": 0.1647668219957268,
+      "transit_checks": [
+        {
+          "rank": 1,
+          "passed": true,
+          "margin_mm": 15.582613974809645,
+          "seconds": 2.567951249991893
+        },
+        {
+          "rank": 2,
+          "passed": true,
+          "margin_mm": 13.458509325981138,
+          "seconds": 2.6269381899910513
+        }
+      ]
+    },
+    {
+      "label": "clear1_single_candidate2_fallback11_fast_to_pregrasp",
+      "historical_status": "pass",
+      "replay_solutions": 2,
+      "historical_solutions": 2,
+      "endpoint_ik_seconds": 0.16517222400580067,
+      "transit_checks": [
+        {
+          "rank": 1,
+          "passed": true,
+          "margin_mm": 15.584264278411863,
+          "seconds": 2.4711175029951846
+        },
+        {
+          "rank": 2,
+          "passed": true,
+          "margin_mm": 13.900610014796255,
+          "seconds": 2.4865629989944864
+        }
+      ]
+    }
+  ]
+}
