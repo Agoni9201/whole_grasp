@@ -19,20 +19,26 @@ class GenXAdapterError(RuntimeError):
     """An Adapter input or worker failure that must end this workflow."""
 
 
+ADAPTER_MODELS = ("B0", "B1", "B2", "B3_global", "B3_local", "Ours")
+GUIDED_MODELS = ("B1", "Ours")
+
+
 def adapter_options(args):
-    model = getattr(args, "genx_adapter_model", "E0")
-    if model not in ("E0", "E1", "E2", "E3"):
-        raise ValueError("GenX Adapter model must be E0, E1, E2 or E3")
-    if model == "E0":
+    model = getattr(args, "genx_adapter_model", "B0")
+    if model not in ADAPTER_MODELS:
+        raise ValueError(f"GenX Adapter model must be one of {', '.join(ADAPTER_MODELS)}")
+    if model == "B0":
         return None
+    if args.grasp_generator != "graspgenx" or args.phase == "servo":
+        raise ValueError("GenX Adapter requires GraspGenX generation")
+    if model == "B1":
+        return dict(model="B1", lambda_position=0.0, lambda_rotation=0.0)
     pos = float(args.genx_adapter_lambda_position)
     rot = float(args.genx_adapter_lambda_rotation)
     if not np.isfinite([pos, rot]).all() or min(pos, rot) < 0:
         raise ValueError("GenX Adapter strengths must be finite and nonnegative")
-    if pos == rot == 0:
+    if pos == rot == 0 and model not in GUIDED_MODELS:
         return None
-    if args.grasp_generator != "graspgenx" or args.phase == "servo":
-        raise ValueError("GenX Adapter requires GraspGenX generation")
     return dict(model=model, lambda_position=pos, lambda_rotation=rot)
 
 
@@ -236,12 +242,14 @@ def generate_graspgenx_candidates(proposal_cloud, T_base_camera, args, out_dir, 
     if tilted:
         request["T_table_camera"] = np.eye(4).tolist()
         request["physical_table_plane_base"] = plane.to_list()
+        request["physical_T_base_camera"] = T_base_camera.tolist()
     adapter = adapter_options(args)
     if adapter is not None:
         if adapter_context is None:
             raise GenXAdapterError("Adapter requires a measured scene and joint feedback")
         request["adapter"] = dict(adapter, ik_urdf=str(Path(args.ik_urdf).resolve()),
-                                  ik_base_link=args.ik_base_link, ik_tip_link=args.ik_tip_link)
+                                  ik_base_link=args.ik_base_link, ik_tip_link=args.ik_tip_link,
+                                  T_genx_asset_tcp=T_canonical_tcp.tolist())
     if proposal_only:
         request["inspect_all_candidates"] = True
     training_scene = None if table_only else getattr(args, "_genx_training_scene", None)

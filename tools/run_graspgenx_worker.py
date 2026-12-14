@@ -151,7 +151,7 @@ def main():
         def observe_model_points(model_points, inner_center):
             origin = center + inner_center.detach().cpu().numpy()
             if adapter is not None:
-                adapter.begin_pass(origin)
+                adapter.begin_pass(origin, model_points.detach().cpu().numpy())
             if training_meta is None:
                 return
             value = model_points.detach().cpu().numpy().astype(np.float32)

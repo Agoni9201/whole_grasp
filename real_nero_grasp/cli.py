@@ -443,9 +443,16 @@ def parse_args():
                    help="Per-pass score cap, applied after the table screen with --graspgenx-table-first")
     p.add_argument("--graspgenx-table-first", action="store_true",
                    help="Sample twice, table-screen before each Top-K, and check all eligible native routes before Nero refinement")
-    p.add_argument("--genx-adapter-model", choices=("E0", "E1", "E2", "E3"), default="E0")
-    p.add_argument("--genx-adapter-lambda-position", type=float, default=0.75)
-    p.add_argument("--genx-adapter-lambda-rotation", type=float, default=0.75)
+    p.add_argument(
+        "--genx-adapter-model",
+        choices=("B0", "B1", "B2", "B3_global", "B3_local", "Ours"),
+        default="B0",
+        help="Real-robot GenX experiment group: B0 (pure GenX), B1 (GenX + J15 online guidance), "
+             "B2 (Stage 1 residual adapter), B3_global (Stage 2A global distillation), "
+             "B3_local (Stage 2B1 local SDF distillation), Ours (Stage 1 adapter + J15 online guidance)",
+    )
+    p.add_argument("--genx-adapter-lambda-position", type=float, default=1.0)
+    p.add_argument("--genx-adapter-lambda-rotation", type=float, default=1.0)
     p.add_argument("--graspgenx-table-margin", type=float, default=0.005)
     p.add_argument("--graspgenx-table-path-margin", type=float, default=None,
                    help="GenX CAD-to-table path clearance in metres, independent of the initial table screen")

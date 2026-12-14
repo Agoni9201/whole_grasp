@@ -1,0 +1,182 @@
+{
+  "scenes": [
+    {
+      "archive": "data/banana/scene_0001.zip",
+      "scene_id": "2026-11-21_19-32-09_933251_p395962/scene_0001",
+      "object_class": "banana",
+      "raw": 128,
+      "retained": 40,
+      "table": {
+        "fail": 113,
+        "pass": 15
+      },
+      "refined": 25,
+      "refined_per_candidate": {
+        "2026-11-21_19-32-09_933251_p395962/scene_0001:g16": 18,
+        "2026-11-21_19-32-09_933251_p395962/scene_0001:g36": 7
+      },
+      "ik_recheck": {
+        "pass": 25
+      },
+      "secondary_ik_recheck": {
+        "pass": 25
+      },
+      "recording_errors": [],
+      "point_clouds": {
+        "object_points": {
+          "shape": [
+            2684,
+            3
+          ],
+          "dtype": "float32",
+          "frame": "base_link",
+          "array_sha256_matches": true,
+          "file_sha256_matches": false,
+          "reconstructed_centered_array_sha256_matches": false,
+          "reconstructed_centered_mean_m": [
+            6.103563210402285e-10,
+            1.8348858432659654e-08,
+            1.1548191736210356e-08
+          ]
+        },
+        "environment_points": {
+          "shape": [
+            23755,
+            3
+          ],
+          "dtype": "float32",
+          "frame": "base_link",
+          "array_sha256_matches": true,
+          "file_sha256_matches": false
+        }
+      },
+      "passes": {
+        "0": {
+          "generated": 64,
+          "retained": 20,
+          "sample_indices_unique": true,
+          "topk_consistent_with_score": true
+        },
+        "1": {
+          "generated": 64,
+          "retained": 20,
+          "sample_indices_unique": true,
+          "topk_consistent_with_score": true
+        }
+      },
+      "camera_origin_matrix_max_error": 0.0,
+      "asset_tcp_asset_vs_capture_error_m_rad": [
+        0.0,
+        0.0
+      ],
+      "timestamp_monotonic_s": {
+        "request": 381325.74160496,
+        "generation_q_read_done": 381332.293888336,
+        "generation_started": 381332.296657689,
+        "planning_q_read_done": 381333.960117179
+      },
+      "generation_vs_planning_max_joint_delta_rad": 0.0001396263401595571,
+      "run_outcome": {
+        "status": "manual_collected",
+        "success": false,
+        "motion_sent": true,
+        "failure_stage": null,
+        "detail": "no_more_reachable_candidates",
+        "exception_type": null,
+        "exception_message": null
+      },
+      "manual_jog_stage_events": 134
+    },
+    {
+      "archive": "data/radish/scene_0001.zip",
+      "scene_id": "2026-11-21_20-39-34_469066_p421837/scene_0001",
+      "object_class": "radish",
+      "raw": 128,
+      "retained": 40,
+      "table": {
+        "fail": 109,
+        "pass": 19
+      },
+      "refined": 23,
+      "refined_per_candidate": {
+        "2026-11-21_20-39-34_469066_p421837/scene_0001:g1": 15,
+        "2026-11-21_20-39-34_469066_p421837/scene_0001:g22": 8
+      },
+      "ik_recheck": {
+        "pass": 23
+      },
+      "secondary_ik_recheck": {
+        "pass": 23
+      },
+      "recording_errors": [],
+      "point_clouds": {
+        "object_points": {
+          "shape": [
+            2986,
+            3
+          ],
+          "dtype": "float32",
+          "frame": "base_link",
+          "array_sha256_matches": true,
+          "file_sha256_matches": false,
+          "reconstructed_centered_array_sha256_matches": false,
+          "reconstructed_centered_mean_m": [
+            1.19924153940687e-10,
+            -4.279218313030242e-09,
+            2.3473321064670927e-09
+          ]
+        },
+        "environment_points": {
+          "shape": [
+            24910,
+            3
+          ],
+          "dtype": "float32",
+          "frame": "base_link",
+          "array_sha256_matches": true,
+          "file_sha256_matches": false
+        }
+      },
+      "passes": {
+        "0": {
+          "generated": 64,
+          "retained": 20,
+          "sample_indices_unique": true,
+          "topk_consistent_with_score": true
+        },
+        "1": {
+          "generated": 64,
+          "retained": 20,
+          "sample_indices_unique": true,
+          "topk_consistent_with_score": true
+        }
+      },
+      "camera_origin_matrix_max_error": 5.551115123125783e-17,
+      "asset_tcp_asset_vs_capture_error_m_rad": [
+        0.0,
+        0.0
+      ],
+      "timestamp_monotonic_s": {
+        "request": 385550.822382577,
+        "generation_q_read_done": 385557.704168093,
+        "generation_started": 385557.708031062,
+        "planning_q_read_done": 385559.705714887
+      },
+      "generation_vs_planning_max_joint_delta_rad": 0.00010471975511983089,
+      "run_outcome": {
+        "status": "internal_error",
+        "success": false,
+        "motion_sent": true,
+        "failure_stage": "motion:target_approach:manual_undo_jog",
+        "detail": null,
+        "exception_type": "MotionPreflightRejected",
+        "exception_message": "manual_undo_jog_live_preflight gripper_finger_+1 gets within 4.8mm of environment at sample 1; required >= 5.0mm"
+      },
+      "manual_jog_stage_events": 78
+    }
+  ],
+  "records": 48,
+  "ik_position_tolerance_m": 1e-05,
+  "ik_rotation_tolerance_rad": 1e-05,
+  "ik_discrepancies": []
+}
