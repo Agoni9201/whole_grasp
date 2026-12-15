@@ -271,6 +271,25 @@ class ActiveObservationSession:
             ))
             return report
 
+    def erase_cleared_obstacle(self, region_mask_or_points, *, reason: str = "obstacle_cleared",
+                               dilate_voxels: int = 1) -> int:
+        """Locally erase cleared-obstacle voxels while preserving other evidence and target_region."""
+        with self._lock:
+            erased = self.voxel_map.erase_region(
+                region_mask_or_points,
+                dilate_voxels=dilate_voxels,
+                non_target_only=True,
+            )
+            if self._genx_adapter is not None:
+                self._genx_adapter.invalidate()
+            self._reset_reasons.append(f"local_erase:{reason}")
+            if self._budget_full():
+                self._valid_observation_count = max(
+                    self.config.initial_views,
+                    min(self.config.max_total_views, self.config.initial_views + self.config.max_additional_views) - 1,
+                )
+            return erased
+
     def reset_after_scene_change(self, reason):
         """Clear evidence and budgets while preserving the fixed map geometry."""
         with self._lock:

@@ -13,7 +13,9 @@
 | **B2** | 残差 Adapter | ✓ | ✗ | `B2` | `weights/stage1_1207_reg/best.pt` |
 | **B3（全局蒸馏）** | 全局蒸馏 | ✓ | 离线蒸馏 | `B3_global` | `weights/stage2A_1207_reg_j15/best.pt` |
 | **B3（局部 SDF 蒸馏）** | 局部 SDF 蒸馏 | ✓ | 离线蒸馏 | `B3_local` | `weights/stage2B1_1207_reg_j15/best.pt` |
-| **Ours** | 残差 Adapter + 在线梯度引导 | ✓ | ✓ | `Ours` | `weights/stage1_1207_reg/best.pt` + 在线 J15 引导 |
+| **Ours** | Stage 1 残差（最后 5 步关闭）+ 在线梯度引导 | ✓ | ✓ | `Ours` | `weights/stage1_1207_reg/best.pt` + 在线 J15 引导 |
+
+自 2026-12-15 起，Ours 每轮从 19 去噪到 0。残差作用于 19 至 5，J15 作用于 16 至 5，最后 4 至 0 只运行原生 GenX。两轮共 40 次钩子调用（`applied_steps`），非零强度时加残差 30 次（`residual_steps`），引导 24 次（`guided_steps`）。每轮的 `residual_timesteps` 记录实际残差步。旧版 Ours 为全程残差。复现仿真强度需同时指定 `--genx-adapter-lambda-position 0.5 --genx-adapter-lambda-rotation 0.5`。
 
 > 默认残差强度为 `--genx-adapter-lambda-position 1.0 --genx-adapter-lambda-rotation 1.0`；如需测试不同强度（如 `0.5` 或 `0.75`），直接传参覆盖即可。`B1` 模式不使用 Adapter 残差，仅开启 J15 在线梯度引导。
 

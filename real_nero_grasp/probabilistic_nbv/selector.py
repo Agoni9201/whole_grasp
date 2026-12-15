@@ -695,13 +695,33 @@ def run_probabilistic_nbv_active_view(
             evidence_history.append(DepthEvidence(first.name, first.pose, first.depth, first.mask, first.intrinsics))
 
         def infer(version):
-            from ..graspgenx_integration import generate_graspgenx_candidates
+            from ..graspgenx_integration import (
+                adapter_options,
+                adapter_scene_context,
+                generate_graspgenx_candidates,
+            )
+            from .four_state_bridge import export_four_state_sdf
 
             inference_args = copy(args)
             inference_args._genx_training_scene = None
             cloud = hooks.transform_cloud(result.target_cloud, np.linalg.inv(grasp_pose) @ result.T_base_camera)
+            extra = {}
+            if adapter_options(inference_args) is not None:
+                extra["adapter_context"] = adapter_scene_context(
+                    arm,
+                    inference_args,
+                    result.target_cloud,
+                    result.motion_scene_cloud if result.motion_scene_cloud is not None else result.scene_cloud,
+                    result.T_base_camera,
+                    result.motion_environment_cloud,
+                    result.motion_environment_map,
+                )
+                if session is not None and len(points_base):
+                    extra["four_state_sdf"] = export_four_state_sdf(session.voxel_map, points_base)
             return generate_graspgenx_candidates(
-                cloud, grasp_pose, inference_args, run_dir / f"potential_{version}", proposal_only=True)
+                cloud, grasp_pose, inference_args, run_dir / f"potential_{version}",
+                proposal_only=True, **extra,
+            )
 
         adapter = None
         if not simulation_evidence and session_config.grasp_enabled and session_config.grasp_lambda > 0.0:
@@ -1072,5 +1092,18 @@ def run_probabilistic_nbv_active_view(
     if sim_clear_enabled:
         result = replace(result, center_observation=ActiveCenterObservation(
             last_capture.instance, last_capture.mask.astype(np.uint8)))
-    return replace(result, motion_sent=motion_sent, restore_ok=True,
-                   reason="fused" if result.used_multiview else "single_view")
+    final_four_state_sdf = None
+    final_voxel_map = None
+    if session is not None:
+        final_voxel_map = session.voxel_map
+        if len(points_base):
+            from .four_state_bridge import export_four_state_sdf
+            final_four_state_sdf = export_four_state_sdf(session.voxel_map, points_base)
+    return replace(
+        result,
+        motion_sent=motion_sent,
+        restore_ok=True,
+        reason="fused" if result.used_multiview else "single_view",
+        probabilistic_nbv_four_state_sdf=final_four_state_sdf,
+        probabilistic_nbv_voxel_map=final_voxel_map,
+    )

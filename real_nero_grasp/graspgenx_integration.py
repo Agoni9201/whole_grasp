@@ -190,7 +190,7 @@ def selected_mesh_table_clearance(pre_tcp, grasp_tcp, args):
 
 def generate_graspgenx_candidates(proposal_cloud, T_base_camera, args, out_dir, *,
                                  measured_target=None, runner=None, adapter_context=None,
-                                 proposal_only=False):
+                                 proposal_only=False, four_state_sdf=None):
     """Keep native-safe poses first, plus table-rejected poses for refinement only."""
     if args.topdown_grasp or args.fixed_rpy is not None or args.use_current_rpy or args.use_graspnet_depth_advance:
         raise ValueError("GraspGenX requires native orientation, no fixed RPY/topdown/depth override")
@@ -250,6 +250,20 @@ def generate_graspgenx_candidates(proposal_cloud, T_base_camera, args, out_dir, 
         request["adapter"] = dict(adapter, ik_urdf=str(Path(args.ik_urdf).resolve()),
                                   ik_base_link=args.ik_base_link, ik_tip_link=args.ik_tip_link,
                                   T_genx_asset_tcp=T_canonical_tcp.tolist())
+        if four_state_sdf is not None:
+            sdf_path = (folder / "four_state_sdf.npz").resolve()
+            np.savez(
+                sdf_path,
+                distances=np.asarray(four_state_sdf.distances, dtype=np.float32),
+                states=np.asarray(four_state_sdf.states, dtype=np.uint8),
+                origin=np.asarray(four_state_sdf.origin, dtype=np.float64),
+                base_to_voxel=np.asarray(four_state_sdf.base_to_voxel, dtype=np.float64),
+                last_voxel=np.asarray(four_state_sdf.last_voxel, dtype=np.int64),
+                basis=np.asarray(four_state_sdf.basis, dtype=np.float64),
+                voxel_size_m=np.asarray(float(four_state_sdf.voxel_size_m), dtype=np.float64),
+                table_plane=np.asarray(plane.to_list(), dtype=np.float64),
+            )
+            request["adapter"]["four_state_sdf_path"] = str(sdf_path)
     if proposal_only:
         request["inspect_all_candidates"] = True
     training_scene = None if table_only else getattr(args, "_genx_training_scene", None)

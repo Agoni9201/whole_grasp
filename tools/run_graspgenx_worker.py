@@ -265,6 +265,7 @@ def main():
         print(f"[graspgenx][table-first] {table_first_passes}", flush=True)
     if adapter is not None:
         payload["adapter"] = dict(adapter.metadata(), generation_seconds=generation_seconds)
+        payload["obstacle_sdf_source"] = adapter.obstacle_sdf_source
     if training_meta is not None or request.get("inspect_all_candidates"):
         # Record pre-top-k poses without checking poses discarded by the sampler.
         from real_nero_grasp.genx_training_log import all_raw_candidates

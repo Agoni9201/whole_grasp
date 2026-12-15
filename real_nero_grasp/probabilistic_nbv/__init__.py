@@ -1,6 +1,7 @@
 """Offline fixed-center observation candidates for probabilistic NBV."""
 
 from .candidate_views import CandidatePool, ObservationCandidate, load_candidate_pool
+from .four_state_bridge import FourStateSdfExport, FourStateVoxel, export_four_state_sdf
 from .geometry_gain import (
     CandidateGeometryScore,
     GeometryGainReport,
@@ -48,6 +49,9 @@ __all__ = [
     "CandidatePool",
     "ObservationCandidate",
     "load_candidate_pool",
+    "FourStateSdfExport",
+    "FourStateVoxel",
+    "export_four_state_sdf",
     "CandidateGeometryScore",
     "GeometryGainReport",
     "evaluate_distance_models_shared_visibility",

@@ -13,6 +13,52 @@ import numpy as np
 import torch
 
 
+def load_four_state_sdf_npz(path, device="cpu"):
+    """Load an exported physical base_link four-state SDF .npz into a MultiViewEvidenceField."""
+    path = Path(path)
+    try:
+        from genx_adapter.energy_guidance import MultiViewEvidenceField
+        from genx_adapter.four_state_sdf import VoxelState
+    except ImportError:
+        workspace_root = str(Path(__file__).resolve().parents[2])
+        if workspace_root not in sys.path:
+            sys.path.insert(0, workspace_root)
+        from genx_adapter.energy_guidance import MultiViewEvidenceField
+        from genx_adapter.four_state_sdf import VoxelState
+
+    with np.load(path, allow_pickle=False) as archive:
+        distances = np.asarray(archive["distances"], dtype=np.float32)
+        states = np.asarray(archive["states"], dtype=np.uint8)
+        origin = np.asarray(archive["origin"], dtype=np.float64)
+        base_to_voxel = np.asarray(archive["base_to_voxel"], dtype=np.float64)
+        last_voxel = np.asarray(archive["last_voxel"], dtype=np.int64)
+        basis = np.asarray(archive["basis"], dtype=np.float64)
+        voxel_size_m = float(archive["voxel_size_m"])
+
+    if distances.ndim != 3 or states.shape != distances.shape:
+        raise ValueError("four_state_sdf.npz distances and states must be matching 3D arrays")
+    if origin.shape != (3,) or base_to_voxel.shape != (3, 3) or last_voxel.shape != (3,) or basis.shape != (3, 3):
+        raise ValueError("four_state_sdf.npz geometry metadata has invalid shape")
+    if not np.isfinite(voxel_size_m) or voxel_size_m <= 0.0:
+        raise ValueError("four_state_sdf.npz voxel_size_m must be finite and positive")
+
+    volume = np.empty((6, *distances.shape), dtype=np.float32)
+    volume[0] = distances
+    gradient_xyz = np.gradient(volume[0], voxel_size_m, axis=(2, 1, 0))
+    np.einsum("ij,jzyx->izyx", basis.astype(np.float32), gradient_xyz, out=volume[1:4])
+    volume[4] = states == VoxelState.UNKNOWN
+    volume[5] = states == VoxelState.INFERRED_OCCUPIED
+    tensor_volume = torch.as_tensor(volume, device=device)
+    return MultiViewEvidenceField(
+        tensor_volume[0],
+        torch.as_tensor(states, device=device),
+        torch.as_tensor(origin, dtype=torch.float32, device=device),
+        torch.as_tensor(base_to_voxel, dtype=torch.float32, device=device),
+        torch.as_tensor(last_voxel, dtype=torch.float32, device=device),
+        tensor_volume,
+    )
+
+
 def _expected_stage1_features(features_base, obs_spec):
     return {
         **features_base,
@@ -82,6 +128,9 @@ class DenoisingAdapter:
         if model not in manifest["modes"] or model == "B0":
             raise ValueError(f"Unsupported active GenX Adapter mode: {model}")
         mode_spec = manifest["modes"][model]
+        cutoff = mode_spec.get("residual_s_min", 0)
+        if type(cutoff) is not int or cutoff != (5 if model == "Ours" else 0):
+            raise ValueError(f"Unexpected residual schedule for {model}")
         ckpt_key = mode_spec["checkpoint"]
         self.online_guidance = bool(mode_spec["online_guidance"])
 
@@ -170,6 +219,14 @@ class DenoisingAdapter:
         self.geometry = None
         self.local_geometry = None
         self.energy = None
+        self.four_state_sdf_path = options.get("four_state_sdf_path")
+        self._external_four_state_field = (
+            load_four_state_sdf_npz(self.four_state_sdf_path, device=device)
+            if self.four_state_sdf_path else None
+        )
+        self.obstacle_sdf_source = (
+            "nbv_four_state_voxel_map" if self._external_four_state_field is not None else "single_view_depth"
+        )
         self.report = dict(
             model=model,
             description=mode_spec["description"],
@@ -181,12 +238,14 @@ class DenoisingAdapter:
             local_geometry=self.needs_local_geo,
             lambda_position=self.position,
             lambda_rotation=self.rotation,
+            residual_s_min=cutoff,
             scene_dim=596 if self.adapter is not None else None,
             geometry_dim=84 if self.adapter is not None else None,
             time_dim=64 if self.adapter is not None else None,
             feature_version="stage1-1201" if self.adapter is not None else "online-j15-only",
             environment_frame="base_link",
             environment_source="MotionSafetyScene.environment_base",
+            obstacle_sdf_source=self.obstacle_sdf_source,
             passes=[],
         )
 
@@ -236,6 +295,7 @@ class DenoisingAdapter:
                 self.asset_tcp,
                 self.pregrasp_offset,
                 self.device,
+                field=self._external_four_state_field,
             )
         if self.online_guidance:
             self.energy = self.OnlineGraspEnergy.from_scene(
@@ -252,7 +312,8 @@ class DenoisingAdapter:
 
         self.conditions = None
         self.steps = []
-        self.report["passes"].append(dict(T_base_genx_centered_camera=transform.tolist(), timesteps=self.steps))
+        self.report["passes"].append(dict(T_base_genx_centered_camera=transform.tolist(),
+                                          timesteps=self.steps, residual_timesteps=[]))
 
     def _apply_residual(self, base, residual):
         if residual.shape != base.shape or base.shape[-1] != 6:
@@ -274,8 +335,9 @@ class DenoisingAdapter:
         noisy_work = noisy.detach().clone()
         base_work = base.detach().clone()
         obs_work = observation.detach().clone()
+        s = int(timestep)
 
-        if self.adapter is not None:
+        if self.adapter is not None and s >= self.report.get("residual_s_min", 0) and (self.position or self.rotation):
             if self.conditions is None:
                 geometry = self.geometry.to(obs_work).expand(len(noisy_work), -1)
                 self.conditions = torch.cat((obs_work[:, :512], geometry), dim=-1)
@@ -301,12 +363,13 @@ class DenoisingAdapter:
             if not torch.isfinite(residual).all():
                 raise ValueError("Adapter produced non-finite noise")
             corrected = self._apply_residual(base_work, residual)
+            self.report["passes"][-1]["residual_timesteps"].append(s)
         else:
             corrected = base_work
 
         if self.online_guidance:
             teacher = self.ONLINE_GUIDANCE
-            if teacher.s_min <= int(timestep) <= teacher.s_max:
+            if teacher.s_min <= s <= teacher.s_max:
                 x0, alpha = self.clean_estimate(self.genx, noisy_work, corrected, timestep)
                 step = self.GuidanceStep(
                     teacher.eta_pos,
@@ -325,7 +388,7 @@ class DenoisingAdapter:
 
         if not torch.isfinite(corrected).all():
             raise ValueError("Adapter produced non-finite noise")
-        self.steps.append(int(timestep))
+        self.steps.append(s)
         self.elapsed_s += perf_counter() - started
         return corrected
 
@@ -342,12 +405,17 @@ class DenoisingAdapter:
         expected = list(range(self.generator.num_diffusion_iters_eval - 1, -1, -1))
         if len(passes) != 2 or any(p["timesteps"] != expected for p in passes):
             raise RuntimeError("Adapter did not run on both native 20-step denoising passes")
+        active = self.adapter is not None and (self.position or self.rotation)
+        scheduled = [s for s in expected if active and s >= self.report.get("residual_s_min", 0)]
+        if any(p["residual_timesteps"] != scheduled for p in passes):
+            raise RuntimeError("Unexpected Adapter residual timesteps")
         if "condition" in passes[0] and passes[0]["condition"] == passes[1].get("condition"):
             passes[1].pop("condition")
             passes[1]["condition_from_pass"] = 0
         return dict(
             self.report,
             applied_steps=sum(len(p["timesteps"]) for p in passes),
+            residual_steps=sum(len(p["residual_timesteps"]) for p in passes),
             guided_steps=self.guided_steps,
             hook_seconds=self.elapsed_s,
         )

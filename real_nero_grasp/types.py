@@ -277,6 +277,8 @@ class ActiveViewResult:
     motion_environment_map: object = None
     center_observation: Optional[ActiveCenterObservation] = None
     feedback_decision: Optional[str] = None
+    probabilistic_nbv_four_state_sdf: object = None
+    probabilistic_nbv_voxel_map: object = None
 
 
 @dataclass(frozen=True)

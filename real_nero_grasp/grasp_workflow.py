@@ -1430,6 +1430,9 @@ def _plan_and_maybe_execute_grasp_impl(
                     scene_cloud if motion_scene_cloud is None else motion_scene_cloud,
                     T_base_camera, motion_environment_cloud, motion_environment_map,
                 )
+                nbv_four_state_sdf = getattr(args, "_probabilistic_nbv_four_state_sdf", None)
+                if nbv_four_state_sdf is not None:
+                    adapter_kwargs["four_state_sdf"] = nbv_four_state_sdf
             gg, rows = generate_graspgenx_candidates(
                 graspnet_target_cloud, T_base_camera, args, out_dir,
                 measured_target=target_cloud, **adapter_kwargs,

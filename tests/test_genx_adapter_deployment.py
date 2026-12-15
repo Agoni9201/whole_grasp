@@ -52,6 +52,8 @@ def test_manifest_checkpoints_exist_and_match_sha256():
     bundle = Path(__file__).resolve().parents[1] / "genx_adapter"
     manifest = json.loads((bundle / "MODEL_MANIFEST.json").read_text())
     assert set(manifest["modes"]) == {"B0", "B1", "B2", "B3_global", "B3_local", "Ours"}
+    for name, spec in manifest["modes"].items():
+        assert spec.get("residual_s_min", 0) == (5 if name == "Ours" else 0)
     for name, info in manifest["checkpoints"].items():
         path = bundle / info["file"]
         assert path.is_file(), f"Missing checkpoint {name}: {path}"
@@ -120,6 +122,7 @@ def test_adapter_passes_real_timestep_and_cleans_hook_on_switch_and_error():
                     result = generator.diffusion_head(observation, torch.tensor(step), noisy)
                     torch.testing.assert_close(result[0], torch.tensor(expected))
         assert worker.metadata()["applied_steps"] == 40
+        assert worker.metadata()["residual_steps"] == 40
         assert worker.metadata()["guided_steps"] == 0
         assert not generator.diffusion_head._forward_hooks
 
@@ -129,6 +132,41 @@ def test_adapter_passes_real_timestep_and_cleans_hook_on_switch_and_error():
         generator.diffusion_head(observation, torch.tensor(19), noisy)
     assert not generator.diffusion_head._forward_hooks
     torch.testing.assert_close(generator.diffusion_head(observation, torch.tensor(19), noisy), torch.ones_like(noisy))
+
+    from genx_adapter.energy_guidance import ONLINE_GUIDANCE, GuidanceStep
+
+    for strength in (.5, 0.):
+        worker = attach(strength, strength, 2.)
+        worker.report.update(model="Ours", residual_s_min=5)
+        worker.online_guidance = True
+        worker.ONLINE_GUIDANCE, worker.GuidanceStep = ONLINE_GUIDANCE, GuidanceStep
+        worker.genx = None
+        worker.device = torch.device("cpu")
+        worker._external_four_state_field = None
+        worker.asset_tcp, worker.pregrasp_offset, worker.mesh_path = np.eye(4), .085, None
+        worker.LocalGeometry = SimpleNamespace(from_scene=lambda *a, **kw: SimpleNamespace(field=None))
+        worker.OnlineGraspEnergy = SimpleNamespace(from_scene=lambda *a, **kw: SimpleNamespace(tcp_local=None))
+        guided = []
+
+        def clean(genx, x, eps, t):
+            guided.append(int(t))
+            return -eps, torch.tensor(.5)
+
+        worker.clean_estimate = clean
+        worker.guidance_descent = lambda pose, *args: (pose, None, None)
+        with worker.installed():
+            for _ in range(2):
+                worker.begin_pass(center_camera, obj_local)
+                for step in range(19, -1, -1):
+                    result = generator.diffusion_head(observation, torch.tensor(step), noisy)
+                    expected = 1. + (2. * strength if step >= 5 else 0.)
+                    torch.testing.assert_close(result, torch.full_like(noisy, expected))
+        report = worker.metadata()
+        assert report["applied_steps"] == 40
+        assert report["residual_steps"] == (30 if strength else 0)
+        assert report["guided_steps"] == 24 and guided == list(range(16, 4, -1)) * 2
+        assert all(p["residual_timesteps"] == (list(range(19, 4, -1)) if strength else [])
+                   for p in report["passes"])
 
 
 def test_worker_handshake_sends_the_logged_joint_snapshot_and_world_points(tmp_path):

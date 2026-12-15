@@ -1,8 +1,10 @@
 """Fixed base_link log-odds grid and its geometry for probabilistic NBV."""
 
 from enum import IntEnum
+from numbers import Integral
 
 import numpy as np
+from scipy.ndimage import binary_dilation
 from scipy.special import expit
 
 from ..table_plane import TablePlane
@@ -56,6 +58,44 @@ class VoxelMap:
         for array in (self.log_odds, self.obs_count, self.occ_count, self.free_count, self.semantic_label):
             array.fill(0)
         self.version += 1
+
+    def erase_region(self, region_mask_or_points, *, dilate_voxels: int = 1, non_target_only: bool = True) -> int:
+        """Reset voxels inside a cleared region back to UNKNOWN without clearing the rest of the map."""
+        if not isinstance(dilate_voxels, Integral) or isinstance(dilate_voxels, bool) or dilate_voxels < 0:
+            raise ValueError("dilate_voxels must be a non-negative integer")
+        if not isinstance(non_target_only, bool):
+            raise ValueError("non_target_only must be a boolean")
+
+        arr = np.asarray(region_mask_or_points)
+        if arr.dtype == np.bool_ and arr.shape == self.shape:
+            mask = arr.copy()
+        else:
+            pts = np.asarray(region_mask_or_points, dtype=float)
+            if pts.ndim != 2 or pts.shape[1] != 3:
+                raise ValueError("region_mask_or_points must be a (X, Y, Z) bool mask or an (N, 3) point cloud")
+            mask = np.zeros(self.shape, dtype=bool)
+            if len(pts):
+                finite = np.isfinite(pts).all(axis=1)
+                if np.any(finite):
+                    idx = self.world_to_grid(pts[finite])
+                    valid = self.in_bounds(idx)
+                    if np.any(valid):
+                        ix, iy, iz = idx[valid].T
+                        mask[ix, iy, iz] = True
+
+        if dilate_voxels > 0 and np.any(mask):
+            mask = binary_dilation(mask, iterations=int(dilate_voxels))
+        if non_target_only:
+            mask &= (self.semantic_label != SemanticLabel.TARGET) & ~self.table_below_mask()
+
+        populated = (self.obs_count > 0) | (self.log_odds != 0) | (self.semantic_label != SemanticLabel.UNKNOWN)
+        effective = mask & populated
+        erased = int(np.count_nonzero(effective))
+        if erased > 0:
+            for array in (self.log_odds, self.obs_count, self.occ_count, self.free_count, self.semantic_label):
+                array[effective] = 0
+            self.version += 1
+        return erased
 
     def probabilities(self):
         return expit(self.log_odds)

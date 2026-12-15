@@ -28,7 +28,8 @@
       "online_guidance": false
     },
     "Ours": {
-      "description": "Stage 1 residual adapter + J15 online gradient guidance",
+      "description": "Stage 1 residual at s=19..5 + J15 online guidance at s=16..5",
+      "residual_s_min": 5,
       "checkpoint": "stage1_1207_reg",
       "online_guidance": true
     }
