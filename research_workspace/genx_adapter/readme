@@ -1,0 +1,475 @@
+启动训练
+cd /home/yxdw/project
+
+genx_adapter/.venv-m0/bin/python -m genx_adapter.train \
+  --config genx_adapter/configs/adapter.yaml \
+  --output genx_adapter/outputs/adapter_run01
+
+
+默认依次跑固定小样本过拟合、两折留场景验证、全部 48 条重新拟合。每次使用新的输出目录
+
+
+参数在/home/yxdw/project/genx_adapter/configs/adapter.yaml修改
+
+| 参数 | 默认值 | 用途 |
+|---|---:|---|
+| `lr` | `0.0003` | 学习率 |
+| `batch_size` | `8` | 每批抓姿数量 |
+| `epochs` | `40` | 每阶段训练轮数 |
+| `overfit_steps` | `120` | 固定小批次检查步数 |
+| `position_weight` | `1.0` | 位置残差损失权重 |
+| `rotation_weight` | `1.0` | 旋转残差损失权重 |
+
+
+训练时查看 loss
+cd /home/yxdw/project
+
+genx_adapter/.venv-m0/bin/tensorboard \
+  --logdir genx_adapter/outputs --host 127.0.0.1 --port 6006
+
+
+浏览器打开 http://127.0.0.1:6006，查看各折的 train_loss、`val_loss`、`position_mse`、`rotation_mse`。终端逐轮打印，结束后自动生成 loss_curves.png。
+
+每折的 *_best.pt 保存最低验证 loss 的权重。全量训练的 adapter.pt 保存末轮权重，该阶段没有独立验证集。训练 loss 因每轮重采时间步和噪声会波动；验证 loss 使用固定输入。
+
+
+---
+
+当前第二轮 E2 / E3 训练与测试操作说明（2026-11-25 补充）
+
+以上原有内容保留，描述的是旧 M1 / 48 条数据流程。以下对应当前 63 条训练、5 条验证、1 条独立测试的流程。
+旧配置 adapter.yaml 用于旧 M1；当前第二轮使用 round2_e2.yaml 和 round2_e3.yaml。
+当前 E2、E3 已完成训练。如果现在只想比较生成抓姿的可行率，直接执行第五部分，无需重新训练。
+
+一、训练程序、测试程序分别在哪里
+
+所有命令从 /home/yxdw/project 启动，使用项目内的 genx_adapter/.venv-m0/bin/python。
+带包内相对导入的程序通过 python -m genx_adapter.模块名 启动，不直接执行 python genx_adapter/train.py。
+
+| 用途 | 实际程序路径 | 启动入口 |
+|---|---|---|
+| 训练去噪残差 Adapter | /home/yxdw/project/genx_adapter/train.py | python -m genx_adapter.train |
+| 完整20步扩散推理，生成候选 | /home/yxdw/project/genx_adapter/round2.py | python -m genx_adapter.round2 generate |
+| CAD桌面与终点IK离线评估 | /home/yxdw/project/genx_adapter/round2.py | python -m genx_adapter.round2 evaluate |
+| 用验证集锁定模型与λ | /home/yxdw/project/genx_adapter/round2.py | python -m genx_adapter.round2 select |
+| 汇总已有实验结果、生成报告 | /home/yxdw/project/genx_adapter/round2.py | python -m genx_adapter.round2 report |
+| FiLM Conditional ResMLP网络定义 | /home/yxdw/project/genx_adapter/model.py | 由训练、推理程序导入 |
+| Dataset读取与环境等条件构造 | /home/yxdw/project/genx_adapter/data.py | 由训练、推理程序导入 |
+| 中文loss概览 | /home/yxdw/project/genx_adapter/tensorboard_zh.py | python -m genx_adapter.tensorboard_zh --serve |
+
+本 readme 中的“测试”指加载已训练的权重进行抓姿生成和可行性评估。generate、evaluate、select、report 都不会训练网络。
+train.py 只更新694,662个Adapter参数；GenX生成器、物体/夹爪编码器和Discriminator冻结。
+
+二、数据集在哪里
+
+当前清洗数据目录为 /home/yxdw/project/genx_adapter/outputs/clean_20261124/。
+
+| 数据文件 | 用途 |
+|---|---|
+| manifest.json | 数据入口，记录场景、split、源ZIP路径、内部前缀、哈希和特征约定 |
+| A_clean_targets.jsonl | 69条可靠干净目标的索引，包含训练/验证/测试归属及原始候选关联 |
+| B_failure_correction_pairs.jsonl | 失败→可靠人工修正配对，暂不直接混入普通噪声MSE监督 |
+| C_failed_candidates.jsonl | 明确失败的原始候选，不作为干净训练目标 |
+| D_quarantine.jsonl | 待复核、unknown或缺少证据的数据，不作为干净训练目标 |
+| scene_statistics.json、summary.json | 逐场与汇总统计 |
+| loading_verification.json | 与现有M1 Dataset兼容的加载验证记录 |
+
+| 集合 | A类姿态数 | 有合格目标的场景数 | 用途 |
+|---|---:|---:|---|
+| train | 63 | 6 | 更新Adapter参数 |
+| validation | 5 | 1 | 验证loss、选checkpoint和λ |
+| test | 1 | 1 | 配置确定后的独立评估，不参与选择 |
+
+同一场景、原始候选及其多个人工修正版本不跨集合。A清单总共69条，不等于69条全部参与训练。
+
+原始采集ZIP及点云仍保存在下面的位置。manifest引用这些ZIP，不重复存放每条姿态的点云，运行时应保留这些源文件。
+
+```text
+/home/yxdw/project/data/
+├── banana/scene_0001.zip
+├── radish/scene_0001.zip
+├── radish/radish_genx_residual.zip
+├── cucumber/cucumber_genx_residual.zip
+└── tomato/tomato_genx_residual.zip
+```
+
+训练配置中的数据路径为：
+
+```yaml
+data: genx_adapter/outputs/clean_20261124/manifest.json
+audit: genx_adapter/outputs/clean_20261124/A_clean_targets.jsonl
+```
+
+data.py按manifest中的split读取数据并校验哈希。不要直接修改已审计的JSONL或混入C/D类样本；新的数据版本应使用新的清洗输出目录。
+当前round2.py是本轮实验入口，预检明确要求63/5/1划分；它不是任意新数据集的通用基准入口。
+
+三、训练超参数在哪里改
+
+E2从零初始化Adapter，配置在 /home/yxdw/project/genx_adapter/configs/round2_e2.yaml。
+E3加载原48条M1权重继续微调，配置在 /home/yxdw/project/genx_adapter/configs/round2_e3.yaml。
+E3只加载Adapter参数，AdamW优化器重新建立；它不加载E2权重。
+
+| YAML字段 | 命令行覆盖参数 | E2当前值 | E3当前值 |
+|---|---|---|---|
+| training.lr | --lr | 0.0003 | 0.0001 |
+| training.batch_size | --batch-size | 8 | 8 |
+| training.epochs | --epochs | 300 | 300 |
+| training.early_stopping_patience | --early-stopping-patience | 30 | 30 |
+| training.weight_decay | --weight-decay | 0.0001 | 0.0001 |
+| training.grad_clip | --grad-clip | 1.0 | 1.0 |
+| training.position_weight | --position-weight | 1.0 | 1.0 |
+| training.rotation_weight | --rotation-weight | 1.0 | 1.0 |
+| training.lr_scheduler | --lr-scheduler | plateau | plateau |
+| training.lr_patience | --lr-patience | 10 | 10 |
+| training.lr_factor | --lr-factor | 0.5 | 0.5 |
+| training.min_lr | --min-lr | 0.000001 | 0.000001 |
+| training.seed | --seed | 42 | 42 |
+| init_weights | --init-weights | 不设置 | genx_adapter/outputs/m1/adapter.pt |
+| device | --device | cuda | cuda |
+| stage | --stage | experiment | experiment |
+
+在YAML的training下面修改相应字段，命令行同名参数优先于YAML。
+epoch=300是上限，连续30轮验证总损失未改善会提前停止。plateau按验证总损失衰减学习率。
+训练每批重新随机采样扩散时间步和噪声；验证使用固定时间步/噪声，当前为5条目标×20步=100个输入。
+训练与验证的loss都是位置残差MSE和旋转残差MSE的加权和。人工位姿修正量不直接作为噪声残差标签。
+
+可以只打印最终配置，不加载GenX、不训练：
+
+```bash
+cd /home/yxdw/project
+
+genx_adapter/.venv-m0/bin/python -m genx_adapter.train \
+  --config genx_adapter/configs/round2_e2.yaml --print-config
+
+genx_adapter/.venv-m0/bin/python -m genx_adapter.train \
+  --config genx_adapter/configs/round2_e3.yaml --print-config
+```
+
+例如临时覆盖学习率时，在启动命令中增加 --lr 0.0002 即可，不需要改训练源码。
+只调整训练超参数时保持model.py、特征维数和原双Scheduler不变。
+
+四、训练启动指令（仅开展新训练时执行）
+
+当前 outputs/round2/E2 和 outputs/round2/E3 已有训练结果，不能作为新训练输出目录。
+下面使用新的 round2_next 目录举例。如果该目录下对应实验已存在，请再换新名称，程序会拒绝覆盖。
+先运行E2，结束后再运行E3；两者都用相同63条train和5条validation，test不加入拟合。
+
+E2：从零训练Adapter。
+
+```bash
+cd /home/yxdw/project
+
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 \
+genx_adapter/.venv-m0/bin/python -u -m genx_adapter.train \
+  --config genx_adapter/configs/round2_e2.yaml \
+  --output genx_adapter/outputs/round2_next/E2
+```
+
+E3：从原M1 Adapter权重开始微调。
+
+```bash
+cd /home/yxdw/project
+
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 \
+genx_adapter/.venv-m0/bin/python -u -m genx_adapter.train \
+  --config genx_adapter/configs/round2_e3.yaml \
+  --output genx_adapter/outputs/round2_next/E3
+```
+
+每个输出目录的主要文件：
+
+| 文件 | 含义 |
+|---|---|
+| resolved_config.yaml | 本次实际训练参数 |
+| dataset_check.json | 数据划分与候选组审计 |
+| validation.csv | 每轮train/val总loss、位置/旋转MSE、范数、梯度及学习率 |
+| validation_diagnostics.jsonl | 各场景、原始候选组和扩散时间步的误差 |
+| validation_best.pt | 验证总loss最低的Adapter，推理优先使用此文件 |
+| validation_last.pt | 最后完成epoch的Adapter |
+| adapter.pt | 当前experiment流程中导出的最佳Adapter，与best参数一致 |
+| loss_curves.png、training_diagnostics.png、timestep_errors.png | 训练与验证曲线、优化诊断、时间步误差热图 |
+| tensorboard/ | 实时日志 |
+| metrics.json | 最优/最后轮结果、早停与GenX冻结验证 |
+
+注意：上面保留的旧M1段落中“adapter.pt为末轮”的说明只适用于旧refit流程；当前E2/E3的adapter.pt为验证最佳导出。
+现有E2最佳权重为 genx_adapter/outputs/round2/E2/validation_best.pt，第109轮。
+现有E3最佳权重为 genx_adapter/outputs/round2/E3/validation_best.pt，第68轮。
+
+五、测试指令：用已有E2/E3最佳权重生成抓姿，再检查可行率
+
+以下命令只推理和评估，不调用训练。使用现有round2/E2和round2/E3的最佳权重，不使用最后一轮权重。
+若以后测试新实验，请同时修改 --e2、--e3 及输出目录；避免将不同权重的结果混入同一次实验。
+
+第一步，完整20步扩散推理：
+
+```bash
+cd /home/yxdw/project
+
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 \
+genx_adapter/.venv-m0/bin/python -u -m genx_adapter.round2 generate \
+  --e2 genx_adapter/outputs/round2/E2/validation_best.pt \
+  --e3 genx_adapter/outputs/round2/E3/validation_best.pt \
+  --split selection \
+  --output genx_adapter/outputs/round2/best_inference_20261125/generation
+```
+
+该阶段只使用6个训练场景和1个验证场景，独立test场景暂不打开。
+固定种子42/43/44，每场每组128条（64条×2轮），原20步去噪；逐组检查相同初始噪声。
+E2和E3都比较λ=0.1、0.25、0.5、0.75、1.0，入口还会同时生成原GenX（λ=0）及旧E1 Adapter基线。
+共336组、43,008条候选。当前种子和λ列表定义在round2.py的SEEDS和STRENGTHS常量中，不在训练YAML中。
+
+第二步，等待第一步完成后，对生成结果进行CAD桌面与终点IK复核：
+
+```bash
+cd /home/yxdw/project
+
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 \
+genx_adapter/.venv-m0/bin/python -u -m genx_adapter.round2 evaluate \
+  --generation genx_adapter/outputs/round2/best_inference_20261125/generation/generation_manifest.json \
+  --output genx_adapter/outputs/round2/best_inference_20261125/evaluation \
+  --workers 8
+```
+
+--workers为CPU离线复核进程数，不改变候选预算。IK复核可能比GPU生成耗时更长。
+相同配置下，generate/evaluate可按完整组缓存继续未完成任务；修改权重或配置后应换输出目录。
+如果已经有同一任务正在运行，不要同时启动第二个进程写同一输出目录。
+
+结果文件：
+
+| 路径（相对本次best_inference_20261125目录） | 内容 |
+|---|---|
+| generation/generation_manifest.json | 推理配置、权重哈希、各组文件索引及完成状态 |
+| generation/runs/ | 各场景、种子、模型、λ的128条抓姿、原评分和逐步修正记录 |
+| evaluation/metrics.json | 每场每组的可行率、评分、多样性和耗时 |
+| evaluation/candidate_checks/ | 每条候选的CAD及终点IK结果，保留unknown |
+
+metrics.json中按每个run分别看下面三个范围，避免混用Top-40口径：
+
+| 字段 | 范围 |
+|---|---|
+| all128 | 全部128条候选 |
+| top40 | 原采集策略：每轮原评分Top-20，两个采样轮次合并40条 |
+| global_top40 | 全部128条中原GenX评分最高的40条 |
+
+重点比较 table_pass_rate（桌面通过率）、endpoint_ik_pass_rate（终点IK复现率）、joint_pass_rate（桌面与IK同时通过率）、joint_pass_count（双通过数量）、feasible_at_1、feasible_at_5。
+同时比较genx_score_mean、位置/旋转多样性和每个run的generation_seconds，避免只看可行率。
+终点IK仍使用M0.5有界SciPy URDF求解器及q_generation_start；未复现保留unknown，不等于数学不可达。
+完整环境碰撞和完整机械臂路径尚未复核时保持unknown，这些离线结果不等同于真机抓取成功。
+
+六、验证集选定配置后，再评估独立test场景
+
+先等待第五部分的评估完整结束，再运行select。它只使用validation的任务指标选择λ，训练场景用于诊断，test不参与选择。
+
+```bash
+cd /home/yxdw/project
+
+genx_adapter/.venv-m0/bin/python -m genx_adapter.round2 select \
+  --metrics genx_adapter/outputs/round2/best_inference_20261125/evaluation/metrics.json \
+  --output genx_adapter/outputs/round2/best_inference_20261125/selection.json
+```
+
+之后使用相同checkpoint文件，在独立test场景上运行锁定的λ，不再对test扫描或调参：
+
+```bash
+cd /home/yxdw/project
+
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 \
+genx_adapter/.venv-m0/bin/python -u -m genx_adapter.round2 generate \
+  --e2 genx_adapter/outputs/round2/E2/validation_best.pt \
+  --e3 genx_adapter/outputs/round2/E3/validation_best.pt \
+  --split test \
+  --selection genx_adapter/outputs/round2/best_inference_20261125/selection.json \
+  --output genx_adapter/outputs/round2/best_inference_20261125/test_generation
+
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 \
+genx_adapter/.venv-m0/bin/python -u -m genx_adapter.round2 evaluate \
+  --generation genx_adapter/outputs/round2/best_inference_20261125/test_generation/generation_manifest.json \
+  --output genx_adapter/outputs/round2/best_inference_20261125/test_evaluation \
+  --workers 8
+```
+
+独立测试结果在test_evaluation/metrics.json。当前只有1个留出测试场景，种子42/43/44是同一场景的三次采样，不是三个独立场景。
+
+七、查看中文loss概览
+
+已有round2/E2、round2/E3的曲线使用：
+
+```bash
+cd /home/yxdw/project
+genx_adapter/.venv-m0/bin/python -m genx_adapter.tensorboard_zh --serve
+```
+
+打开 http://127.0.0.1:6007，展开“01_主要误差”，查看训练/验证总损失、位置MSE和旋转MSE。
+如果训练使用第四部分的新round2_next目录，应指定对应日志来源：
+
+```bash
+cd /home/yxdw/project
+genx_adapter/.venv-m0/bin/python -m genx_adapter.tensorboard_zh \
+  --source genx_adapter/outputs/round2_next \
+  --output genx_adapter/outputs/round2_next_zh \
+  --port 6008 --serve
+```
+
+新实验概览地址为 http://127.0.0.1:6008。概览只读取已有日志，不启动训练。
+Smoothing为平滑系数，设为0看原始曲线；深浅线是平滑/原始值，不是E2/E3两组实验。
+
+更完整的训练、独立权重加载、零残差检查和实验报告命令见 /home/yxdw/project/genx_adapter/docs/ROUND2_TRAINING_GUIDE.md。
+
+
+---
+
+八、使用短名称激活现有Conda环境（2026-11-25 补充）
+
+已设置genx-adapter名称入口，现在在终端执行：
+
+```bash
+conda activate genx-adapter
+cd /home/yxdw/project
+python genx_adapter/scripts/analyze_lambda.py
+```
+
+激活后，本文命令中的genx_adapter/.venv-m0/bin/python均可简写为python。
+如果新终端提示找不到conda，先执行以下初始化，再激活：
+
+```bash
+source /home/yxdw/anaconda3/etc/profile.d/conda.sh
+conda activate genx-adapter
+```
+
+名称入口为 /home/yxdw/anaconda3/envs/genx-adapter，符号链接指向 /home/yxdw/project/genx_adapter/.venv-m0。
+环境实体仍保存在项目内，已有Python、依赖和原完整路径均保留，不需要重新安装。
+退出环境执行conda deactivate；查看环境列表执行conda env list。
+
+
+---
+
+九、手动lambda选择文件缺少E1时的处理（2026-11-25 补充）
+
+当前round2 generate --split test固定比较GenX、E1、E2、E3，锁定文件必须包含E1/E2/E3三个checkpoint哈希，以及四种方法的strength。
+原lambda_selection.json的E2、E3和manifest哈希均正确，但缺少E1的哈希及lambda，因此此前在启动推理前被拒绝。
+现已保留原文件，并另存兼容文件 genx_adapter/outputs/round2/lambda_selection.compat.json。
+兼容文件保留手动选择GenX=0、E2=0.75、E3=0.75，补齐E1=0.75作为同强度对照，并记录其真实checkpoint哈希。
+E1不是重新选定的部署配置；E2/E3的人工选择未改动。文件记录了现有验证结果及原选择文件的哈希，未使用独立test结果。
+
+测试生成输出路径与评估读取路径必须匹配：--output若为.../generation，清单才会位于.../generation/generation_manifest.json。
+以下命令使用已激活的genx-adapter环境。&&确保生成失败时不会继续调用评估。
+
+```bash
+cd /home/yxdw/project
+conda activate genx-adapter
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+
+python -u -m genx_adapter.round2 generate \
+  --e2 genx_adapter/outputs/round2/E2/validation_best.pt \
+  --e3 genx_adapter/outputs/round2/E3/validation_best.pt \
+  --split test \
+  --selection genx_adapter/outputs/round2/lambda_selection.compat.json \
+  --output genx_adapter/outputs/round2/test_evaluation_20261125/generation &&
+python -u -m genx_adapter.round2 evaluate \
+  --generation genx_adapter/outputs/round2/test_evaluation_20261125/generation/generation_manifest.json \
+  --output genx_adapter/outputs/round2/test_evaluation_20261125/evaluation \
+  --workers 8
+```
+
+本次为1个独立test场景、3个配对种子、4种方法，共12组，每组128条候选。
+结果文件为 genx_adapter/outputs/round2/test_evaluation_20261125/evaluation/metrics.json。
+这些命令只执行抓姿生成和离线检查，不训练任何模型。完整环境碰撞及完整路径尚未复核时仍保留unknown。
+
+
+---
+
+十、跨机器保存模型与真机接入文件（2026-11-25 补充）
+
+已整理核心迁移包：/home/yxdw/project/genx_adapter/outputs/deployment_transfer_20261125.tar.gz（约10.1MiB）。
+目录版：/home/yxdw/project/genx_adapter/outputs/deployment_transfer_20261125/。
+完整保存清单和另一台机器的加载检查命令见其中README_DEPLOYMENT.txt。
+本包保存49份文件的校验和，三份Adapter均已完成CPU独立重载探针验证，没有执行训练或机器人运动。
+
+| 方法 | 原始权重文件 | 含义 |
+|---|---|---|
+| E1 | genx_adapter/outputs/m1/adapter.pt | 原48条全量拟合第40轮基线，没有独立验证best文件 |
+| E2 | genx_adapter/outputs/round2/E2/validation_best.pt | 验证最优，第109轮 |
+| E3 | genx_adapter/outputs/round2/E3/validation_best.pt | 验证最优，第68轮 |
+
+三者共用genx_adapter/model.py中的同一网络。包内同时保存data.py、frozen_genx.py、infer.py及它们导入的辅助代码、权重加载探针、特征/架构/GenX身份、lambda配置、夹爪参考资产和依赖版本记录。
+无需为正常推理搬运优化器状态或TensorBoard日志；本包没有携带.venv-m0或Conda名称符号链接。
+
+大体积GenX底座未放入核心包，应另外保存当前本地whole-grasp/third_party/GraspGenX工程的对应版本，含完整源码、版本信息、Nero夹爪资产及以下文件：
+
+- ext/graspgenx_checkpoints/release/gen/epoch_736.pth
+- ext/graspgenx_checkpoints/release/gen/config.yaml
+- ext/graspgenx_checkpoints/release/dis/epoch_1056.pth
+- ext/graspgenx_checkpoints/release/dis/config.yaml
+
+两份原始checkpoint合计约1.7GB。另一台机器若已有相同文件，可按包内metadata/external_genx_files.json核对SHA256后复用。
+原模型、Discriminator和夹爪条件均与Adapter权重绑定，不能随意换成最新源码或不同夹爪配置。
+
+另需保留目标机器实际运行的whole_grasp工程、相机/TCP标定、桌面参数、实际IK/碰撞/路径规划配置和机器人驱动。
+nero_description.urdf用于IK及七轴限位归一化；nero_with_gripper.urdf用于夹爪canonical asset到TCP变换，两份文件及各自引用网格应按用途保留。
+
+重要：当前本地whole_grasp还未加载Adapter，引用的tools/run_graspgenx_worker.py也缺失于此快照。
+该核心包是文件和接口参考资料，不是已完成的真机控制部署。应在实际worker里加入实时物体特征、环境/桌面/起始关节条件与每步噪声残差接入，保留现有安全检查。
+仅保存.pt和model.py可以恢复Adapter计算，但不能让原实机流程自动启用Adapter。
+
+
+---
+
+十一、组会汇报材料（2026-11-27 补充）
+
+材料目录：genx_adapter/outputs/group_meeting_20261127/。
+PPT：GenX_Adapter_组会汇报_20261127.pptx，正文16页+附录3页，约15分钟。
+同时提供PDF、逐页讲稿与统计口径.txt、汇报数据_可复核.xlsx及高清图表。
+生成程序：genx_adapter/scripts/build_group_meeting_ppt.py，只读已有数据和实验结果，不训练或启动推理。
+
+
+---
+
+十二、固定训练300轮，关闭早停（2026-11-27 修订）
+
+此节替代上文关于当前E2/E3“连续30轮未改善即停止”的操作说明；此前的实验记录保留。
+genx_adapter/configs/round2_e2.yaml 和 round2_e3.yaml 已设置：
+
+```yaml
+training:
+  epochs: 300
+  early_stopping_patience: 0
+```
+
+0表示关闭早停。验证loss即使长期没有刷新最低值，也继续训练到第300轮。
+学习率plateau衰减仍保留，只调整学习率，不结束训练。
+validation_best.pt保存验证最优权重，validation_last.pt保存最后一轮权重；正常完成后，last就是第300轮。
+adapter.pt仍是best的独立导出，不自动等于第300轮权重。
+
+以下由用户自行执行，本次更新没有启动训练。先完成E2，再运行E3。
+这是重新运行各自的300轮实验，不是从旧E2第139轮或旧E3第98轮恢复优化器状态。
+新输出目录不覆盖历史权重、报告及组会材料。
+
+```bash
+cd /home/yxdw/project
+conda activate genx-adapter
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+
+python -u -m genx_adapter.train \
+  --config genx_adapter/configs/round2_e2.yaml \
+  --epochs 300 --early-stopping-patience 0 \
+  --output genx_adapter/outputs/round2_full300/E2
+
+python -u -m genx_adapter.train \
+  --config genx_adapter/configs/round2_e3.yaml \
+  --epochs 300 --early-stopping-patience 0 \
+  --output genx_adapter/outputs/round2_full300/E3
+```
+
+查看新实验的loss：
+
+```bash
+tail -f genx_adapter/outputs/round2_full300/E2/validation.csv
+```
+
+E3将上面的E2改为E3。TensorBoard使用新的日志根目录：
+
+```bash
+tensorboard --logdir genx_adapter/outputs/round2_full300 --host 127.0.0.1 --port 6008
+```
+
+浏览器打开 http://127.0.0.1:6008 。历史round2中的139轮/98轮曲线仍是旧实验，不能视作已经完成300轮。

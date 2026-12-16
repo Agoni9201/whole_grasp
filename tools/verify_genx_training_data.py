@@ -40,7 +40,10 @@ def verify_scene(directory):
             origin = np.asarray(meta["genx_model"]["model_input_origin_camera_m"])
             assert origin.shape == (3,) and np.isfinite(origin).all()
             local[:3, 3] = origin
-            np.testing.assert_allclose(centered, np.asarray(meta["T_base_camera"]) @ local, atol=1e-9, rtol=0)
+            # Tilted-table captures use the registered table frame inside the sampler.
+            model_frame = transform(meta["genx_model"].get("T_camera_model_frame", np.eye(4)))
+            np.testing.assert_allclose(centered, transform(meta["T_base_camera"]) @ model_frame @ local,
+                                       atol=1e-9, rtol=0)
     if "T_base_camera" in meta:
         transform(meta["T_base_camera"])
         transform(meta["T_genx_asset_tcp"])

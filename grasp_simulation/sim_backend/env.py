@@ -10,7 +10,7 @@ from scipy.spatial.transform import Rotation
 
 ASSETS = Path(__file__).resolve().parents[1] / "manipulator_grasp/assets"
 BASE_SCENE = ASSETS / "scenes/scene_nero_base.xml"
-HOME_Q = np.deg2rad([3.546, -.494, 4.357, 69.346, 2.379, -13.027, 75.])
+HOME_Q = np.deg2rad([3.546, -.494, 0., 69.346, 0., 0., 75.])
 SDK_TCP = np.array([.165, 0., -.025, 0., 0., 0.])
 OPTICAL_FLIP = np.diag([1., -1., -1., 1.])
 CAMERA = "orbbec_wrist_cam"

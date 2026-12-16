@@ -131,6 +131,24 @@ def test_object_cloud_restores_center_and_camera_rotation_into_base(tmp_path):
     assert verify_scene(scene.path)['object_points_frame'] == 'base_link'
 
 
+def test_verify_registered_model_frame_before_centering(tmp_path):
+    args, old, payload, *_ = scene_fixture(tmp_path)
+    scene = Scene(tmp_path / 'registered', args, old.arm, 'target')
+    scene.set_camera(old.camera)
+    payload = copy.deepcopy(payload)
+    payload['training_metadata']['T_camera_model_frame'] = [
+        [0., -1., 0., .01], [1., 0., 0., 0.], [0., 0., 1., 0.], [0., 0., 0., 1.]]
+    source = tmp_path / 'registered.npy'
+    np.save(source, np.zeros((150, 3), dtype=np.float32))
+    scene.generated(payload, source)
+    np.testing.assert_allclose(np.load(scene.path / 'object_points.npy')[0], [.21, .2, .8], atol=1e-6)
+    verify_scene(scene.path)
+    scene.meta['T_base_genx_centered_camera'][0][3] += .01
+    scene.flush()
+    with pytest.raises(AssertionError, match='Not equal'):
+        verify_scene(scene.path)
+
+
 @pytest.mark.parametrize('origin', [[.1, .2], [float('nan'), 0, 0]])
 def test_missing_or_invalid_origin_cannot_silently_put_object_at_zero(tmp_path, origin):
     args, old, payload, *_ = scene_fixture(tmp_path)
