@@ -51,9 +51,9 @@ def test_mode_settings_and_dual_zero_bypass(tmp_path, monkeypatch):
 def test_manifest_checkpoints_exist_and_match_sha256():
     bundle = Path(__file__).resolve().parents[1] / "genx_adapter"
     manifest = json.loads((bundle / "MODEL_MANIFEST.json").read_text())
-    assert set(manifest["modes"]) == {"B0", "B1", "B2", "B3_global", "B3_local", "Ours"}
+    assert set(manifest["modes"]) == {"B0", "B1", "B2", "B3_global", "B3_local", "Ours", "View80", "B1Protected", "A0"}
     for name, spec in manifest["modes"].items():
-        assert spec.get("residual_s_min", 0) == (5 if name == "Ours" else 0)
+        assert spec.get("residual_s_min", 0) == (5 if name in ("Ours", "A0") else 0)
     for name, info in manifest["checkpoints"].items():
         path = bundle / info["file"]
         assert path.is_file(), f"Missing checkpoint {name}: {path}"

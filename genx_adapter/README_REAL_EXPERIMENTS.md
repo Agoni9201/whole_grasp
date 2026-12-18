@@ -1,5 +1,7 @@
 # GenX Adapter 真机对照实验指南（B0 / B1 / B2 / B3 / Ours）
 
+**新版真机对照**　[View80、B1Protected、A0 的准备、自检与实验参数](../docs/VIEW80_EXPERIMENT.md)。新版请显式选择 View80，历史 Ours 的含义保持不变。
+
 本目录包含新版 `genx_adapter` 源码、核心权重（`weights/`）与校验清单（`MODEL_MANIFEST.json`），并已对接到真机推理入口（`real_nero_grasp/graspgenx_integration.py`、`tools/run_graspgenx_worker.py`、`tools/genx_adapter_inference.py`）。
 
 ## 1. 实验分组与命令行参数对照表

@@ -12,6 +12,7 @@ from scipy.spatial.transform import Rotation as R
 
 from .grasp_geometry import _axis_vector, _rotation_from_axis_constraints
 from .paths import PROJECT_ROOT
+from genx_adapter.experiment import PROFILES, check_result
 from .table_plane import TablePlane
 
 
@@ -19,8 +20,8 @@ class GenXAdapterError(RuntimeError):
     """An Adapter input or worker failure that must end this workflow."""
 
 
-ADAPTER_MODELS = ("B0", "B1", "B2", "B3_global", "B3_local", "Ours")
-GUIDED_MODELS = ("B1", "Ours")
+ADAPTER_MODELS = ("B0", "B1", "B2", "B3_global", "B3_local", "Ours", *PROFILES)
+GUIDED_MODELS = ("B1", "Ours", *PROFILES)
 
 
 def adapter_options(args):
@@ -37,6 +38,8 @@ def adapter_options(args):
     rot = float(args.genx_adapter_lambda_rotation)
     if not np.isfinite([pos, rot]).all() or min(pos, rot) < 0:
         raise ValueError("GenX Adapter strengths must be finite and nonnegative")
+    if model in PROFILES and not pos == rot == PROFILES[model].strength:
+        raise ValueError(f"{model} requires both strengths set to {PROFILES[model].strength}")
     if pos == rot == 0 and model not in GUIDED_MODELS:
         return None
     return dict(model=model, lambda_position=pos, lambda_rotation=rot)
@@ -69,6 +72,11 @@ def graspgenx_worker_launch(args, *worker_args):
         raise FileNotFoundError(f"GraspGenX worker Python missing: {python}")
     env = os.environ.copy()
     env.update(PYTHONNOUSERSITE="1", OMP_NUM_THREADS="4", MKL_NUM_THREADS="4")
+    if getattr(args, "genx_adapter_model", None) in PROFILES:
+        # The Nero worker resolves its own assets. Avoid upstream import-time downloads.
+        root = PROJECT_ROOT / "third_party/GraspGenX"
+        env.setdefault("GRASPGENX_GRIPPER_CFG_DIR", str(root))
+        env["GRASPGENX_CHECKPOINT_DIR"] = str(root / "ext/graspgenx_checkpoints")
     env.pop("PYTHONPATH", None)
     env.pop("PYTHONHOME", None)
     command = [str(python), str(PROJECT_ROOT / "tools/run_graspgenx_worker.py"), *worker_args]
@@ -245,6 +253,10 @@ def generate_graspgenx_candidates(proposal_cloud, T_base_camera, args, out_dir, 
         request["physical_T_base_camera"] = T_base_camera.tolist()
     adapter = adapter_options(args)
     if adapter is not None:
+        if adapter["model"] in PROFILES:
+            request["physical_table_plane_base"] = plane.to_list()
+            request["physical_T_base_camera"] = T_base_camera.tolist()
+            request["grasp_reverse_pregrasp_search"] = bool(getattr(args, "grasp_reverse_pregrasp_search", False))
         if adapter_context is None:
             raise GenXAdapterError("Adapter requires a measured scene and joint feedback")
         request["adapter"] = dict(adapter, ik_urdf=str(Path(args.ik_urdf).resolve()),
@@ -307,6 +319,11 @@ def generate_graspgenx_candidates(proposal_cloud, T_base_camera, args, out_dir, 
     data = json.loads(output.read_text())
     if data.get("source") != f"GraspGenX diffusion, {asset_name}":
         raise RuntimeError("[graspgenx] unexpected worker output")
+    if adapter and adapter["model"] in PROFILES:
+        try:
+            check_result(adapter["model"], data.get("adapter"))
+        except (ValueError, KeyError, TypeError) as exc:
+            raise GenXAdapterError("Experiment worker returned an incompatible result") from exc
     if table_first and len(data.get("table_first_passes", ())) != 2:
         raise RuntimeError("[graspgenx] table-first request did not return two sampling passes")
     if tilted:
@@ -327,7 +344,23 @@ def generate_graspgenx_candidates(proposal_cloud, T_base_camera, args, out_dir, 
         sys.path.insert(0, grasp_api)
     from graspnetAPI import Grasp
     native = [candidate for candidate in data["candidates"] if candidate["table_safe"]]
-    if raw_candidates or table_first:
+    experiment = adapter is not None and adapter["model"] in PROFILES and not raw_candidates
+    if experiment:
+        from .experiment_policy import rank_native
+        cloud = points if measured_target is None else np.asarray(measured_target.points)
+        target_base = cloud @ T_base_camera[:3, :3].T + T_base_camera[:3, 3]
+        clear = getattr(args, "_experiment_clear", False)
+        environment = None
+        if clear:
+            environment = np.load(folder / "adapter_environment_base.npy", allow_pickle=False)
+        rank_native(native, target_base, plane.to_list(), T_base_camera, environment,
+                    T_canonical_tcp, args)
+        (folder / "experiment_rank.json").write_text(json.dumps([
+            dict(index=r["index"], raw=r["score"], priority=r["experiment_priority"],
+                 sweep_risk=r.get("experiment_sweep_risk")) for r in native], allow_nan=False))
+        if not table_first:
+            native = native[:int(args.manual_topk)]
+    elif raw_candidates or table_first:
         native.sort(key=lambda candidate: -float(candidate["score"]))
     else:
         native = native[:int(args.manual_topk)]
@@ -384,6 +417,9 @@ def generate_graspgenx_candidates(proposal_cloud, T_base_camera, args, out_dir, 
             "genx_contact_advance_m": 0.0 if auto_advance or raw_candidates else float(args.graspgenx_contact_advance),
             "genx_contact_advance_mode": advance_mode,
         })
+        if "experiment_priority" in candidate:
+            rows[-1].update(experiment_priority=candidate["experiment_priority"],
+                            priority=candidate["experiment_priority"])
         if table_first:
             rows[-1]["genx_sampler_pass"] = int(candidate["sampler_pass"])
     if not rows:

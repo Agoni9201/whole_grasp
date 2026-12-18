@@ -443,16 +443,19 @@ def parse_args():
                    help="Per-pass score cap, applied after the table screen with --graspgenx-table-first")
     p.add_argument("--graspgenx-table-first", action="store_true",
                    help="Sample twice, table-screen before each Top-K, and check all eligible native routes before Nero refinement")
+    p.add_argument("--experiment-vlm", action="store_true",
+                   help="Allow the existing VLM clearance service for View80/B1Protected/A0 only")
+    from genx_adapter.experiment import PROFILES
     p.add_argument(
         "--genx-adapter-model",
-        choices=("B0", "B1", "B2", "B3_global", "B3_local", "Ours"),
+        choices=("B0", "B1", "B2", "B3_global", "B3_local", "Ours", *PROFILES),
         default="B0",
         help="Real-robot GenX experiment group: B0 (pure GenX), B1 (GenX + J15 online guidance), "
              "B2 (Stage 1 residual adapter), B3_global (Stage 2A global distillation), "
-             "B3_local (Stage 2B1 local SDF distillation), Ours (Stage 1 adapter + J15 online guidance)",
+             "B3_local (Stage 2B1 local SDF distillation), Ours (Stage 1 adapter + J15 online guidance), View80/B1Protected/A0 (fixed profiles)",
     )
-    p.add_argument("--genx-adapter-lambda-position", type=float, default=1.0)
-    p.add_argument("--genx-adapter-lambda-rotation", type=float, default=1.0)
+    p.add_argument("--genx-adapter-lambda-position", type=float, default=None)
+    p.add_argument("--genx-adapter-lambda-rotation", type=float, default=None)
     p.add_argument("--graspgenx-table-margin", type=float, default=0.005)
     p.add_argument("--graspgenx-table-path-margin", type=float, default=None,
                    help="GenX CAD-to-table path clearance in metres, independent of the initial table screen")
@@ -1322,6 +1325,12 @@ def parse_args():
                 or args.motion_gripper_fringe_max_depth <= args.min_depth
                 or args.motion_gripper_fringe_free_depth_margin <= .010):
             p.error("gripper fringe distances must be finite and positive; max depth must exceed min depth and the free-depth margin must exceed 10mm")
+    profile = PROFILES.get(args.genx_adapter_model)
+    if args.experiment_vlm and profile is None:
+        p.error("--experiment-vlm requires View80/B1Protected/A0")
+    for field in ("genx_adapter_lambda_position", "genx_adapter_lambda_rotation"):
+        if getattr(args, field) is None:
+            setattr(args, field, profile.strength if profile else 1.0)
     from .graspgenx_integration import adapter_options
     try:
         adapter_options(args)

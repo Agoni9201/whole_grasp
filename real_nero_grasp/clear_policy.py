@@ -908,7 +908,10 @@ def maybe_clear_obstacles_before_active(
             return None
         chosen = actionable[0]
         round_number = clears_done + 1
-        if sim_strategy and args.execute and collision_evidence is None:
+        from genx_adapter.experiment import PROFILES
+        experiment = getattr(args, "genx_adapter_model", None) in PROFILES
+        if (sim_strategy and args.execute and collision_evidence is None
+                and (not experiment or getattr(args, "experiment_vlm", False))):
             from .vlm_clear_decision import assess_real_clear_candidates
 
             label = inst.get("requested_target_class", inst.get("label", "unknown"))
@@ -990,6 +993,7 @@ def maybe_clear_obstacles_before_active(
         save_target_visuals_fn(bgr, chosen["mask"], clear_inst, clear_dir)
         T_base_camera = T_base_camera_fn(arm, args)
         clear_plan_args = copy.copy(args)
+        clear_plan_args._experiment_clear = True
         clear_plan_args.target_class = clear_inst["class_label"]
         clear_plan_args._active_target_label = clear_inst["class_label"]
         # A validation-only pickup deliberately stops with the obstacle held

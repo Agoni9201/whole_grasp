@@ -101,13 +101,41 @@ def _verify_genx_identity(expected, generator, cfg, request, genx_root, file_sha
     return identity
 
 
+def validate_geometry(request):
+    plane = np.asarray(request.get("physical_table_plane_base"), dtype=float)
+    if (plane.shape != (4,) or not np.isfinite(plane).all() or plane[2] <= 0
+            or not np.isclose(np.linalg.norm(plane[:3]), 1., atol=1e-5, rtol=0)):
+        raise ValueError("Expected measured upward unit table plane")
+    offset, margin = request["pregrasp_offset"], request["table_margin"]
+    reverse = request.get("grasp_reverse_pregrasp_search", False)
+    if (type(reverse) is not bool or not np.isfinite([offset, margin]).all() or margin <= 0
+            or offset < 0 or reverse != (offset == 0)):
+        raise ValueError("Invalid experiment table clearance or pregrasp distance")
+
+
 class DenoisingAdapter:
+    profile = None
+
+    @staticmethod
+    def _manifest(bundle):
+        return json.loads((bundle / "MODEL_MANIFEST.json").read_text())
+
+    @staticmethod
+    def _load_checkpoint(path):
+        from genx_adapter.model import load_adapter
+        return load_adapter(path)
+
+    @staticmethod
+    def _expected_features(features, obs_spec):
+        return _expected_stage1_features(features, obs_spec)
+
     def __init__(self, generator, cfg, request, genx_root, bundle):
         bundle = Path(bundle)
         root = bundle.parent
         if str(root) not in sys.path:
             sys.path.insert(0, str(root))
 
+        from genx_adapter.experiment import PROFILES, A0_SHA
         from genx_adapter.data import FEATURES, scene_geometry
         from genx_adapter.energy_guidance import (
             GuidanceStep,
@@ -118,19 +146,32 @@ class DenoisingAdapter:
         )
         from genx_adapter.frozen_genx import file_sha256
         from genx_adapter.local_geometry import LocalGeometry
-        from genx_adapter.model import load_adapter
         from genx_adapter.obs_features import OBS_FEATURES_SPEC, compute_z_obs
         from genx_adapter.scripts.audit_compact import load_chain, read_pose
 
         options = request["adapter"]
         model = options["model"]
-        manifest = json.loads((bundle / "MODEL_MANIFEST.json").read_text())
+        manifest = self._manifest(bundle)
         if model not in manifest["modes"] or model == "B0":
             raise ValueError(f"Unsupported active GenX Adapter mode: {model}")
         mode_spec = manifest["modes"][model]
         cutoff = mode_spec.get("residual_s_min", 0)
-        if type(cutoff) is not int or cutoff != (5 if model == "Ours" else 0):
+        if type(cutoff) is not int or cutoff != (5 if model in ("Ours", "A0") else 0):
             raise ValueError(f"Unexpected residual schedule for {model}")
+        self.profile = PROFILES.get(model)
+        if self.profile:
+            expected = self.profile
+            if (mode_spec["checkpoint"] != expected.checkpoint or not mode_spec["online_guidance"]
+                    or mode_spec.get("table_projection") is not expected.protect
+                    or mode_spec.get("strength") != expected.strength
+                    or options["lambda_position"] != expected.strength
+                    or options["lambda_rotation"] != expected.strength
+                    or request.get("gripper_name") != "nero_2f_100" or request.get("opening_m") != .1
+                    or generator.num_diffusion_iters_eval != 20
+                    or (ONLINE_GUIDANCE.s_max, ONLINE_GUIDANCE.s_min, ONLINE_GUIDANCE.eta_pos,
+                        ONLINE_GUIDANCE.eta_rot, ONLINE_GUIDANCE.pivot_mode) != (16, 5, 3., 4.5, "tcp")):
+                raise ValueError("Experiment configuration differs from the frozen profile")
+            validate_geometry(request)
         ckpt_key = mode_spec["checkpoint"]
         self.online_guidance = bool(mode_spec["online_guidance"])
 
@@ -153,7 +194,13 @@ class DenoisingAdapter:
             # Loading instantiates Linear layers on CPU. Restore the native RNG
             # state before sampling, including when switching model weights.
             with torch.random.fork_rng(devices=[]):
-                adapter, meta = load_adapter(checkpoint_path)
+                if model == "View80":
+                    from genx_adapter.replay_model import load_view80
+                    adapter, meta = load_view80(checkpoint_path)
+                else:
+                    if model == "A0" and checkpoint_sha256 != A0_SHA:
+                        raise ValueError("Unexpected A0 checkpoint")
+                    adapter, meta = self._load_checkpoint(checkpoint_path)
             _verify_genx_identity(meta["genx"], generator, cfg, request, genx_root, file_sha256)
             if (
                 sum(p.numel() for p in adapter.parameters()) != ckpt_info["parameters"]
@@ -161,7 +208,9 @@ class DenoisingAdapter:
                 or (generator.num_object_dim, generator.output_dim, generator.pose_repr) != (512, 6, "mlp")
             ):
                 raise ValueError("Adapter and GenX feature dimensions do not match the checkpoint")
-            expected_features = _expected_stage1_features(FEATURES, OBS_FEATURES_SPEC)
+            expected_features = self._expected_features(FEATURES, OBS_FEATURES_SPEC)
+            if model == "View80":
+                expected_features["use_recorded_table_plane"] = True
             if meta["features"] != expected_features:
                 raise ValueError("Adapter scene features differ from Stage 1/2 training schema")
 
@@ -205,6 +254,9 @@ class DenoisingAdapter:
         self.table = (-float(plane[3]), float(request["table_margin"]))
         self.pregrasp_offset = float(request["pregrasp_offset"])
         self.mesh_path = genx_root / "assets/x_grippers" / request["gripper_name"] / "coll_mesh.obj"
+        if self.profile and self.profile.protect:
+            from genx_adapter.table_projection import _vertices
+            self.vertices = torch.as_tensor(_vertices(self.mesh_path), device=device, dtype=torch.float32)
         self.asset_tcp = read_pose(options["T_genx_asset_tcp"]) if "T_genx_asset_tcp" in options else None
         if (self.needs_local_geo or self.online_guidance) and self.asset_tcp is None:
             raise ValueError(f"Mode {model} requires T_genx_asset_tcp in adapter request")
@@ -249,8 +301,17 @@ class DenoisingAdapter:
             passes=[],
         )
 
+        if self.profile:
+            self.report.update(required_table_clearance_m=self.table[1], pregrasp_offset_m=self.pregrasp_offset,
+                               table_plane_base=self.table_plane.tolist(), plane_protection=self.profile.protect)
+
     def set_scene(self, state):
         self.joints = np.asarray(state["q_generation_start"]["value_rad"], dtype=float)
+        if self.profile:
+            if (self.joints.shape != (7,) or self.limits.shape != (7, 2) or not np.isfinite(self.joints).all()
+                    or (self.joints < self.limits[:, 0]).any() or (self.joints > self.limits[:, 1]).any()):
+                raise ValueError("Experiment requires measured joint feedback within URDF limits")
+            self.report["q_generation_start_rad"] = self.joints.tolist()
         self.environment = np.load(state["environment_base_path"], allow_pickle=False)
         if (
             self.environment.ndim != 2
@@ -315,6 +376,9 @@ class DenoisingAdapter:
         self.report["passes"].append(dict(T_base_genx_centered_camera=transform.tolist(),
                                           timesteps=self.steps, residual_timesteps=[]))
 
+        if self.profile:
+            self.report["passes"][-1].update(table_projection=[], j15_timesteps=[])
+
     def _apply_residual(self, base, residual):
         if residual.shape != base.shape or base.shape[-1] != 6:
             raise ValueError("Adapter requires matched 6D base noise and residual")
@@ -367,6 +431,15 @@ class DenoisingAdapter:
         else:
             corrected = base_work
 
+        if getattr(self, "profile", None) and s < 5 and self.profile.protect:
+            from genx_adapter.table_projection import project_table
+            current = self.report["passes"][-1]
+            corrected, count = project_table(
+                self.genx, self.vertices.to(noisy_work),
+                noisy_work.new_tensor(current["T_base_genx_centered_camera"]),
+                noisy_work.new_tensor(self.table_plane), self.pregrasp_offset,
+                self.table[1], noisy_work, corrected, timestep)
+            current["table_projection"].append(dict(step=s, count=count))
         if self.online_guidance:
             teacher = self.ONLINE_GUIDANCE
             if teacher.s_min <= s <= teacher.s_max:
@@ -385,6 +458,8 @@ class DenoisingAdapter:
                 improved, _, _ = self.guidance_descent(x0, energy, self.genx, step, self.energy.tcp_local)
                 corrected = (noisy_work - alpha.sqrt() * improved) / (1.0 - alpha).sqrt()
                 self.guided_steps += 1
+                if getattr(self, "profile", None):
+                    self.report["passes"][-1]["j15_timesteps"].append(s)
 
         if not torch.isfinite(corrected).all():
             raise ValueError("Adapter produced non-finite noise")

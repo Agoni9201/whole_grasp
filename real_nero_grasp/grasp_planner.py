@@ -2148,10 +2148,12 @@ def annotate_grasp_candidate_workflow_preflight(
     preflight_budget = max(
         int(getattr(args, "grasp_preflight_max_candidates", 12)), 1
     )
+    if eligible and all("experiment_priority" in r for r in eligible):
+        eligible.sort(key=lambda r: (-r["experiment_priority"], int(r["idx"])))
     if table_first:
         # Per-pass Top-K already bounded the native queue. The ordinary
         # candidate and early-success budgets still govern local refinement.
-        eligible.sort(key=lambda row: (-float(row["generator_score"]), int(row["idx"])))
+        eligible.sort(key=lambda row: (-float(row.get("experiment_priority", row["generator_score"])), int(row["idx"])))
         preflight_budget = len(eligible)
     budgeted_eligible = list(eligible[:preflight_budget])
     for row in eligible[preflight_budget:]:

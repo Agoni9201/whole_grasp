@@ -32,6 +32,30 @@
       "residual_s_min": 5,
       "checkpoint": "stage1_1207_reg",
       "online_guidance": true
+    },
+    "View80": {
+      "description": "View80 fixed paired comparison, J15 16..5",
+      "checkpoint": "view80",
+      "online_guidance": true,
+      "residual_s_min": 0,
+      "table_projection": true,
+      "strength": 0.5
+    },
+    "B1Protected": {
+      "description": "B1Protected fixed paired comparison, J15 16..5",
+      "checkpoint": null,
+      "online_guidance": true,
+      "residual_s_min": 0,
+      "table_projection": true,
+      "strength": 0.0
+    },
+    "A0": {
+      "description": "A0 fixed paired comparison, J15 16..5",
+      "checkpoint": "stage1_1207_reg",
+      "online_guidance": true,
+      "residual_s_min": 5,
+      "table_projection": false,
+      "strength": 0.5
     }
   },
   "checkpoints": {
@@ -89,6 +113,14 @@
         "local_geo_query_s1": true,
         "local_geo_pool": "flatten"
       }
+    },
+    "view80": {
+      "file": "weights/view80/e80.pt",
+      "sha256": "7134e870fe56102caab3578bfd87fef63a7b92c2d4a9c8d29ac9d72b60d8ecec",
+      "bytes": 2854665,
+      "parameters": 709638,
+      "epoch": 80,
+      "source_training_sha256": "41b45f6419c10f86ef97b4a45e0113b633f80d97c701d51b6f846d190aae77c2"
     }
   }
 }
