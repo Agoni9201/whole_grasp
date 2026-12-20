@@ -1,0 +1,20 @@
+# 所有相对路径均相对于启动命令所在目录，请在项目根目录运行。
+whole_grasp: whole-grasp
+genx_root: whole-grasp/third_party/GraspGenX
+data: data
+audit: genx_adapter/docs/M05_MANUAL_RECORDS.jsonl
+device: cuda
+
+# all = 小批次过拟合 + 两折留场景验证 + 全部48条单独重新拟合。
+# 也可选 overfit、folds、refit。
+stage: all
+training:
+  seed: 42
+  batch_size: 8
+  epochs: 40
+  overfit_steps: 120
+  lr: 0.0003
+  weight_decay: 0.0001
+  grad_clip: 1.0
+  position_weight: 1.0
+  rotation_weight: 1.0

@@ -1,52 +1,126 @@
 {
-  "format": "genx-adapter-transfer-v1",
-  "created_date": "2026-11-25",
-  "models": {
-    "E1": {
-      "file": "weights/E1/adapter.pt",
-      "sha256": "a891d395198eda4353877da88d56d84eb311ee0de33a16fbe85d0b6b6df54dda",
-      "bytes": 2795331,
-      "epoch": 40,
-      "selection": "legacy_full48_final_fit; no independent validation-best checkpoint",
-      "training_target_count": 48,
-      "parameters": 694662,
-      "probe": "probes/E1/load_probe.pt",
-      "source_file": "genx_adapter/outputs/m1/adapter.pt"
+  "format": "genx-adapter-real-experiments-v2",
+  "created_date": "2026-12-14",
+  "modes": {
+    "B0": {
+      "description": "Pure GenX baseline (no residual adapter, no online gradient guidance)",
+      "checkpoint": null,
+      "online_guidance": false
     },
-    "E2": {
-      "file": "weights/E2/validation_best.pt",
-      "sha256": "91b82373479bf5c2c60eeff95ac728db622414e7678b51af4e398600dfbd9bc0",
-      "bytes": 2798821,
-      "epoch": 109,
-      "selection": "minimum_validation_loss",
-      "training_target_count": 63,
-      "parameters": 694662,
-      "probe": "probes/E2/load_probe.pt",
-      "source_file": "genx_adapter/outputs/round2/E2/validation_best.pt"
+    "B1": {
+      "description": "Pure GenX + J15 online gradient guidance",
+      "checkpoint": null,
+      "online_guidance": true
     },
-    "E3": {
-      "file": "weights/E3/validation_best.pt",
-      "sha256": "9ce3b5aeb2c978b2b5129c1c8ff65a622bdf2941e1ea7cf8ec0d1dd3e1de746f",
-      "bytes": 2798885,
-      "epoch": 68,
-      "selection": "minimum_validation_loss",
-      "training_target_count": 63,
-      "parameters": 694662,
-      "probe": "probes/E3/load_probe.pt",
-      "source_file": "genx_adapter/outputs/round2/E3/validation_best.pt"
+    "B2": {
+      "description": "Stage 1 residual adapter only (no online guidance)",
+      "checkpoint": "stage1_1207_reg",
+      "online_guidance": false
+    },
+    "B3_global": {
+      "description": "Stage 2A global offline distillation (J15 teacher)",
+      "checkpoint": "stage2A_1207_reg_j15",
+      "online_guidance": false
+    },
+    "B3_local": {
+      "description": "Stage 2B1 local four-state SDF offline distillation (J15 teacher)",
+      "checkpoint": "stage2B1_1207_reg_j15",
+      "online_guidance": false
+    },
+    "Ours": {
+      "description": "Stage 1 residual at s=19..5 + J15 online guidance at s=16..5",
+      "residual_s_min": 5,
+      "checkpoint": "stage1_1207_reg",
+      "online_guidance": true
+    },
+    "View80": {
+      "description": "View80 fixed paired comparison, J15 16..5",
+      "checkpoint": "view80",
+      "online_guidance": true,
+      "residual_s_min": 0,
+      "table_projection": true,
+      "strength": 0.5
+    },
+    "B1Protected": {
+      "description": "B1Protected fixed paired comparison, J15 16..5",
+      "checkpoint": null,
+      "online_guidance": true,
+      "residual_s_min": 0,
+      "table_projection": true,
+      "strength": 0.0
+    },
+    "A0": {
+      "description": "A0 fixed paired comparison, J15 16..5",
+      "checkpoint": "stage1_1207_reg",
+      "online_guidance": true,
+      "residual_s_min": 5,
+      "table_projection": false,
+      "strength": 0.5
     }
   },
-  "shared_architecture": {
-    "hidden_dim": 256,
-    "condition_dim": 128,
-    "num_blocks": 3,
-    "scene_dim": 551,
-    "time_dim": 64,
-    "pose_dim": 6
-  },
-  "shared_code": "genx_adapter/model.py",
-  "external_genx_required": true,
-  "live_worker_integrated": false,
-  "existing_live_worker_path": "whole-grasp/tools/run_graspgenx_worker.py (missing from this local snapshot)",
-  "preserve_target_robot_safety_pipeline": true
+  "checkpoints": {
+    "stage1_1207_reg": {
+      "file": "weights/stage1_1207_reg/best.pt",
+      "sha256": "8263b9d4454a161b5890dc8ede28d026fc852d9c0b06397a035dc19b055e6d33",
+      "bytes": 2823299,
+      "epoch": 210,
+      "parameters": 700422,
+      "architecture": {
+        "hidden_dim": 256,
+        "condition_dim": 128,
+        "num_blocks": 3,
+        "scene_dim": 596,
+        "time_dim": 64,
+        "pose_dim": 6,
+        "dropout": 0.2,
+        "obj_dropout": 0.3
+      }
+    },
+    "stage2A_1207_reg_j15": {
+      "file": "weights/stage2A_1207_reg_j15/best.pt",
+      "sha256": "481dea7dda86ee3cefd797e154cb7f9f9bf3379f2f38cca6476d8db620935fd8",
+      "bytes": 2822787,
+      "epoch": 150,
+      "parameters": 700422,
+      "architecture": {
+        "hidden_dim": 256,
+        "condition_dim": 128,
+        "num_blocks": 3,
+        "scene_dim": 596,
+        "time_dim": 64,
+        "pose_dim": 6,
+        "dropout": 0.2,
+        "obj_dropout": 0.3
+      }
+    },
+    "stage2B1_1207_reg_j15": {
+      "file": "weights/stage2B1_1207_reg_j15/best.pt",
+      "sha256": "cd135464e7c5c3beca4a88205ef1244e290d112a42bad3e0e53c9c25730ef4a3",
+      "bytes": 3484907,
+      "epoch": 150,
+      "parameters": 865286,
+      "architecture": {
+        "hidden_dim": 256,
+        "condition_dim": 128,
+        "num_blocks": 3,
+        "scene_dim": 596,
+        "time_dim": 64,
+        "pose_dim": 6,
+        "dropout": 0.2,
+        "obj_dropout": 0.3,
+        "local_geo_dim": 128,
+        "local_geo_normalized": true,
+        "local_geo_query_s1": true,
+        "local_geo_pool": "flatten"
+      }
+    },
+    "view80": {
+      "file": "weights/view80/e80.pt",
+      "sha256": "7134e870fe56102caab3578bfd87fef63a7b92c2d4a9c8d29ac9d72b60d8ecec",
+      "bytes": 2854665,
+      "parameters": 709638,
+      "epoch": 80,
+      "source_training_sha256": "41b45f6419c10f86ef97b4a45e0113b633f80d97c701d51b6f846d190aae77c2"
+    }
+  }
 }

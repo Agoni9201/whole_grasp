@@ -205,6 +205,15 @@ def recommend_grasp_candidate(rows, args, *, annotate=True):
     if not rows:
         return None
 
+    if getattr(args, "graspgenx_table_first", False) and all("experiment_priority" in r for r in rows):
+        selected = min(rows, key=lambda row: (-row["experiment_priority"], int(row["idx"])))
+        if annotate:
+            for row in rows:
+                row["recommended_grasp"] = row is selected
+                row["recommendation_score"] = row["experiment_priority"]
+                row["recommended_reason"] = "experiment priority among executable routes"
+        return selected
+
     if getattr(args, "graspgenx_table_first", False):
         selected = min(rows, key=lambda row: (-float(row["generator_score"]), int(row["idx"])))
         if annotate:
@@ -466,6 +475,9 @@ def recommend_grasp_candidate(rows, args, *, annotate=True):
         if row.get("recommended_table_safe", None) is not False
     ]
     pool = table_safe_rows if table_safe_rows else rows
+    if all("experiment_priority" in r for r in pool):
+        for row in pool:
+            row["recommendation_score"] = row["experiment_priority"]
 
     recommended = max(
         pool,

@@ -1,5 +1,7 @@
 # whole-grasp
 
+**新版真机对照**　[View80、B1Protected、A0 的准备、自检与实验参数](docs/VIEW80_EXPERIMENT.md)。新版请显式选择 View80，历史 Ours 的含义保持不变。
+
 whole-grasp 是 Nero 七轴机械臂上的整段抓取与递送工程。它用腕部 RGB-D 相机看物体，完成分割、补看、抓取规划和执行，再把物体递到人手并判断能否松手。
 
 当前默认相机是腕部奥比 Gemini 330，配置在 [`config/pipeline_orbbec.yaml`](config/pipeline_orbbec.yaml)。早期香蕉对照使用过腕部 D435，那些记录不能直接代表现在的奥比结果。研究进度和哪些结论已经用真机验证，以 [`RESEARCH_STATUS.md`](RESEARCH_STATUS.md) 为准。

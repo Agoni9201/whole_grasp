@@ -556,8 +556,10 @@ class Scene:
     def generated(self, payload, object_file=None):
         model_meta = payload.get("training_metadata", {})
         self.meta["genx_model"] = model_meta
+        from genx_adapter.experiment import LEGACY_MODELS
         self.meta["genx_adapter"] = payload.get("adapter", dict(
-            model="E0", lambda_position=0., lambda_rotation=0., applied_steps=0))
+            model="E0" if getattr(self.args, "genx_adapter_model", "E0") in LEGACY_MODELS else "B0",
+            lambda_position=0., lambda_rotation=0., applied_steps=0))
         if object_file and Path(object_file).is_file():
             centered = points32(np.load(object_file, allow_pickle=False))
             origin = np.asarray(model_meta["model_input_origin_camera_m"], float)

@@ -149,8 +149,14 @@ def _generate(request, points, sampler, cfg, gripper_name, seed, preloaded,
     center = points.mean(axis=0)
     adapter = None
     generator = sampler.model.grasp_generator
+    legacy_adapter = False
     if request.get("adapter"):
-        from tools.genx_adapter_inference import DenoisingAdapter
+        from genx_adapter.experiment import LEGACY_MODELS
+        legacy_adapter = request["adapter"]["model"] in LEGACY_MODELS
+        if legacy_adapter:
+            from tools.genx_legacy_inference import DenoisingAdapter
+        else:
+            from tools.genx_adapter_inference import DenoisingAdapter
         adapter = DenoisingAdapter(generator, cfg, request, GENX, ROOT / "genx_adapter", cache=cache)
     training_meta = None
     training_outputs = []
@@ -177,8 +183,10 @@ def _generate(request, points, sampler, cfg, gripper_name, seed, preloaded,
     if training_meta is not None or adapter is not None:
         def observe_model_points(model_points, inner_center):
             origin = center + inner_center.detach().cpu().numpy()
-            if adapter is not None:
+            if legacy_adapter:
                 adapter.begin_pass(origin)
+            elif adapter is not None:
+                adapter.begin_pass(origin, model_points.detach().cpu().numpy())
             if training_meta is None:
                 return
             value = model_points.detach().cpu().numpy().astype(np.float32)
@@ -292,6 +300,8 @@ def _generate(request, points, sampler, cfg, gripper_name, seed, preloaded,
         print(f"[graspgenx][table-first] {table_first_passes}", flush=True)
     if adapter is not None:
         payload["adapter"] = dict(adapter.metadata(), generation_seconds=generation_seconds)
+        if not legacy_adapter:
+            payload["obstacle_sdf_source"] = adapter.obstacle_sdf_source
     if training_meta is not None or request.get("inspect_all_candidates"):
         # Record pre-top-k poses without checking poses discarded by the sampler.
         from real_nero_grasp.genx_training_log import all_raw_candidates

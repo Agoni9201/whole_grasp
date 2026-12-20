@@ -32,6 +32,13 @@ class StopPolicyConfig:
         if not isfinite(self.min_meaningful_gain) or self.min_meaningful_gain < 0:
             raise ValueError("min_meaningful_gain must be finite and nonnegative")
 
+    @classmethod
+    def unified_adaptive(cls, **overrides) -> "StopPolicyConfig":
+        """Unified adaptive stop preset that proceeds to grasp as soon as a safe grasp is ready."""
+        params = {"adaptive_stop_enabled": True}
+        params.update(overrides)
+        return cls(**params)
+
 
 @dataclass(frozen=True, slots=True)
 class StopEvaluation:

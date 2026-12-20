@@ -1044,11 +1044,13 @@ def maybe_clear_obstacles_before_active(
             return None
         chosen = actionable[0]
         round_number = clears_done + 1
-        # Compatibility for standalone legacy callbacks with neither a workflow
-        # nor an occlusion report. Real sessions only use the ranked first row.
-        if (sim_strategy and args.execute and after_observation and not missing_target_fallback
-                and collision_evidence is None and not managed
-                and args._last_target_occlusion is None):
+        from genx_adapter.experiment import PROFILES
+        experiment = getattr(args, "genx_adapter_model", None) in PROFILES
+        # Never override the obstacle identified from actual planning collisions.
+        legacy_callback = (not experiment and after_observation and not missing_target_fallback
+                           and not managed and args._last_target_occlusion is None)
+        if (sim_strategy and args.execute and collision_evidence is None
+                and (legacy_callback or (experiment and getattr(args, "experiment_vlm", False)))):
             from .vlm_clear_decision import assess_real_clear_candidates
 
             label = inst.get("requested_target_class", inst.get("label", "unknown"))
@@ -1143,6 +1145,8 @@ def maybe_clear_obstacles_before_active(
             # Use the ordinary guarded place/return planner even if startup skipped a move.
             clear_plan_args.skip_initial_move = False
             clear_plan_args.initial_joints_deg = np.rad2deg(args._empty_grasp_recovery_joints).tolist()
+        if experiment:
+            clear_plan_args._experiment_clear = True
         clear_plan_args.target_class = clear_inst["class_label"]
         clear_plan_args._active_target_label = clear_inst["class_label"]
         # A validation-only pickup deliberately stops with the obstacle held

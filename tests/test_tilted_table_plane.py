@@ -208,22 +208,29 @@ def test_registered_worker_report_keeps_physical_plane(tmp_path):
 
 
 def test_tilted_adapter_uses_base_geometry(monkeypatch):
-    from pathlib import Path
-    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / 'genx_adapter'))
     from genx_adapter.data import scene_geometry
+    from genx_adapter.obs_features import compute_z_obs
     from tools.genx_adapter_inference import DenoisingAdapter
     plane = tilted()
     worker = DenoisingAdapter.__new__(DenoisingAdapter)
     worker.camera = plane.T_base_from_table()
+    worker.physical_camera = plane.T_base_from_table()
+    worker.table_plane = np.asarray(plane.to_list(), dtype=float)
     worker.table_normal = plane.normal
     worker.table = (-plane.d, .005)
     worker.environment = patch(plane) + np.asarray(plane.normal) * .03
+    worker.input_points = np.array([[0., 0., .04], [.01, 0., .04], [0., .01, .04]])
     worker.joints = np.zeros(7)
     worker.limits = np.tile([-1., 1.], (7, 1))
+    worker.adapter = object()
+    worker.needs_local_geo = False
+    worker.online_guidance = False
     worker.scene_geometry = mock.Mock(wraps=scene_geometry)
+    worker.compute_z_obs = compute_z_obs
     worker.report = dict(passes=[])
     worker.begin_pass([-.45, 0., .1])
     call = worker.scene_geometry.call_args.args
     np.testing.assert_allclose(call[1][:3, 3], transform(np.array([-.45, 0., .1]), worker.camera))
     np.testing.assert_allclose(call[2], plane.normal)
     assert call[3] == -plane.d
+    assert worker.geometry.shape == (84,)

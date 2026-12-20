@@ -84,8 +84,11 @@ def _initial_clear_assessment(clear, arm, args, captured):
 def _plan_observed_target(plan, arm, args, result, bgr, intr, out_dir, inst, label,
                           *, collision_evidence=None):
     environment_map = getattr(result, "motion_environment_map", None)
+    four_state_sdf = getattr(result, "probabilistic_nbv_four_state_sdf", None)
     if collision_evidence is not None:
         args._grasp_collision_evidence = collision_evidence
+    if four_state_sdf is not None:
+        args._probabilistic_nbv_four_state_sdf = four_state_sdf
     try:
         return plan(
             arm, args, result.target_cloud, result.scene_cloud, result.T_base_camera,
@@ -98,6 +101,8 @@ def _plan_observed_target(plan, arm, args, result, bgr, intr, out_dir, inst, lab
     finally:
         if collision_evidence is not None:
             del args._grasp_collision_evidence
+        if four_state_sdf is not None and hasattr(args, "_probabilistic_nbv_four_state_sdf"):
+            del args._probabilistic_nbv_four_state_sdf
 
 
 def _can_retry_planning(result):

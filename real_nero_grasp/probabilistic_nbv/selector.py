@@ -603,6 +603,10 @@ def run_probabilistic_nbv_active_view(
             hooks=hooks, center_grasp=center_grasp,
         )
 
+    from genx_adapter.experiment import PROFILES, SDF_MODELS
+    use_four_state = getattr(args, "genx_adapter_model", None) in SDF_MODELS
+    use_candidates = (simulation_evidence and not clear_observation
+                      and getattr(args, "genx_adapter_model", None) in PROFILES)
     vars(args).pop("_nbv_workspace_preview", None)
     root = Path(out_dir)
     run_dir = root / f"{strategy}_{uuid4().hex}"
@@ -623,9 +627,11 @@ def run_probabilistic_nbv_active_view(
     timing.phase("configuration")
     try:
         config, session_config, optimizer_config = _options(args)
+        if use_candidates:
+            optimizer_config = replace(optimizer_config, eta=1.0)
         stop_policy = StopPolicyConfig(
             max_total_views=session_config.max_total_views,
-            adaptive_stop_enabled=config.get("selection", {}).get("adaptive_stop_enabled", False),
+            adaptive_stop_enabled=use_candidates or config.get("selection", {}).get("adaptive_stop_enabled", False),
         )
         if (getattr(args, "active_grasp_feedback", False)
                 or getattr(args, "_force_active_center_relocalize", False)):
@@ -714,20 +720,44 @@ def run_probabilistic_nbv_active_view(
             evidence_history.append(DepthEvidence(first.name, first.pose, first.depth, first.mask, first.intrinsics))
 
         def infer(version):
-            from ..graspgenx_integration import adapter_options, adapter_scene_context, generate_graspgenx_candidates
+            from ..graspgenx_integration import (
+                adapter_options,
+                adapter_scene_context,
+                generate_graspgenx_candidates,
+            )
+            from .four_state_bridge import export_four_state_sdf
 
             inference_args = copy(args)
             inference_args._genx_training_scene = None
             cloud = hooks.transform_cloud(result.target_cloud, np.linalg.inv(grasp_pose) @ result.T_base_camera)
-            options = {}
+            extra = {}
             if adapter_options(inference_args) is not None:
-                options["adapter_context"] = adapter_scene_context(
-                    arm, inference_args, result.target_cloud, result.motion_scene_cloud,
-                    result.T_base_camera, result.motion_environment_cloud, result.motion_environment_map)
+                extra["adapter_context"] = adapter_scene_context(
+                    arm,
+                    inference_args,
+                    result.target_cloud,
+                    result.motion_scene_cloud if result.motion_scene_cloud is not None else result.scene_cloud,
+                    result.T_base_camera,
+                    result.motion_environment_cloud,
+                    result.motion_environment_map,
+                )
+                if use_four_state and session is not None and len(points_base):
+                    extra["four_state_sdf"] = export_four_state_sdf(session.voxel_map, points_base)
             return generate_graspgenx_candidates(
-                cloud, grasp_pose, inference_args, run_dir / f"potential_{version}", proposal_only=True, **options)
+                cloud, grasp_pose, inference_args, run_dir / (f"potential_{version}_{round_index}" if use_candidates else f"potential_{version}"),
+                proposal_only=True, **extra,
+            )
 
         adapter = None
+        candidate_adapter = None
+        if use_candidates:
+            from ..experiment_policy import endpoint_screen, rank_views
+            from ..graspgenx_integration import grasp_mesh_table_margin
+            candidate_adapter = GenXPotentialAdapter(
+                getattr(hooks, "nbv_infer_grasp_potential", None) or infer, args=args,
+                table_margin_m=grasp_mesh_table_margin(args), min_normalized_score=0.,
+                mapping_top_k=40)
+            reachable = endpoint_screen(arm, args)
         if not simulation_evidence and session_config.grasp_enabled and session_config.grasp_lambda > 0.0:
             grasp_cfg = config.get("grasp_potential", {})
             adapter = GenXPotentialAdapter(
@@ -778,12 +808,23 @@ def run_probabilistic_nbv_active_view(
                         result.scene_cloud, result.T_base_camera))
                     ranked = rank_evidence_views(remaining, points_base, measured_scene, evidence_history,
                                                  pool.table_plane, current)
+                    status, reason, calls = "geometric_probes", "simulation_evidence_nbv", 0
+                    if candidate_adapter is not None and ranked:
+                        prior = candidate_adapter.call_count
+                        snapshot = candidate_adapter.get_or_compute(
+                            session.voxel_map, grasp_pose, scene_key=(len(captures), tuple(current)))
+                        calls = candidate_adapter.call_count - prior
+                        ranked, detail = rank_views(
+                            ranked, pool.candidates, snapshot, points_base, measured_scene,
+                            evidence_history, current, reachable)
+                        reason = detail["reason"]
+                        status = "candidate" if reason == "candidate_evidence" else "geometric_probes"
+                        round_info["candidate_evidence"] = detail
                     best = ranked[0] if ranked else None
                     score_info = ObservationScoreRecord(
                         session.voxel_map.version, session.valid_observation_count, len(ranked),
-                        best.candidate_id if best else None, best.total_gain if best else None, None, 0)
-                    round_info.update(asdict(score_info), grasp_status="geometric_probes",
-                                      grasp_reason="simulation_evidence_nbv",
+                        best.candidate_id if best else None, best.total_gain if best else None, None, calls)
+                    round_info.update(asdict(score_info), grasp_status=status, grasp_reason=reason,
                                       scoring_timing={"total_seconds": time.perf_counter() - started},
                                       view_scores=[asdict(row) for row in ranked])
                 else:
@@ -874,11 +915,23 @@ def run_probabilistic_nbv_active_view(
                               and observation_stopped and getattr(hooks, "nbv_clear_obstacle", None) is None)
             if delegate_final:
                 may_clear = False
-            probe = (not delegate_final and not clear_observation and enough_views
+            final_experiment_view = use_candidates and budget_used and enough_views
+            probe = (not delegate_final and not final_experiment_view
+                     and not clear_observation and enough_views
                      and (stop_policy.adaptive_stop_enabled or may_clear))
             stage = "grasp_readiness"
             timing.phase("grasp_readiness", round=round_index)
-            safe = _probe_grasp(arm, args, hooks, result, first, run_dir / f"grasp_readiness_{session.voxel_map.version}") if probe else False
+            safe = False
+            if probe:
+                probe_args = args
+                folder = f"grasp_readiness_{session.voxel_map.version}"
+                if use_four_state:
+                    from .four_state_bridge import export_four_state_sdf
+                    probe_args = copy(args)
+                    probe_args._probabilistic_nbv_four_state_sdf = export_four_state_sdf(
+                        session.voxel_map, points_base)
+                    folder += f"_{round_index}"
+                safe = _probe_grasp(arm, probe_args, hooks, result, first, run_dir / folder)
             stage = "clear_assessment"
             timing.phase("clear_and_stop_assessment", round=round_index)
             blocked = may_clear and not safe and _blocking_obstacle(
@@ -886,7 +939,7 @@ def run_probabilistic_nbv_active_view(
             decision = _assessment(session, selected, best_gain, stop_policy, safe=safe, blocked=blocked, ratio=ratio)
             delegated = delegate_final or enough_views and (
                 observation_stopped if clear_observation else
-                budget_used and not stop_policy.adaptive_stop_enabled and not may_clear
+                budget_used and (final_experiment_view or not stop_policy.adaptive_stop_enabled) and not may_clear
             )
             if delegated:
                 # The enclosing workflow performs the final safety planning.
@@ -1110,5 +1163,18 @@ def run_probabilistic_nbv_active_view(
     if getattr(args, "enable_clear_obstacle", False) and not clear_observation:
         result = replace(result, center_observation=ActiveCenterObservation(
             last_capture.instance, last_capture.mask.astype(np.uint8)))
-    return replace(result, motion_sent=motion_sent, restore_ok=True,
-                   reason="fused" if result.used_multiview else "single_view")
+    final_four_state_sdf = None
+    final_voxel_map = None
+    if use_four_state and session is not None:
+        final_voxel_map = session.voxel_map
+        if len(points_base):
+            from .four_state_bridge import export_four_state_sdf
+            final_four_state_sdf = export_four_state_sdf(session.voxel_map, points_base)
+    return replace(
+        result,
+        motion_sent=motion_sent,
+        restore_ok=True,
+        reason="fused" if result.used_multiview else "single_view",
+        probabilistic_nbv_four_state_sdf=final_four_state_sdf,
+        probabilistic_nbv_voxel_map=final_voxel_map,
+    )
