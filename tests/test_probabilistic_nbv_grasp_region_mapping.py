@@ -101,7 +101,7 @@ def test_overlap_is_maximum_and_uncovered_or_low_only_voxels_keep_own_values():
     high = _candidate(1, xyz=(0.03, 0.015, 0.142), score=0.85)
     low_mask = map_grasp_regions(voxel_map, [low]).grasp_roi_mask
     high_mask = map_grasp_regions(voxel_map, [high]).grasp_roi_mask
-    result = map_grasp_regions(voxel_map, [high, low])
+    result = map_grasp_regions(voxel_map, [high, low], aggregation="max")
     assert result.mapped_candidate_count == 2
     overlap = low_mask & high_mask
     low_only = low_mask & ~high_mask
@@ -185,3 +185,19 @@ def test_40_candidate_mapping_benchmark():
     print(f"40 candidates: elapsed={result.elapsed_s:.4f}s, bbox={result.grasp_bbox_ijk}, "
           f"left={counts[0]:,}, right={counts[1]:,}, closing={counts[2]:,}, approach={counts[3]:,}, "
           f"union={np.count_nonzero(result.grasp_roi_mask):,}")
+
+
+def test_noisy_or_counts_each_grasp_once_and_saturates():
+    voxel = _map()
+    previous = 0.
+    for count in (1, 3, 7, 20, 40):
+        grasps = [_candidate(i) for i in range(count)]
+        grasps.append(_candidate(count, xyz=(2., 2., 2.)))
+        result = map_grasp_regions(voxel, grasps)
+        assert result.total_candidate_score == count * .75
+        expected = .6 * (1 - (1 - .43 * .75)**count)
+        np.testing.assert_allclose(result.potential_grid[result.grasp_roi_mask], expected, atol=1e-7)
+        assert not result.potential_grid[~result.grasp_roi_mask].any()
+        assert previous < expected <= .60
+        previous = expected
+    assert previous == pytest.approx(.60, abs=1e-6)

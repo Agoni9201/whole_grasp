@@ -71,6 +71,37 @@ def test_observation_priority_plans_highest_gain_first_and_uses_motion_to_break_
     assert result.selected is candidates[2] and result.reason == "highest_validated_observation_gain"
 
 
+@pytest.mark.parametrize("failure", [None, "ik", "terminal", "path", "all"])
+def test_probabilistic_stops_at_first_complete_route(failure):
+    from real_nero_grasp.probabilistic_nbv.selector import _options
+    _, _, config = _options(SimpleNamespace(active_view_strategy="probabilistic_nbv"))
+    scores, candidates = _views([(100., 1.3), (100., .1), (94., .05)])
+    calls = []
+
+    def check(stage, candidate):
+        calls.append((candidate.candidate_id, stage))
+        return not (stage == failure and candidate.candidate_id == 0 or
+                    failure == "all" and stage == "path")
+
+    result = select_safe_next_view(
+        reversed(scores), candidates, CURRENT, config=config,
+        ik_check_fn=lambda c, q: c.joints_rad if check("ik", c) else None,
+        terminal_collision_fn=lambda c, q: check("terminal", c),
+        trajectory_plan_fn=lambda c, q, goal: ValidatedTrajectory(object(), 1.)
+        if check("path", c) else None,
+    )
+    stages = ["ik", "terminal", "path"]
+    if failure == "all":
+        assert result.selected is None
+        assert calls == [(i, stage) for i in range(3) for stage in stages]
+    else:
+        winner = int(failure is not None)
+        assert result.selected is candidates[winner]
+        prefix = [(0, stage) for stage in stages[:stages.index(failure)+1]] if failure else []
+        assert calls == prefix + [(winner, stage) for stage in stages]
+        assert result.checks[-1].status == "selected"
+
+
 def test_short_circuit_unsafe_candidates_and_expand_after_failed_band():
     scores, candidates = _views([(140, 0.1), (120, 0.2), (100, 0.1), (95, 0.2), (70, 0.7)])
     terminals, planned = [], []
@@ -267,3 +298,16 @@ def test_stop_and_clear_full_decision_table(count, view, gain, ready, blocked, r
 def test_stop_requires_explicit_grasp_readiness():
     with pytest.raises(ValueError, match="explicit booleans"):
         evaluate_stop_condition(3, None, 0.0, safe_grasp_ready="false")
+
+
+def test_v121_yaml_proxy_uses_weighted_l1_with_wrist_discount():
+    from real_nero_grasp.probabilistic_nbv.selector import _options
+    _, session, optimizer = _options(SimpleNamespace())
+    np.testing.assert_allclose(optimizer.joint_weights, [1.5, 1.5, 1.2, 1.2, 1., .8, .8])
+    assert (session.fallback_obb_padding, session.evaluation_roi_padding) == (.025, .07)
+    scores, candidates = _views([(1., .1)])
+    candidates[0].joints_rad = np.array([.1, -.1, .1, -.1, .1, -.1, .1])
+    result = select_safe_next_view(scores, candidates, CURRENT, config=optimizer,
+                                   terminal_collision_fn=lambda *a: True,
+                                   trajectory_plan_fn=lambda *a: ValidatedTrajectory(object(), 1.))
+    assert result.proxy_cost == pytest.approx(.80)

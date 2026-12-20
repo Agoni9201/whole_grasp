@@ -112,13 +112,13 @@ def test_obb_fallback_padding_and_empty_target_rejection():
     for amodal, reason in ((None, "amodal_missing"), (np.zeros_like(mask), "amodal_empty")):
         region = build_target_region(voxel_map, points, pose, intrinsics, amodal)
         assert region.source == "obb_fallback" and region.fallback_reason == reason
-        assert region.target_region_mask[93, 80, 25]
-        assert not region.target_region_mask[95, 80, 25]
-        assert region.target_region_mask[80, 91, 25]
-        assert not region.target_region_mask[80, 93, 25]
+        assert region.target_region_mask[88, 80, 25]
+        assert not region.target_region_mask[90, 80, 25]
+        assert region.target_region_mask[80, 86, 25]
+        assert not region.target_region_mask[80, 88, 25]
         ijk = np.argwhere(region.target_region_mask)
-        expected = tuple(zip(np.maximum(ijk.min(axis=0) - 30, 0),
-                             np.minimum(ijk.max(axis=0) + 31, voxel_map.shape)))
+        expected = tuple(zip(np.maximum(ijk.min(axis=0) - 14, 0),
+                             np.minimum(ijk.max(axis=0) + 15, voxel_map.shape)))
         assert region.eval_bbox_ijk == expected
         assert all(isinstance(lo, int) and isinstance(hi, int) for lo, hi in region.eval_bbox_ijk)
     with pytest.raises(ValueError, match="empty"):

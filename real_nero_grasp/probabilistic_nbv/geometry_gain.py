@@ -8,7 +8,7 @@ import numpy as np
 from .distance_field import compute_distance_weights
 from .entropy import effective_entropy
 from .raycast import generate_virtual_camera_rays, transform_rays_to_base
-from .visibility import VisibilityConfig, _VisibilityContext
+from .visibility import ViewFactors, VisibilityConfig, _VisibilityContext
 from .voxel_map import SemanticLabel
 from .timing import StepTimings
 
@@ -22,6 +22,10 @@ class CandidateGeometryScore:
     gain: float
     visible_roi_voxels: int
     rays_in_roi: int
+    raw_geometry_gain: float
+    normalized_geometry_gain: float
+    target_visibility: float
+    view_novelty: float
 
 
 @dataclass(frozen=True, slots=True)
@@ -54,13 +58,16 @@ def _local_voxel_values(voxel_map, target_region, models, target_points_base, si
 def evaluate_geometry_gain(candidates, voxel_map, target_region, intrinsics, *, distance_model="M3",
                            visibility_model="R1_soft", target_points_base=None, sigma_d=0.0284,
                            zero_gain_for_known_free=True, visibility_config=None,
-                           resolution_wh=(160, 90), device="cpu") -> GeometryGainReport:
+                           resolution_wh=(160, 90), device="hybrid", observed_T_base_cams=(),
+                           normalize_gain_terms=True, sampling="uniform", tier_steps_px=(5, 8, 16)) -> GeometryGainReport:
     """Rank one combination using the sum of weighted entropy times visibility."""
     reports = evaluate_distance_models_shared_visibility(
         candidates, voxel_map, target_region, intrinsics,
         distance_models=(distance_model,), visibility_model=visibility_model,
         target_points_base=target_points_base, sigma_d=sigma_d, zero_gain_for_known_free=zero_gain_for_known_free,
         visibility_config=visibility_config, resolution_wh=resolution_wh, device=device,
+        observed_T_base_cams=observed_T_base_cams, normalize_gain_terms=normalize_gain_terms,
+        sampling=sampling, tier_steps_px=tier_steps_px,
     )
     return next(iter(reports.values()))
 
@@ -68,7 +75,8 @@ def evaluate_geometry_gain(candidates, voxel_map, target_region, intrinsics, *, 
 def evaluate_distance_models_shared_visibility(
     candidates, voxel_map, target_region, intrinsics, *, distance_models=("M1", "M2", "M3"),
     visibility_model="R1_soft", target_points_base=None, sigma_d=0.0284, zero_gain_for_known_free=True,
-    visibility_config=None, resolution_wh=(160, 90), device="cpu",
+    visibility_config=None, resolution_wh=(160, 90), device="hybrid",
+    observed_T_base_cams=(), normalize_gain_terms=True, sampling="uniform", tier_steps_px=(5, 8, 16),
 ) -> dict[str, GeometryGainReport]:
     """Score each distance model on the same streamed visibility traversal.
 
@@ -84,10 +92,13 @@ def evaluate_distance_models_shared_visibility(
     config = VisibilityConfig(model=visibility_model) if visibility_config is None else replace(
         visibility_config, model=visibility_model
     )
-    rays = generate_virtual_camera_rays(intrinsics, resolution_wh)
+    rays = generate_virtual_camera_rays(intrinsics, resolution_wh, sampling=sampling, tier_steps_px=tier_steps_px)
     context = _VisibilityContext(voxel_map, target_region, config, device, blocking_mask=None)
     values_by_model = _local_voxel_values(voxel_map, target_region, models, target_points_base, sigma_d,
                                           zero_gain_for_known_free)
+    factors = ViewFactors(context, target_region, target_points_base, intrinsics, observed_T_base_cams)
+    for values in values_by_model.values():
+        factors.adjust_geometry(values)
     scores_by_model = {model: [] for model in values_by_model}
 
     for candidate in candidates:
@@ -95,26 +106,30 @@ def evaluate_distance_models_shared_visibility(
         origin, directions = transform_rays_to_base(candidate.T_base_cam, rays)
         timing.phase("visibility_raycast", candidate_id=candidate.candidate_id)
         visibility = context.compute(origin, directions, rays.cos_z, return_ray_statistics=False)
+        timing.phase("target_visibility", candidate_id=candidate.candidate_id)
+        probability, novelty = factors.evaluate(candidate.T_base_cam)
         timing.phase("gain_reduction", candidate_id=candidate.candidate_id)
         visible = int(np.count_nonzero(visibility.visibility_local))
         for model, values in values_by_model.items():
-            gain = float(np.sum(values * visibility.visibility_local, dtype=np.float64))
-            scores_by_model[model].append(CandidateGeometryScore(
-                candidate_id=candidate.candidate_id,
-                tilt_deg=candidate.tilt_deg,
-                azimuth_deg=candidate.azimuth_deg,
-                radius_m=candidate.radius_m,
-                gain=gain,
-                visible_roi_voxels=visible,
-                rays_in_roi=visibility.rays_in_roi,
-            ))
+            raw = float(np.sum(values * visibility.visibility_local, dtype=np.float64))
+            scores_by_model[model].append((candidate, raw, visible, visibility.rays_in_roi, probability, novelty))
         del visibility
 
     timing.phase("ranking")
-    for scores in scores_by_model.values():
+    for model, rows in scores_by_model.items():
+        peak = max((row[1] for row in rows), default=0.)
+        scores = []
+        for candidate, raw, visible, count, probability, novelty in rows:
+            normalized = raw / peak if peak else 0.
+            gain = probability ** config.target_visibility_power * novelty * (normalized if normalize_gain_terms else raw)
+            scores.append(CandidateGeometryScore(
+                candidate.candidate_id, candidate.tilt_deg, candidate.azimuth_deg, candidate.radius_m,
+                gain, visible, count, raw, normalized, probability, novelty))
+        scores_by_model[model] = scores
         scores.sort(key=lambda candidate: (-candidate.gain, candidate.candidate_id))
     elapsed = perf_counter() - start
     measured = timing.finish()
+    measured["devices"] = context.devices
     return {
         model: GeometryGainReport(model, config.model, rays.resolution_wh, zero_gain_for_known_free,
                                   tuple(scores), elapsed, measured)

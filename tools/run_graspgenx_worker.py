@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Headless GraspGenX worker for one measured or MGPC proposal cloud."""
+"""Headless GraspGenX worker for measured or MGPC proposal clouds."""
 
 import argparse
 import json
@@ -59,6 +59,7 @@ def main():
     command.add_argument("--preload", action="store_true", help="Load once, then read one request JSON path from stdin")
     parser.add_argument("--gripper-name", choices=("nero_2f_85", "nero_2f_100"), default="nero_2f_100")
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--persistent", action="store_true", help="Serve sequential preload requests until stdin closes")
     parser.add_argument("--preload-ready", type=Path)
     args = parser.parse_args()
     import torch
@@ -79,10 +80,6 @@ def main():
     if gripper_name not in ("nero_2f_85", "nero_2f_100"):
         raise ValueError(f"Unsupported Nero gripper asset: {gripper_name}")
     from graspgenx.grasp_server import GraspGenXSampler
-    from graspgenx.samplers import run_planner_on_object
-    from graspgenx.x_grippers import resolve_gripper_info
-    from tools.check_graspgenx_table import assess_table
-
     seed = args.seed if args.preload else int(request["seed"])
     random.seed(seed)
     np.random.seed(seed)
@@ -107,24 +104,54 @@ def main():
         from real_nero_grasp.genx_training_log import write_json
         write_json(args.preload_ready, dict(ready_monotonic=preload_ready,
             startup_seconds=preload_ready-worker_started, model_load_seconds=model_load_seconds,
-            gripper_name=gripper_name, seed=seed))
+            gripper_name=gripper_name, seed=seed, persistent=args.persistent))
         print(f"[graspgenx][preload] ready in {preload_ready-worker_started:.3f}s", flush=True)
-        # No synthetic inference: retain the same RNG state as a cold worker
-        # immediately after model construction. No camera or robot state is read.
-        message = sys.stdin.readline()
-        if not message:
-            return
-        request = json.loads(Path(json.loads(message)["request_json"]).read_text())
+    cache = {}
+    def generate(request, points, index):
+        try:
+            _generate(request, points, sampler, cfg, gripper_name, seed, args.preload,
+                      preload_ready-worker_started if index == 1 else 0.,
+                      model_load_seconds if index == 1 else 0., cache, index)
+        finally:
+            sampler.training_observer = None
+            sampler.training_output_observer = None
+
+    if not args.preload:
+        return generate(request, points, 1)
+
+    # Match the post-construction random state of a fresh seeded worker on each call.
+    rng = random.getstate(), np.random.get_state(), torch.get_rng_state(), torch.cuda.get_rng_state_all()
+    for index, line in enumerate(sys.stdin, 1):
+        message = json.loads(line)
+        request = json.loads(Path(message["request_json"]).read_text())
         if request.get("gripper_name", "nero_2f_85") != gripper_name or int(request["seed"]) != seed:
             raise ValueError("Preloaded GenX gripper/seed does not match request")
-        points = load_points(request)
+        random.setstate(rng[0])
+        np.random.set_state(rng[1])
+        torch.set_rng_state(rng[2])
+        torch.cuda.set_rng_state_all(rng[3])
+        generate(request, load_points(request), index)
+        if not args.persistent:
+            return
+        sys.stdout.flush()
+        sys.stderr.flush()
+        write_json(message["done"], {"index": index})
+
+
+def _generate(request, points, sampler, cfg, gripper_name, seed, preloaded,
+              startup_seconds, model_load_seconds, cache, index):
+    import torch
+    from graspgenx.samplers import run_planner_on_object
+    from graspgenx.x_grippers import resolve_gripper_info
+    from tools.check_graspgenx_table import assess_table
+
     request_received = time.monotonic()
     center = points.mean(axis=0)
     adapter = None
     generator = sampler.model.grasp_generator
     if request.get("adapter"):
         from tools.genx_adapter_inference import DenoisingAdapter
-        adapter = DenoisingAdapter(generator, cfg, request, GENX, ROOT / "genx_adapter")
+        adapter = DenoisingAdapter(generator, cfg, request, GENX, ROOT / "genx_adapter", cache=cache)
     training_meta = None
     training_outputs = []
     if "training_object_path" in request:
@@ -295,12 +322,13 @@ def main():
             training_meta["table_first_passes"] = table_first_passes
         training_meta["generation_seconds"] = generation_seconds
         payload["training_metadata"] = training_meta
-        training_meta.update(worker_preloaded=bool(args.preload),
+        training_meta.update(worker_preloaded=preloaded,
             worker_model_load_seconds=model_load_seconds,
-            worker_startup_seconds=preload_ready-worker_started,
+            worker_startup_seconds=startup_seconds,
             worker_request_seconds=time.monotonic()-request_received)
-    payload["worker_timing"] = dict(preloaded=bool(args.preload),
-        startup_seconds=preload_ready-worker_started, model_load_seconds=model_load_seconds,
+    payload["worker_timing"] = dict(preloaded=preloaded, request_index=index,
+        model_reused=index > 1, adapter_reused=bool(adapter and adapter.reused),
+        startup_seconds=startup_seconds, model_load_seconds=model_load_seconds,
         request_seconds=time.monotonic()-request_received)
     output = Path(request["output_json"])
     output.write_text(json.dumps(payload, indent=2, allow_nan=False) + "\n")

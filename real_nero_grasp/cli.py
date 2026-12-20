@@ -433,7 +433,7 @@ def parse_args():
     p.add_argument("--graspgenx-python", default=str(PROJECT_ROOT / "third_party/GraspGenX/.venv/bin/python"))
     p.add_argument("--graspgenx-timeout", type=float, default=180.0)
     p.add_argument("--graspgenx-preload", action="store_true", default=True,
-                   help="Load GenX in the background after preflight, overlapping capture and active views")
+                   help="Load GenX after preflight and reuse its worker for sequential requests until shutdown")
     p.add_argument("--no-graspgenx-preload", dest="graspgenx_preload", action="store_false")
     p.add_argument("--graspgenx-seed", type=int, default=42)
     p.add_argument("--graspgenx-num-grasps", type=int, default=64)

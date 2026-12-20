@@ -1,4 +1,4 @@
-# V1.1. Keep the phase 1 archives for historical replay.
+# V1.2.1. Keep the phase 1 archives for historical replay.
 # Source paths are relative to the repository root.
 sources:
   selection_json: config/probabilistic_nbv_candidates_20261208.json
@@ -28,9 +28,19 @@ voxel_map:
   log_odds_hit: null
   log_odds_miss: null
 
+target_region:
+  fallback_obb_padding: 0.025
+  evaluation_roi_padding: 0.07
+
 raycast:
+  # hybrid: main DDA on CUDA when available, target visibility on CPU.
+  # cpu / cuda: force both ray batches. auto: choose one device for both.
+  device: hybrid
+  sampling: tiered
+  tier_steps_px: [5, 8, 16]
   model: R1_soft
   unknown_transmittance: 0.92
+  target_underneath_transmittance: 0.55
   zero_gain_for_known_free: true
   backend: torch_or_numpy
   resolutions_wh: [[80, 45], [160, 90]]
@@ -38,7 +48,14 @@ raycast:
   fine_candidate_count: null
 
 scoring:
-  mode: full  # Alternative: coarse_to_fine.
+  mode: full
+  normalize_gain_terms: true
+  target_underneath_gain_weight: 1.4
+  obstacle_shadow_weight: 0.40
+  target_visibility_power: 2.0
+  initial_novelty_saturation_deg: 25.0
+  side_novelty_saturation_deg: 45.0
+  grasp_weights: {left_contact: 1.0, right_contact: 1.0, closing: 0.8, approach: 0.2}
   full_resolution_wh: [160, 90]
 
 grasp_potential:
@@ -48,9 +65,15 @@ grasp_potential:
   table_obstacle_min_height_m: 0.010  # Signed voxel-center height above the calibrated plane.
   top_k: 40
   target_distance_scale_m: null
-  grasp_potential_weight: null
+  grasp_potential_weight: 1.5
+  grasp_support_scale: 1.85
+  aggregation: noisy_or
+  noisy_or_kappa: 0.43
+  noisy_or_cap: 0.60
 
 selection:
   eta: 0.90
+  joint_weights: [1.5, 1.5, 1.2, 1.2, 1.0, 0.8, 0.8]
+  proxy_cost_norm: l1
   feasibility_stages: [ik, endpoint_collision, trajectory]
   max_observations: null

@@ -12,8 +12,9 @@ import torch
 
 
 class DenoisingAdapter:
-    def __init__(self, generator, cfg, request, genx_root, bundle):
-        sys.path.insert(0, str(bundle))
+    def __init__(self, generator, cfg, request, genx_root, bundle, *, cache=None):
+        if str(bundle) not in sys.path:
+            sys.path.insert(0, str(bundle))
         from genx_adapter.data import FEATURES, scene_geometry
         from genx_adapter.frozen_genx import file_sha256
         from genx_adapter.model import load_adapter
@@ -47,8 +48,14 @@ class DenoisingAdapter:
 
         # Loading instantiates Linear layers on CPU. Restore the native RNG
         # state before sampling, including when switching model weights.
-        with torch.random.fork_rng(devices=[]):
-            adapter, meta = load_adapter(checkpoint, expected_genx=identity)
+        # Keep only verified weights. Scene conditions and hooks are request-local.
+        key = (model, model_info["sha256"], json.dumps(identity, sort_keys=True))
+        self.reused = cache is not None and key in cache
+        if self.reused:
+            adapter, meta = cache[key]
+        else:
+            with torch.random.fork_rng(devices=[]):
+                adapter, meta = load_adapter(checkpoint, expected_genx=identity)
         if (vars(adapter.config) != manifest["shared_architecture"]
                 or sum(p.numel() for p in adapter.parameters()) != model_info["parameters"]
                 or (generator.num_object_dim, generator.output_dim, generator.pose_repr) != (512, 6, "mlp")):
@@ -65,6 +72,9 @@ class DenoisingAdapter:
 
         self.generator = generator
         self.adapter = adapter.requires_grad_(False).to(next(generator.parameters()).device)
+        if cache is not None and not self.reused:
+            cache.clear()
+            cache[key] = (self.adapter, meta)
         self.scene_geometry = scene_geometry
         self.camera = read_pose(request["T_base_camera"])
         plane = request.get("physical_table_plane_base", [0., 0., 1., -request["table_z"]])

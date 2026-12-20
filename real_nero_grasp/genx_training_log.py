@@ -861,7 +861,7 @@ class Scene:
         persist_scene(self.path, self.meta, self.raw, self.refined)
 
 
-def run_worker_with_state(command, *, scene, ready, release, timeout, adapter_context=None, process=None, **kwargs):
+def run_worker_with_state(command, *, scene, ready, release, timeout, adapter_context=None, process=None, done=None, **kwargs):
     """Read actual q after model loading, immediately before inference starts."""
     started = time.monotonic()
     from contextlib import nullcontext
@@ -869,7 +869,11 @@ def run_worker_with_state(command, *, scene, ready, release, timeout, adapter_co
         try:
             sampled = False
             while process.poll() is None:
-                if not sampled and Path(ready).exists():
+                if done is not None and done.exists():
+                    if ready is not None and not sampled:
+                        raise RuntimeError("GenX completed without fresh generation state")
+                    return subprocess.CompletedProcess(command, 0)
+                if ready is not None and not sampled and Path(ready).exists():
                     state = {"acknowledged": True}
                     if adapter_context is None:
                         scene.meta["q_generation_start"] = scene.read_q("worker_ready_before_generation")

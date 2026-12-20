@@ -111,11 +111,7 @@ def _clear_from_verified_center(hooks, arm, args, active_result, *, collision_ev
     captured = hooks.recapture_original_target_after_clear(args, center.target_mask, center.instance)
     if captured is None:
         return None, False
-    # Plan the clear object's released return and any empty recovery back to
-    # the same measured camera configuration used to identify the original.
-    recovery = np.asarray(arm.get_joint_angles(), dtype=float).reshape(7).copy()
-    args._empty_grasp_recovery_joints = recovery
-    args.initial_joints_deg = np.rad2deg(recovery).tolist()
+    # Keep the initial return and recovery joints saved before any side views.
     safety = active_result.motion_scene_cloud
     if safety is not None:
         T_base_camera = hooks.T_base_camera_from_flange(arm, args)
@@ -150,9 +146,10 @@ def run_single_grasp(args, *, hooks):
     args._force_active_center_relocalize = False
     args._last_clear_failure_detail = None
     guided = bool(getattr(args, "occlusion_guided_grasp", False))
+    clear_enabled = bool(getattr(args, "enable_clear_obstacle", False))
     sim_clear = (getattr(args, "active_view_strategy", "legacy") == "sim_evidence_nbv"
                  and bool(getattr(args, "enable_clear_obstacle", False)))
-    if guided or sim_clear:
+    if guided or clear_enabled:
         args._occlusion_clears_done = 0
     if guided:
         args._occlusion_band = "unknown"
@@ -225,7 +222,7 @@ def run_single_grasp(args, *, hooks):
         args._empty_grasp_recovery_joints = np.asarray(
             arm.get_joint_angles(),
             dtype=float,
-        ).reshape(7)
+        ).reshape(7).copy()
         print(
             "[init] saved empty-grasp recovery joints deg =",
             np.round(np.rad2deg(args._empty_grasp_recovery_joints), 3).tolist(),
@@ -304,7 +301,7 @@ def run_single_grasp(args, *, hooks):
                 args._active_feedback_session = ActiveGraspFeedback(args, plan_and_maybe_execute_grasp)
             mark_experiment_stage(args, "active_view")
             centered_grasp = None
-            collision_evidence = GraspCollisionEvidence() if sim_clear else None
+            collision_evidence = GraspCollisionEvidence() if clear_enabled else None
             retry_suffix = "" if target_empty_retries_used == 0 else f"_retry{target_empty_retries_used}"
 
             def try_center_grasp(center_result):
@@ -325,6 +322,8 @@ def run_single_grasp(args, *, hooks):
                     mark_experiment_stage(args, "active_view")
                 return retry
 
+            if clear_enabled:
+                args._clear_initial_reference = (reference_mask, reference_inst)
             active_options = {}
             if guided and args._occlusion_band == "light":
                 active_options["center_grasp"] = try_center_grasp
@@ -345,8 +344,8 @@ def run_single_grasp(args, *, hooks):
                 captured, cleared = _clear_from_verified_center(hooks, arm, args, active_result)
                 if not cleared:
                     return with_workflow_motion(args, GraspAttemptResult(
-                        GraspAttemptStatus.CLEAR_FAILED, False,
-                        str(args._last_clear_failure_detail or "observation stopped and no obstacle was cleared"),
+                        GraspAttemptStatus.PLANNING_FAILED, False,
+                        str(args._last_clear_failure_detail or "observation stopped without confirmed grasp collision evidence"),
                     ))
                 bgr, target_cloud, scene_cloud, out_dir, inst, intr = captured
                 set_experiment_session(args, out_dir, target_label=inst.get("label", "unknown"))
@@ -457,18 +456,21 @@ def run_single_grasp(args, *, hooks):
             target_result = centered_grasp
             if centered_grasp is None or (_can_retry_planning(centered_grasp) and active_result.used_multiview):
                 mark_experiment_stage(args, "grasp_planning")
-                collision_evidence = GraspCollisionEvidence() if sim_clear else None
+                collision_evidence = GraspCollisionEvidence() if clear_enabled else None
                 target_result = _plan_observed_target(
                     plan_and_maybe_execute_grasp, arm, args, active_result, bgr, intr,
                     out_dir, inst, f"target{retry_suffix}", collision_evidence=collision_evidence,
                 )
-            if ((guided or sim_clear) and _can_retry_planning(target_result) and active_result.center_observation is not None
+            if ((guided or clear_enabled) and _can_retry_planning(target_result)
+                    and active_result.center_observation is not None
                     and active_result.restore_ok and args._occlusion_clears_done < args.clear_max_rounds):
                 mark_experiment_stage(args, "clear_policy")
                 recaptured, cleared = _clear_from_verified_center(
                     hooks, arm, args, active_result, collision_evidence=collision_evidence,
                 )
                 if recaptured is None:
+                    if collision_evidence is not None and not collision_evidence.contacts:
+                        return with_workflow_motion(args, target_result)
                     return with_workflow_motion(args, GraspAttemptResult(
                         GraspAttemptStatus.CLEAR_FAILED, False,
                         str(args._last_clear_failure_detail or "target grasp failed and clearing did not complete"),

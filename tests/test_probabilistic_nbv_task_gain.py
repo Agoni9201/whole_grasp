@@ -40,7 +40,7 @@ def _grasp_region(voxel_map, bbox):
     support = _mask(voxel_map, bbox)
     values = support.astype(np.float32) * np.float32(0.85)
     empty = np.zeros_like(support)
-    return GraspRegionMapResult(values, support, empty, empty, empty, support, bbox, 1, 0.0)
+    return GraspRegionMapResult(values, support, empty, empty, empty, support, bbox, 1, 0.0, total_candidate_score=.85)
 
 
 def _view(candidate_id, origin, direction=(0, 0, -1)):
@@ -67,7 +67,9 @@ def _assert_geometric_equivalence(report, reference):
     assert len(report.ranked_scores) == len(reference.ranked_scores)
     for tested, baseline in zip(report.ranked_scores, reference.ranked_scores):
         assert tested.candidate_id == baseline.candidate_id
-        assert tested.total_gain == tested.geometry_gain == baseline.gain
+        assert tested.total_gain == baseline.gain
+        assert tested.geometry_gain == baseline.raw_geometry_gain
+        assert tested.normalized_geometry_gain == baseline.normalized_geometry_gain
         assert tested.grasp_gain == tested.grasp_share == tested.weighted_grasp_gain == 0.0
         assert tested.visible_roi_voxels == baseline.visible_roi_voxels and tested.rays_in_roi == baseline.rays_in_roi
 
@@ -123,7 +125,7 @@ def test_known_blocker_stops_grasp_gain_in_one_direction_and_union_controls_deca
     origins = voxel.grid_to_world([[35, 80, 30], [135, 80, 30]])
     views = [_view(1, origins[0], (1, 0, 0)), _view(2, origins[1], (-1, 0, 0))]
     intr = {"fx": 1, "fy": 1, "cx": 0, "cy": 0, "width": 1, "height": 1}
-    kwargs = dict(grasp_region=grasp, resolution_wh=(1, 1))
+    kwargs = dict(grasp_region=grasp, resolution_wh=(1, 1), grasp_weights=(1., 1., 1., 1.))
     both_clear = evaluate_task_gain(views, voxel, target, intr, **kwargs)
     left = next(score for score in both_clear.ranked_scores if score.candidate_id == 1)
     assert left.geometry_gain == pytest.approx(0.92 ** 3, abs=1e-7)
@@ -173,7 +175,9 @@ def test_one_streamed_visibility_per_view_and_one_genx_call_for_75(pool, monkeyp
 
     monkeypatch.setattr(_VisibilityContext, "compute", track)
     opts = dict(genx_adapter=adapter, observation_T_base_cam=np.eye(4), scene_key="real-observation",
-                grasp_lambda=1.7, resolution_wh=(8, 5), visibility_config=VisibilityConfig(unknown_transmittance=1.0))
+                grasp_lambda=1.7, resolution_wh=(8, 5), normalize_gain_terms=False,
+                visibility_config=VisibilityConfig(unknown_transmittance=1., target_visibility_power=0.,
+                                                   target_underneath_transmittance=1.))
     report = evaluate_task_gain(iter(pool.candidates), voxel, target, intr, **opts)
     assert calls == [voxel.version] and adapter.call_count == 1
     assert len(views) == len(report.ranked_scores) == 75 and views[-1]() is None
@@ -232,3 +236,117 @@ def test_real_orbbec_frame_75_candidate_task_gain(pool):
         print(f"Top {rank} id={score.candidate_id:2d} tilt={score.tilt_deg:.3f}deg azimuth={score.azimuth_deg:.3f}deg "
               f"I_D={score.geometry_gain:.6f} I_G={score.grasp_gain:.6f} G={score.total_gain:.6f} "
               f"grasp_share={score.grasp_share:.2%}")
+
+
+def test_external_blockers_shadow_and_complementary_underneath():
+    from real_nero_grasp.probabilistic_nbv.visibility import ViewFactors
+
+    voxel, _, _, intr = _symmetric_scene()
+    target = _target(voxel, ((76, 84), (80, 81), (20, 22)))
+    surface = _mask(voxel, ((78, 83), (80, 81), (21, 22)))
+    target = replace(target, target_surface_mask=surface)
+    wall = _mask(voxel, ((70, 74), (78, 83), (20, 21)))
+    for mask, label in [(wall, SemanticLabel.NON_TARGET), (surface, SemanticLabel.TARGET)]:
+        voxel.obs_count[mask] = voxel.occ_count[mask] = 1
+        voxel.log_odds[mask] = L_HIT
+        voxel.semantic_label[mask] = label
+    point = voxel.grid_to_world([[80, 80, 20]])[0]
+    left = _view(1, point - [.3, 0, 0], (1, 0, 0)).T_base_cam
+    right = _view(2, point + [.3, 0, 0], (-1, 0, 0)).T_base_cam
+    ctx = _VisibilityContext(voxel, target, VisibilityConfig(), "cpu", None)
+    factors = ViewFactors(ctx, target, [point], intr, [left])
+    assert factors.evaluate(left)[0] == 0 and factors.evaluate(right)[0] == 1
+    assert ctx.external[72, 80, 19] and not ctx.external[74, 80, 19]
+    assert not ctx.external[surface].any()
+    values = np.ones(ctx.local_shape)
+    factors.adjust_geometry(values)
+    assert values[0, 0, 0] == .4
+    assert np.all(values[2:7, 0, 0] == 1.4)
+    assert not factors.shadow[ctx.underneath].any()
+    # Remove just the wall to isolate attenuation through the target volume.
+    voxel.occ_count[wall] = voxel.obs_count[wall] = 0
+    voxel.log_odds[wall] = 0
+    voxel.semantic_label[wall] = SemanticLabel.UNKNOWN
+    clear = _VisibilityContext(voxel, target, VisibilityConfig(), "cpu", None)
+    for sign in (1, -1):
+        origin = point - [sign * .30, 0, 0]
+        vis = clear.compute(origin, [[sign, 0, 0]], np.ones(1), False).visibility_local
+        line = vis[::sign, 0, 0]
+        start = 2 if sign == 1 else 1
+        np.testing.assert_allclose(line[start:start+5], .92**start * .55**np.arange(5), rtol=1e-6)
+
+
+def test_dual_novelty_angles_and_normalized_grasp_mix():
+    from real_nero_grasp.probabilistic_nbv.visibility import view_novelty
+
+    def xyz(degrees):
+        angle = np.deg2rad(degrees)
+        return np.array([np.sin(angle), 0, np.cos(angle)])
+
+    history = [_view(0, xyz(0)).T_base_cam, _view(1, xyz(70)).T_base_cam]
+    def novelty(angle):
+        return view_novelty(xyz(angle), np.zeros(3), history, VisibilityConfig())
+
+    assert novelty(25) == pytest.approx(1.)
+    assert novelty(10) == pytest.approx(np.sin(np.deg2rad(10)) / np.sin(np.deg2rad(25)))
+    assert novelty(40) == pytest.approx(.5 / np.sin(np.deg2rad(45)))
+    assert novelty(70) == pytest.approx(0.)
+    voxel, target, cameras, intr = _symmetric_scene()
+    region = _grasp_region(voxel, target.eval_bbox_ijk)
+    region = replace(region, closing_mask=region.approach_mask.copy(),
+                     left_contact_mask=region.approach_mask.copy())
+    region.closing_mask[81] = False
+    region.left_contact_mask[79:] = False
+    region.right_contact_mask[79] = region.approach_mask[79]
+    weights = task_gain._grasp_weights(region, np.s_[78:82,78:82,20:24], (1.,1.,.8,.2))
+    np.testing.assert_allclose(weights[:,0,0], [1,1,.8,.2])
+    report = evaluate_task_gain(cameras, voxel, target, intr, grasp_region=region, grasp_lambda=3.,
+                                resolution_wh=(64,36))
+    for row in report.ranked_scores:
+        assert 0 < row.normalized_geometry_gain <= 1
+        assert row.normalized_grasp_gain == pytest.approx(row.grasp_gain / max(r.grasp_gain for r in report.ranked_scores))
+        w = .75 * (1 - np.exp(-.85 / 1.85))
+        assert row.base_gain == pytest.approx((1-w) * row.normalized_geometry_gain + w * row.normalized_grasp_gain)
+        assert row.total_gain == pytest.approx(row.base_gain * row.target_visibility**2 * row.view_novelty)
+
+
+@pytest.mark.parametrize("count", [0, 1, 3, 7, 20])
+def test_round_maxima_and_support_weight(count):
+    voxel, target, cameras, intr = _symmetric_scene()
+    region = replace(_grasp_region(voxel, ((90, 93), (78, 82), (20, 24))),
+                     total_candidate_score=count * .75, mapped_candidate_count=count)
+    report = evaluate_task_gain(cameras, voxel, target, intr, grasp_region=region, resolution_wh=(64, 36))
+    rho = 1 - np.exp(-count * .75 / 1.85)
+    assert report.grasp_support_rho == pytest.approx(rho)
+    assert report.effective_grasp_weight == pytest.approx(.6 * rho)
+    scores = report.ranked_scores
+    assert max(r.normalized_geometry_gain for r in scores) == 1.
+    assert max(r.normalized_grasp_gain for r in scores) == float(count > 0)
+    for row in scores:
+        assert row.normalized_geometry_gain == pytest.approx(row.geometry_gain / max(r.geometry_gain for r in scores))
+        assert row.weighted_grasp_gain == pytest.approx(.6 * rho * row.normalized_grasp_gain)
+
+
+@pytest.mark.parametrize("joint", [False, True])
+def test_hybrid_default_and_cpu_fallback(joint, monkeypatch):
+    import torch
+
+    voxel, target, cameras, intr = _symmetric_scene()
+    blocker = (78, 80, 30)
+    voxel.log_odds[blocker] = L_HIT
+    voxel.occ_count[blocker] = voxel.obs_count[blocker] = 1
+    voxel.semantic_label[blocker] = SemanticLabel.NON_TARGET
+    opts = dict(resolution_wh=(24, 13), grasp_region=_grasp_region(voxel, target.eval_bbox_ijk) if joint else None)
+
+    def score(**kwargs):
+        return evaluate_task_gain(cameras, voxel, target, intr, **opts, **kwargs)
+
+    cpu = score(device="cpu")
+    default = score()
+    assert default.timing["candidate_scoring"]["devices"] == {
+        "dda": "cuda" if torch.cuda.is_available() else "cpu", "target_visibility": "cpu"}
+    assert default.ranked_scores == cpu.ranked_scores
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
+    fallback = score(device="hybrid")
+    assert fallback.timing["candidate_scoring"]["devices"] == {"dda": "cpu", "target_visibility": "cpu"}
+    assert fallback.ranked_scores == cpu.ranked_scores

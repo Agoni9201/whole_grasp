@@ -2300,7 +2300,8 @@ def capture_active_projected_target_cloud(
             remember_target(bgr, xyz_img, mask, inst, args, T_base_camera=T_base_camera)
             if mode == "yolo" and not inst.get("active_memory_segmentation") else None
         )
-    if getattr(args, "occlusion_guided_grasp", False) and view_label == "active_center":
+    if view_label == "active_center" and (getattr(args, "occlusion_guided_grasp", False)
+                                          or getattr(args, "enable_clear_obstacle", False)):
         from .types import ActiveCenterObservation
 
         args._occlusion_center_observation = ActiveCenterObservation(

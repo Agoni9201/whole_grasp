@@ -6,7 +6,8 @@ from time import perf_counter
 import numpy as np
 from scipy.ndimage import distance_transform_edt
 
-from .raycast import BatchedDDA, _prepare_rays, compute_ray_bounds, transform_rays_to_base
+from .target_region import _pinhole_with_size
+from .raycast import batch_raycast_first_hit, BatchedDDA, _prepare_rays, compute_ray_bounds, transform_rays_to_base
 from .voxel_map import SemanticLabel
 
 
@@ -22,7 +23,22 @@ class VisibilityConfig:
     roi_preclip: bool = True
     non_target_support_columns: bool = True
 
+    target_underneath_transmittance: float = 0.55
+    target_underneath_gain_weight: float = 1.4
+    obstacle_shadow_weight: float = 0.40
+    target_visibility_power: float = 2.0
+    initial_novelty_saturation_deg: float = 25.0
+    side_novelty_saturation_deg: float = 45.0
+
     def __post_init__(self):
+        if not 0 <= self.target_underneath_transmittance <= 1 or not 0 < self.obstacle_shadow_weight <= 1:
+            raise ValueError("invalid target transmission or obstacle shadow weight")
+        for angle in (self.initial_novelty_saturation_deg, self.side_novelty_saturation_deg):
+            if not 0 < angle <= 90:
+                raise ValueError("novelty saturation must be in (0, 90]")
+        for value in (self.target_visibility_power, self.target_underneath_gain_weight):
+            if not np.isfinite(value) or value < 0:
+                raise ValueError("visibility power and target gain weight must be finite and nonnegative")
         names = {"r1": "R1", "r1_soft": "R1_soft", "r2": "R2"}
         if not isinstance(self.model, str) or self.model.lower() not in names:
             raise ValueError("visibility model must be R1, R1_soft or R2")
@@ -54,8 +70,8 @@ class VisibilityResult:
     ray_statistics: RayVisibilityStatistics | None = None
 
 
-def _support_columns(voxel_map, occupied, non_target):
-    """Extrude measured non-target surfaces toward the table along its normal."""
+def _support_columns(voxel_map, occupied, non_target, *, excluded_label=SemanticLabel.TARGET):
+    """Extrude measured surfaces toward the table along its normal."""
     below_table = voxel_map.table_below_mask()
     seeds = np.argwhere(non_target & ~below_table)
     support = np.zeros(voxel_map.shape, dtype=bool)
@@ -86,7 +102,104 @@ def _support_columns(voxel_map, occupied, non_target):
     # Inference fills gaps in depth, with measured free space and target
     # evidence taking precedence over the tabletop support assumption.
     return support & ~(below_table | occupied | voxel_map.free_mask()
-                       | (voxel_map.semantic_label == SemanticLabel.TARGET))
+                       | (voxel_map.semantic_label == excluded_label))
+
+
+def target_underneath_mask(voxel_map, target_surface_mask):
+    """Project only measured target surfaces into still-unknown cells."""
+    occupied = voxel_map.occupied_mask()
+    return _support_columns(voxel_map, occupied, target_surface_mask,
+                            excluded_label=SemanticLabel.NON_TARGET) & ~target_surface_mask
+
+
+def _project(points, pose, pinhole):
+    fx, fy, cx, cy, width, height = pinhole
+    camera = (points - pose[:3, 3]) @ pose[:3, :3]
+    z = camera[:, 2]
+    uv = camera[:, :2] / np.where(z > 0, z, 1)[:, None] * [fx, fy] + [cx, cy]
+    x, y = np.floor(uv + .5).astype(np.int64).T
+    inside = (z > 0) & (x >= 0) & (x < width) & (y >= 0) & (y < height)
+    return z, x, y, inside
+
+
+def _shadow_mask(voxel, non_target, eligible, lower, history, pinhole):
+    """Z-buffer measured obstacle centers only. Never feed shadows into blockers."""
+    shadow = np.zeros_like(eligible)
+    if not len(history) or not non_target.any() or not eligible.any():
+        return shadow
+    obstacles = voxel.grid_to_world(np.argwhere(non_target))
+    cells = np.argwhere(eligible)
+    points = voxel.grid_to_world(cells + lower)
+    fx, fy, cx, cy, w, h = pinhole
+    width, height = 160, 90
+    sx, sy = width / w, height / h
+    pinhole = (fx*sx, fy*sy, (cx+.5)*sx-.5, (cy+.5)*sy-.5, width, height)
+    for pose in history:
+        depth = np.full((height, width), np.inf)
+        z, x, y, valid = _project(obstacles, pose, pinhole)
+        np.minimum.at(depth, (y[valid], x[valid]), z[valid])
+        z, x, y, valid = _project(points, pose, pinhole)
+        behind = z[valid] > depth[y[valid], x[valid]] + voxel.resolution
+        shadow[tuple(cells[valid][behind].T)] = True
+    return shadow
+
+
+def view_novelty(origin, center, history, config):
+    direction = origin - center
+    length = np.linalg.norm(direction)
+    if not length:
+        return 1.0
+    novelty = 1.0
+    for k, pose in enumerate(history):
+        previous = pose[:3, 3] - center
+        norm = np.linalg.norm(previous)
+        if norm:
+            angle = config.initial_novelty_saturation_deg if k == 0 else config.side_novelty_saturation_deg
+            sine = np.linalg.norm(np.cross(direction / length, previous / norm))
+            novelty = min(novelty, sine / np.sin(np.deg2rad(angle)))
+    return float(novelty)
+
+
+class ViewFactors:
+    """Per-round target samples, historical shadow mask and external visibility."""
+
+    def __init__(self, context, target_region, points, intrinsics, history):
+        self.context = context
+        self.history = tuple(history) if history is not None else ()
+        self.pinhole = _pinhole_with_size(intrinsics)
+        voxel = context.voxel_map
+        if points is None or not np.size(points):
+            points = voxel.grid_to_world(np.argwhere(target_region.target_surface_mask))
+        points = np.asarray(points, dtype=float).reshape(-1, 3)
+        points = points[np.isfinite(points).all(axis=1)]
+        self.center = points.mean(axis=0) if len(points) else None
+        self.samples = points[np.linspace(0, len(points)-1, min(200, len(points)), dtype=int)]
+        self.shadow = _shadow_mask(voxel, context.non_target, context.unknown_roi & ~context.underneath,
+                                   np.asarray(context.bbox)[:, 0], self.history, self.pinhole)
+        self.external = (context.torch.as_tensor(context.external, device=context.target_device)
+                         if context.external.any() else None)
+
+    def adjust_geometry(self, values):
+        values[self.context.underneath] *= self.context.config.target_underneath_gain_weight
+        values[self.shadow] *= self.context.config.obstacle_shadow_weight
+
+    def evaluate(self, pose):
+        if not len(self.samples):
+            return 1., 1.
+        ctx = self.context
+        origin = pose[:3, 3]
+        novelty = view_novelty(origin, self.center, self.history, ctx.config)
+        z, _, _, valid = _project(self.samples, pose, self.pinhole)
+        lo, hi = ctx.config.valid_depth_range
+        valid &= (z >= lo) & (z <= hi)
+        vectors = self.samples[valid] - origin
+        count = len(vectors)
+        if count and self.external is not None:
+            hits = batch_raycast_first_hit(
+                origin, vectors, ctx.voxel_map, self.external, t_start=0.,
+                t_end=np.linalg.norm(vectors, axis=1) - .008, device=ctx.target_device)
+            count -= int(hits.hit_mask.sum())
+        return count / len(self.samples), novelty
 
 
 def _hard_blocking_mask(occupied, non_target, support, radius):
@@ -124,9 +237,13 @@ class _VisibilityContext:
         import torch
 
         self.torch = torch
-        if device == "auto":
+        hybrid = device == "hybrid"
+        if hybrid or device == "auto":
             device = "cuda" if torch.cuda.is_available() else "cpu"
         self.device = torch.device(device)
+        # Keep the small target ray batch and its blocking mask on the host.
+        self.target_device = torch.device("cpu") if hybrid else self.device
+        self.devices = dict(dda=str(self.device), target_visibility=str(self.target_device))
         self.voxel_map = voxel_map
         self.config = config
         self.bbox = target_region.eval_bbox_ijk
@@ -153,6 +270,13 @@ class _VisibilityContext:
             # An inferred solid is opaque and has no observation gain, even
             # when it is the first cell hit. Leave the shared ROI itself intact.
             roi_local = roi_local & ~support[slices]
+        self.non_target = non_target
+        self.external = non_target if support is None else non_target | support
+        self.unknown_roi = roi_local & ~(occupied[slices] | voxel_map.free_mask()[slices]
+                                         | voxel_map.table_below_mask()[slices])
+        surface = getattr(target_region, "target_surface_mask", None)
+        self.underneath = (np.zeros_like(roi_local) if surface is None else
+                           target_underneath_mask(voxel_map, surface)[slices] & self.unknown_roi)
         # A single extra sink slot absorbs writes outside the evaluation mask.
         # The lookup is built once for all views, and the output has ROI size.
         lookup = np.full(voxel_map.shape, self.local_size, dtype=np.int64)
@@ -173,13 +297,14 @@ class _VisibilityContext:
                 if blocking.shape != voxel_map.shape:
                     raise ValueError("blocking_mask must match the voxel map shape")
             medium = (~blocking).astype(np.float32)
-            if config.model == "R1_soft" and config.unknown_transmittance != 1:
+            if config.model == "R1_soft":
                 unknown = ~(blocking | voxel_map.free_mask())
                 if config.apply_unknown_decay_only_in_roi:
                     roi_medium = medium[slices]
                     roi_medium[unknown[slices] & roi_local] = config.unknown_transmittance
                 else:
                     medium[unknown] = config.unknown_transmittance
+                medium[slices][self.underneath & unknown[slices]] = config.target_underneath_transmittance
         self.medium = self.tensor(medium.ravel())
 
     def tensor(self, array):

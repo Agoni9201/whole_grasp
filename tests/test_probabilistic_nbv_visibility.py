@@ -273,3 +273,18 @@ def test_benchmark_75_real_candidates_r1_soft():
     print(f"\nFull-75 Orbbec R1_soft: device={results[0].device}, resolution=160x90, views={len(results)}, "
           f"rays_before={before:,}, rays_in_roi={after:,} ({after / before:.2%}), "
           f"total={elapsed:.3f}s, mean_per_view={elapsed * 1000 / len(results):.2f}ms")
+
+
+def test_160x90_shadow_buffer_covers_continuous_5mm_wall():
+    from real_nero_grasp.probabilistic_nbv.visibility import _shadow_mask
+
+    voxel = VoxelMap([0, 0, 0], [0, 0, 1, 0])
+    wall = np.zeros(voxel.shape, bool)
+    wall[65:95, 65:95, 20] = True
+    pose = np.eye(4)
+    pose[:3, 3] = [0., 0., -.4]
+    roi = np.ones((16, 16, 8), bool)
+    intr = (700., 700., 639.5, 359.5, 1280, 720)
+    shadow = _shadow_mask(voxel, wall, roi, np.array([72, 72, 18]), [pose], intr)
+    assert not shadow[:, :, :3].any()
+    assert shadow[:, :, 4:].all()

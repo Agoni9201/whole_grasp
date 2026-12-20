@@ -255,3 +255,22 @@ def test_benchmark_75_real_candidates_full_resolution():
     print(f"\nFull-75 Orbbec raycast: device={result.device}, resolution={resolution[0]}x{resolution[1]}, "
           f"views={len(pool.candidates)}, rays={ray_count:,}, hits={hit_count:,}, "
           f"total={total:.3f}s, mean_per_view={total * 1000 / len(pool.candidates):.2f}ms")
+
+
+@pytest.mark.parametrize("width,height", [(1280, 720), (640, 360)])
+def test_tiered_pixels_are_unique_and_nested(width, height):
+    intr = dict(width=width, height=height, fx=700, fy=710, cx=width/2-.5, cy=height/2-.5)
+    rays = generate_virtual_camera_rays(intr, sampling="tiered")
+    np.testing.assert_array_equal(rays.cos_z, rays.dirs_cam[:, 2])
+    xy = rays.dirs_cam[:, :2] / rays.cos_z[:, None] * [700, 710] + [intr["cx"], intr["cy"]]
+    np.testing.assert_allclose(xy, xy.round(), atol=1e-4)
+    pixels = xy.round().astype(int)
+    assert len(np.unique(pixels, axis=0)) == len(xy)
+    assert np.all((pixels >= 0) & (pixels < [width, height]))
+    assert 14500 < len(xy) < 16000
+    radius = np.max(abs((2*pixels+1)/[width,height]-1), axis=1)
+    for lo, hi, step in [(0,.5,5), (.5,.75,8), (.75,1.,16)]:
+        ring = pixels[(radius >= lo) & (radius < hi)]
+        for axis in (0, 1):
+            delta = np.diff(np.unique(ring[:,axis]))
+            assert abs(delta.mean() - step * width/1280) < .05

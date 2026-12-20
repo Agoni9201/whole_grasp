@@ -15,13 +15,16 @@ from .timing import StepTimings
 @dataclass(frozen=True, slots=True)
 class ViewOptimizerConfig:
     eta: float = 0.90
-    joint_weights: tuple[float, ...] = (1.5, 1.5, 1.2, 1.2, 1.0, 0.8, 0.6)
+    joint_weights: tuple[float, ...] = (1.5, 1.5, 1.2, 1.2, 1.0, 0.8, 0.8)
     max_full_plannings_in_near_optimal: int = 2
     prioritize_gain: bool = False
+    proxy_cost_norm: str = "l1"
 
     def __post_init__(self):
         if not 0 < self.eta <= 1:
             raise ValueError("eta must be in (0, 1]")
+        if self.proxy_cost_norm not in ("l1", "l2"):
+            raise ValueError("proxy_cost_norm must be l1 or l2")
         weights = _immutable_array(self.joint_weights, (7,))
         if np.any(weights <= 0):
             raise ValueError("joint weights must be positive")
@@ -159,10 +162,15 @@ def select_safe_next_view(ranked_scores, candidates, current_joints_rad, *, term
             audit = replace(audit, terminal_collision_seconds=perf_counter() - check_started)
             if reference is None:
                 reference = score.total_gain
-            proxy = float(np.linalg.norm(weights * (goal - current)))
+            delta = weights * np.abs(goal - current)
+            proxy = float(delta.sum() if config.proxy_cost_norm == "l1" else np.linalg.norm(delta))
             checked[candidate.candidate_id] = replace(audit, status="terminal_safe_not_planned",
                                                        reason="not reached in trajectory shortlist", proxy_cost=proxy)
             near.append((proxy, -score.total_gain, candidate.candidate_id, goal))
+            # Scores are already ordered by gain then ID. In first-success mode
+            # validate this route before doing even an IK check for the next one.
+            if config.prioritize_gain and config.max_full_plannings_in_near_optimal == 1:
+                break
 
         if not near:
             break

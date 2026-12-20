@@ -181,6 +181,7 @@ def test_scene_registration_updates_depth_and_frustum_in_one_frame(pool):
     kwargs = dict(target_mask=mask, non_target_mask=non_target, amodal_mask=mask)
     assert a.record_observation(depth, INTRINSICS, original, fused, T_scene=correction, **kwargs).valid
     assert b.record_observation(depth, INTRINSICS, corrected_pose, fused, **kwargs).valid
+    np.testing.assert_allclose(a._observed_poses[-1], corrected_pose)
     _assert_map_state(a.voxel_map, _map_state(b.voxel_map))
     np.testing.assert_array_equal(a.target_region.target_region_mask, b.target_region.target_region_mask)
     assert a.score_remaining_candidates().ranked_scores == b.score_remaining_candidates().ranked_scores
@@ -206,6 +207,7 @@ def test_reset_clears_observations_and_genx_cache_but_keeps_geometry(pool, monke
     _record(session, pose, candidate_id=small.candidates[0].candidate_id)
     fixed = session.voxel_map.bounds_min, session.voxel_map.table_plane, session.center_base_m
     session.reset_after_scene_change("obstacle_cleared")
+    assert session._observed_poses == []
     voxel = session.voxel_map
     assert voxel.version == 3 and all(not getattr(voxel, key).any() for key in ARRAYS)
     assert (voxel.bounds_min, voxel.table_plane, session.center_base_m) == fixed
@@ -239,7 +241,8 @@ def test_geometry_only_closed_loop_skips_genx_and_gates_ratio_on_calibration(poo
     _record(session, pose, candidate_id=second, intr=changed)
     last = session.score_remaining_candidates()
     assert len(last.ranked_scores) == 1 and not session.can_observe_more
-    assert all(s.grasp_gain == 0 and s.total_gain == s.geometry_gain for s in last.ranked_scores)
+    assert all(s.grasp_gain == 0 and s.total_gain == pytest.approx(
+        s.target_visibility**2 * s.view_novelty * s.normalized_geometry_gain) for s in last.ranked_scores)
     assert adapter.call_count == 0 and all(record.genx_calls == 0 for record in session.score_history)
     with pytest.raises(ValueError, match="full 160×90"):
         SessionConfig(resolution_wh=(80, 45))

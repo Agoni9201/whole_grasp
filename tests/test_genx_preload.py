@@ -148,3 +148,48 @@ def test_candidate_generation_consumes_preloaded_worker(args,tmp_path,monkeypatc
         assert 'fresh inference completed' in (tmp_path/'graspgenx/worker.log').read_text()
     finally:
         close_graspgenx_preload(config)
+
+
+def test_persistent_requests_refresh_state_and_isolate_logs(args, tmp_path, monkeypatch):
+    script = r"""
+import json, sys, time, os
+from pathlib import Path
+Path(sys.argv[1]).write_text(json.dumps(dict(persistent=True, startup_seconds=1)))
+for index, line in enumerate(sys.stdin, 1):
+    msg = json.loads(line)
+    request = json.loads(Path(msg['request_json']).read_text())
+    Path(request['training_ready_path']).touch()
+    release = Path(request['training_release_path'])
+    while not release.exists():
+        time.sleep(.005)
+    print('fresh-request', index, flush=True)
+    Path(request['output_json']).write_text(json.dumps([os.getpid(), json.loads(release.read_text())]))
+    done = Path(msg['done'])
+    tmp = done.with_suffix('.tmp')
+    tmp.write_text(json.dumps(dict(index=index)))
+    tmp.replace(done)
+"""
+    def launch(_args, *flags):
+        ready = flags[flags.index('--preload-ready') + 1]
+        assert '--persistent' in flags
+        return [sys.executable, '-u', '-c', script, ready], None
+
+    monkeypatch.setattr('real_nero_grasp.graspgenx_integration.graspgenx_worker_launch', launch)
+    worker = start_graspgenx_preload(args)
+    for i in (1, 2, 3):
+        folder = tmp_path / str(i)
+        folder.mkdir()
+        req = request_file(folder, training_ready_path=str(folder/'ready'),
+                           training_release_path=str(folder/'release'))
+        log = io.StringIO()
+        timing = worker.run(req, timeout=3, log=log, adapter_context=lambda: (
+            dict(value_rad=[i]*7), np.full((10, 3), i)))
+        pid, state = json.loads((folder/'candidates.json').read_text())
+        assert worker.process.poll() is None and pid == worker.process.pid
+        assert state['q_generation_start']['value_rad'] == [i]*7
+        assert np.all(np.load(state['environment_base_path']) == i)
+        assert log.getvalue().strip() == f'fresh-request {i}'
+        assert timing['startup_seconds'] == (1 if i == 1 else 0)
+    assert worker.requests == 3
+    close_graspgenx_preload(args)
+    assert worker.process.poll() == 0

@@ -2645,17 +2645,17 @@ def validate_motion_joint_path(
         f"source={metrics['source']} primitive={metrics['primitive']} "
         f"sample={metrics['sample_index']}{geometry_detail}"
     )
+    grasp_evidence = getattr(args, "_grasp_collision_evidence", None)
+    if grasp_evidence is not None:
+        timing = getattr(args, "_grasp_planning_timing", None)
+        grasp_evidence.observe_path(
+            metrics, label, context.phase, stationary=np.array_equal(q_start, q_target),
+            current_candidate=getattr(timing, "current_candidate", None),
+        )
     if not np.isfinite(float(metrics["margin"])):
         if bool(getattr(args, "motion_path_require_scene", True)):
             raise UnsafeMotionTarget(f"{label} motion-path clearance is unavailable")
     elif float(metrics["margin"]) < 0.0:
-        grasp_evidence = getattr(args, "_grasp_collision_evidence", None)
-        if (grasp_evidence is not None and metrics["source"] == "environment"
-                and context.phase in ("free_open", "target_approach") and "_empty_" not in label):
-            grasp_evidence.record(
-                metrics, label, context.phase,
-                endpoint=context.phase == "target_approach" and np.array_equal(q_start, q_target),
-            )
         if metrics["source"] == "initial_support_constraint":
             raise UnsafeMotionTarget(
                 f"{label} violates {metrics['primitive']} at sample "

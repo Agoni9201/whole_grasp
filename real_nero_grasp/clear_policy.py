@@ -58,6 +58,50 @@ def _merge_clear_safety_cloud(obstacles, prior_scene, measured_clear_surface, ar
     return merge_clouds([obstacles, prior_scene], args.scene_voxel_size, filter_outliers=False)
 
 
+def _needs_initial_clear(occlusion):
+    ratio = occlusion.get("visible_ratio")
+    return (occlusion.get("valid") is True
+            and isinstance(ratio, (int, float, np.number)) and not isinstance(ratio, bool)
+            and 0. <= ratio < .30)
+
+
+def _fuse_clear_surface(surface, obstacles, prior, mask, xyz, intr, camera, args):
+    """Transfer only depth-consistent, unambiguous foreground samples."""
+    from scipy.spatial import cKDTree
+    from .pointcloud_fusion import merge_clouds
+    from .table_plane import TablePlane
+
+    points = np.asarray(prior.points)
+    measured = np.asarray(surface.points)
+    if not len(points) or not len(measured):
+        return surface, _merge_clear_safety_cloud(obstacles, prior, surface, args)
+    mask = np.asarray(mask, dtype=bool)
+    h, w = mask.shape
+    voxel = float(args.scene_voxel_size)
+    base = points @ camera[:3, :3].T + camera[:3, 3]
+    valid = ((points[:, 2] > 0) & np.isfinite(points).all(axis=1)
+             & (TablePlane.from_args(args).signed_height(base) > max(voxel, .001)))
+    idx = np.flatnonzero(valid)
+    uv = np.rint(points[idx, :2] / points[idx, 2:] * [intr.fx, intr.fy]
+                 + [intr.cx, intr.cy]).astype(int)
+    u, v = uv.T
+    inside = (u >= 0) & (v >= 0) & (u < w) & (v < h)
+    idx, u, v = idx[inside], u[inside], v[inside]
+    hits = np.asarray(xyz)[v, u]
+    distance = cKDTree(measured).query(points[idx])[0]
+    supported = (mask[v, u] & (hits[:, 2] > 0) & (distance <= .012)
+                 & (np.linalg.norm(hits - points[idx], axis=1) <= .012))
+    if len(obstacles.points):
+        supported &= distance < cKDTree(np.asarray(obstacles.points)).query(points[idx])[0]
+    selected = idx[supported].tolist()
+    if selected:
+        surface = merge_clouds([surface, prior.select_by_index(selected)],
+                               getattr(args, "target_voxel_size", voxel), filter_outliers=False)
+    # Remove by original index before downsampling, never by a radius around the object.
+    remaining = prior.select_by_index(selected, invert=True)
+    return surface, merge_clouds([obstacles, remaining], voxel, filter_outliers=False)
+
+
 def configure_amodal_clear_model(args):
     weights = str(getattr(args, "amodal_weights", None) or "").strip()
     if not weights:
@@ -193,6 +237,9 @@ def infer_target_amodal_occlusion(
         return out
 
     rec = max(valid_matches, key=lambda item: float(item.get("match_score", 0.0)))
+    ratio = rec.get("visible_ratio")
+    if not isinstance(ratio, (float, int, np.floating, np.integer)) or isinstance(ratio, bool) or not 0 <= ratio <= 1:
+        return _empty_target_occlusion("invalid_visible_ratio", enabled=True)
     amodal_inst = rec["amodal_instance"]
     if guided:
         masks = (visible_inst["mask"], np.asarray(amodal_inst["mask"]))
@@ -207,7 +254,7 @@ def infer_target_amodal_occlusion(
         "visible_area_px": int(rec.get("visible_area_px", 0)),
         "amodal_area_px": int(rec.get("amodal_area_px", 0)),
         "hidden_area_px": int(rec.get("hidden_area_px", 0)),
-        "visible_ratio": float(rec.get("visible_ratio", 0.0)),
+        "visible_ratio": float(ratio),
         "occlusion_ratio": float(rec.get("occlusion_ratio", 0.0)),
         "visible_inside_amodal_ratio": float(rec.get("visible_inside_amodal_ratio", 0.0)),
         "amodal_score": float(amodal_inst.get("score", 0.0)),
@@ -285,6 +332,11 @@ def amodal_candidate_block_metrics(candidate_mask, target_occlusion, args):
 
 
 def clear_candidate_is_actionable(row, args):
+    if row.get("assessment_phase") == "initial":
+        return row["amodal_actionable"]
+    if row.get("assessment_phase") == "collision":
+        # Only rank_collision_blockers can confirm these masks.
+        return False
     if bool(row.get("largest_visible_fallback", False)):
         return True
     if not bool(row.get("is_front", False)):
@@ -326,6 +378,62 @@ def _corridor_block_score_camera(xyz_img, obj_mask, target_center_cam, radius, d
     nearest = float(np.min(axial[keep]))
     score = float(np.clip(0.65 * min(ratio / 0.25, 1.0) + 0.35 * min(count / 250.0, 1.0), 0.0, 1.0))
     return score, count, nearest
+
+
+def _clear_instance_masks(instances, target_mask, xyz_img, args, mask_iou_fn, mask_for_instance_fn):
+    """Keep identity and depth validity checks independent from obstacle scoring."""
+    for idx, inst in enumerate(instances):
+        raw_mask = np.asarray(inst["mask"]) > 0
+        iou = mask_iou_fn(raw_mask, target_mask)
+        if iou >= float(args.clear_skip_target_iou):
+            continue
+        try:
+            obj_mask = mask_for_instance_fn(inst, xyz_img, args)
+        except Exception:
+            obj_mask = raw_mask
+        obj_mask = np.asarray(obj_mask) > 0
+        if int(np.count_nonzero(obj_mask)) < int(args.clear_min_points):
+            continue
+        guided = getattr(args, "occlusion_guided_grasp", False)
+        if guided or getattr(args, "_clear_assessment_phase", None) in ("initial", "collision"):
+            measured = xyz_img[obj_mask]
+            valid = (np.isfinite(measured).all(axis=1) & (measured[:, 2] > args.min_depth)
+                     & (measured[:, 2] < args.max_depth))
+            minimum = max(args.clear_min_points, args.min_target_points) if guided else args.clear_min_points
+            if np.count_nonzero(valid) < minimum:
+                continue
+        yield idx, inst, obj_mask, iou
+
+
+def _phase_candidates(masks, phase, target_mask, target_occlusion, args):
+    """Initial ranking uses hidden pixels only. Post-plan matching needs unsorted masks."""
+    rows = []
+    if phase == "initial":
+        amodal = np.asarray(target_occlusion.get("amodal_mask"))
+        if amodal.shape != target_mask.shape:
+            return []
+        hidden = (amodal > 0) & ~target_mask
+        hidden_area = np.count_nonzero(hidden)
+    for idx, inst, mask, _ in masks:
+        if inst.get("is_box_only", False):
+            continue
+        row = dict(idx=idx, instance_index=idx, label=str(inst.get("label", "unknown")),
+                   score=float(inst.get("score", 0.)), mask=mask.astype(np.uint8),
+                   inst=inst, assessment_phase=phase)
+        if phase == "initial":
+            overlap = int(np.count_nonzero(mask & hidden))
+            coverage = overlap / max(1, hidden_area)
+            row.update(amodal_hidden_overlap_pixels=overlap,
+                       amodal_hidden_coverage_ratio=coverage,
+                       amodal_actionable=overlap > 0 and coverage >= args.clear_amodal_min_hidden_overlap)
+        rows.append(row)
+    if phase == "initial":
+        rows.sort(key=lambda row: (-row["amodal_hidden_overlap_pixels"], row["idx"]))
+        if len(rows) > 1 and rows[0]["amodal_hidden_overlap_pixels"] == rows[1]["amodal_hidden_overlap_pixels"]:
+            # Ambiguous leader: observe instead of using detection order to authorize motion.
+            for row in rows:
+                row["amodal_actionable"] = False
+    return rows
 
 
 def detect_clear_obstacle_candidates(
@@ -402,6 +510,22 @@ def detect_clear_obstacle_candidates(
 
     h, w = bgr.shape[:2]
     os.makedirs(out_dir, exist_ok=True)
+    target_mask = np.asarray(target_mask) > 0
+    phase = getattr(args, "_clear_assessment_phase", None)
+    if phase == "collision":
+        # Post-plan attribution only needs current instance masks and measured XYZ.
+        target_occlusion = _empty_target_occlusion("using_planning_evidence")
+    else:
+        target_occlusion = infer_amodal_fn(bgr, target_mask, target_inst, args, out_dir)
+    args._last_target_occlusion = occlusion_report_fn(target_occlusion)
+    if phase == "initial" and not _needs_initial_clear(target_occlusion):
+        if getattr(args, "occlusion_guided_grasp", False):
+            args._occlusion_band = occlusion_band(target_occlusion, args)
+        args._last_clear_recommended_action = "observe_or_grasp"
+        with open(os.path.join(out_dir, "clear_obstacle_report.json"), "w", encoding="utf-8") as f:
+            json.dump(dict(target_label=target_inst.get("label"), target_occlusion=args._last_target_occlusion,
+                           recommended_action="observe_or_grasp", candidates=[]), f, indent=2)
+        return []
     all_args = copy.copy(args)
     all_args.target_class = None
     all_args.manual_click_only = False
@@ -413,14 +537,27 @@ def detect_clear_obstacle_candidates(
         if not getattr(args, "occlusion_guided_grasp", False):
             return []
         instances = []
-    target_mask = np.asarray(target_mask) > 0
-    target_occlusion = infer_amodal_fn(
-        bgr,
-        target_mask,
-        target_inst,
-        args,
-        out_dir,
-    )
+    masks = _clear_instance_masks(instances, target_mask, xyz_img, args, mask_iou_fn, mask_for_instance_fn)
+    if phase in ("initial", "collision"):
+        rows = _phase_candidates(masks, phase, target_mask, target_occlusion, args)
+        chosen = None
+        action = "await_collision_matching"
+        if phase == "initial":
+            if getattr(args, "occlusion_guided_grasp", False):
+                args._occlusion_band = occlusion_band(target_occlusion, args)
+            chosen = rows[0]["idx"] if rows and rows[0]["amodal_actionable"] else None
+            action = "clear_first" if chosen is not None else "active_view_no_actionable_occluder"
+        args._last_clear_recommended_action = action
+        report = dict(target_label=target_inst.get("label"), target_occlusion=args._last_target_occlusion,
+                      recommended_action=action, recommended_candidate_idx=chosen,
+                      candidates=[{k: v for k, v in row.items() if k not in ("inst", "mask")} for row in rows])
+        with open(os.path.join(out_dir, "clear_obstacle_report.json"), "w", encoding="utf-8") as f:
+            json.dump(report, f, indent=2)
+        save_overlay_fn(bgr, target_mask, np.zeros_like(target_mask), rows, out_dir, args,
+                        target_occlusion=target_occlusion, recommended_action=action)
+        return rows
+
+    # Standalone legacy diagnostics retain the old scoring API.
     target_depth = median_depth_fn(xyz_img, target_mask, args)
     target_xyxy = np.asarray(target_inst.get("xyxy", mask_bbox_fn(target_mask)), dtype=np.float32).reshape(4)
     if not np.isfinite(target_xyxy).all() or np.allclose(target_xyxy, 0.0):
@@ -439,27 +576,7 @@ def detect_clear_obstacle_candidates(
     target_center_uv = np.asarray(tc, dtype=np.float32).reshape(2)
 
     rows = []
-    for idx, inst in enumerate(instances):
-        raw_mask = np.asarray(inst["mask"]) > 0
-        iou = mask_iou_fn(raw_mask, target_mask)
-        if iou >= float(args.clear_skip_target_iou):
-            continue
-        try:
-            obj_mask = mask_for_instance_fn(inst, xyz_img, args)
-        except Exception:
-            obj_mask = raw_mask
-        obj_mask = np.asarray(obj_mask) > 0
-        if int(np.count_nonzero(obj_mask)) < int(args.clear_min_points):
-            continue
-        if getattr(args, "occlusion_guided_grasp", False):
-            measured = xyz_img[obj_mask]
-            valid = (
-                np.isfinite(measured).all(axis=1)
-                & (measured[:, 2] > args.min_depth)
-                & (measured[:, 2] < args.max_depth)
-            )
-            if np.count_nonzero(valid) < max(args.clear_min_points, args.min_target_points):
-                continue
+    for idx, inst, obj_mask, iou in masks:
         obj_depth = median_depth_fn(xyz_img, obj_mask, args)
         if not np.isfinite(obj_depth) or not np.isfinite(target_depth):
             continue
@@ -673,9 +790,10 @@ def save_clear_obstacle_overlay(
     target_region = np.asarray(target_region) > 0
     overlay[target_region] = (0.82 * overlay[target_region] + 0.18 * np.asarray([255, 255, 0], dtype=np.uint8)).astype(np.uint8)
     overlay[target_mask] = (0.45 * overlay[target_mask] + 0.55 * np.asarray([0, 255, 0], dtype=np.uint8)).astype(np.uint8)
-    if target_occlusion and bool(target_occlusion.get("valid", False)):
+    if (target_occlusion and target_occlusion.get("valid")
+            and np.shape(target_occlusion.get("amodal_mask")) == target_mask.shape):
         amodal_mask = np.asarray(target_occlusion["amodal_mask"]) > 0
-        hidden_mask = np.asarray(target_occlusion["hidden_mask"]) > 0
+        hidden_mask = amodal_mask & ~target_mask
         overlay[hidden_mask] = (
             0.45 * overlay[hidden_mask]
             + 0.55 * np.asarray([0, 0, 255], dtype=np.uint8)
@@ -688,19 +806,20 @@ def save_clear_obstacle_overlay(
         cv2.drawContours(overlay, contours, -1, (0, 220, 255), 2)
     for rank, row in enumerate(rows[:8]):
         mask = np.asarray(row["mask"]) > 0
-        color = np.asarray([0, 0, 255] if rank == 0 else [255, 80, 0], dtype=np.uint8)
+        highlight = rank == 0 and recommended_action in ("clear_first", "clear_largest_visible")
+        color = np.asarray([0, 0, 255] if highlight else [255, 80, 0], dtype=np.uint8)
         overlay[mask] = (0.55 * overlay[mask] + 0.45 * color).astype(np.uint8)
         inst = row.get("inst", {})
         xyxy = np.asarray(inst.get("xyxy", mask_bbox_fn(mask)), dtype=float).astype(int).tolist()
         x1, y1, x2, y2 = xyxy
         cv2.rectangle(overlay, (x1, y1), (x2, y2), tuple(int(x) for x in color.tolist()), 2)
+        text = f"#{row.get('idx', rank)} {row['label']}"
+        if "amodal_hidden_coverage_ratio" in row:
+            text += f" hidden={row['amodal_hidden_coverage_ratio']:.1%}"
+        if "clear_score" in row:
+            text += f" clear={row['clear_score']:.2f}"
         cv2.putText(
-            overlay,
-            (
-                f"{rank}:{row['label']} clear={row['clear_score']:.2f} "
-                f"g={row.get('geometry_score', 0.0):.2f} "
-                f"a={row.get('amodal_block_score', 0.0):.2f}"
-            ),
+            overlay, text,
             (x1, max(20, y1 - 7)),
             cv2.FONT_HERSHEY_SIMPLEX,
             0.55,
@@ -809,7 +928,14 @@ def maybe_clear_obstacles_before_active(
     )
     guided = bool(getattr(args, "occlusion_guided_grasp", False))
     sim_strategy = getattr(args, "active_view_strategy", "legacy") == "sim_evidence_nbv"
-    track_clears = guided or sim_strategy
+    managed = hasattr(args, "_occlusion_clears_done")
+    if after_observation and managed:
+        original_target_reference_mask, original_target_reference_inst = getattr(
+            args, "_clear_initial_reference", (original_target_reference_mask, original_target_reference_inst)
+        )
+        if collision_evidence is None or not collision_evidence.contacts:
+            return current
+    track_clears = guided or sim_strategy or managed
     clears_done = int(getattr(args, "_occlusion_clears_done", 0)) if track_clears else 0
     max_clear_rounds = int(max(args.clear_max_rounds, 1))
     empty_grasp_retries_used = 0
@@ -858,8 +984,18 @@ def maybe_clear_obstacles_before_active(
             args._last_clear_recommended_action = None
             if guided:
                 args._occlusion_band = "unknown"
-            rows = (detect_candidates_fn(bgr, xyz_img, target_mask, inst, args, out_dir)
-                    if collision_evidence is None or collision_evidence.contacts else [])
+            args._last_target_occlusion = None
+            args._clear_assessment_phase = "collision" if after_observation else "initial"
+            try:
+                rows = (detect_candidates_fn(bgr, xyz_img, target_mask, inst, args, out_dir)
+                        if collision_evidence is None or collision_evidence.contacts else [])
+            finally:
+                del args._clear_assessment_phase
+            if after_observation and collision_evidence is None and args._last_target_occlusion is not None:
+                return current
+            if not after_observation and (managed or args._last_target_occlusion is not None):
+                if not _needs_initial_clear(args._last_target_occlusion or {}):
+                    return current
             actionable = [r for r in rows if actionable_fn(r, args)] if collision_evidence is None else []
         if collision_evidence is not None:
             pose = T_base_camera_fn(arm, args) if collision_evidence.contacts else None
@@ -877,7 +1013,7 @@ def maybe_clear_obstacles_before_active(
             band = "unknown" if missing_target_fallback else args._occlusion_band
             phase = "after_observation" if after_observation else "initial"
             print(f"[decision] occlusion={band} phase={phase} actionable={len(actionable)}")
-            if not after_observation and not missing_target_fallback and band != "severe":
+            if not after_observation and not missing_target_fallback and args._last_target_occlusion is None and band != "severe":
                 return current
             if not actionable:
                 return current
@@ -908,7 +1044,11 @@ def maybe_clear_obstacles_before_active(
             return None
         chosen = actionable[0]
         round_number = clears_done + 1
-        if sim_strategy and args.execute and collision_evidence is None:
+        # Compatibility for standalone legacy callbacks with neither a workflow
+        # nor an occlusion report. Real sessions only use the ranked first row.
+        if (sim_strategy and args.execute and after_observation and not missing_target_fallback
+                and collision_evidence is None and not managed
+                and args._last_target_occlusion is None):
             from .vlm_clear_decision import assess_real_clear_candidates
 
             label = inst.get("requested_target_class", inst.get("label", "unknown"))
@@ -940,15 +1080,23 @@ def maybe_clear_obstacles_before_active(
         )
         print(
             f"[clear] CLEAR-FIRST recommended: idx={chosen['idx']} label={chosen['label']} "
-            f"clear_score={chosen['clear_score']:.3f} geometry={chosen['geometry_score']:.3f} "
-            f"amodal={chosen['amodal_block_score']:.3f}"
+            f"hidden_coverage={chosen.get('amodal_hidden_coverage_ratio')} "
+            f"blocked_candidates={chosen.get('blocked_candidate_count')}"
         )
         clear_inst = dict(chosen["inst"])
         clear_inst["label"] = f"clear_{chosen['label']}"
         clear_inst["class_label"] = str(chosen["label"])
         clear_inst["role"] = "clear_obstacle"
-        clear_inst["score"] = float(chosen.get("clear_score", 0.0))
-        clear_inst["mask"] = np.asarray(chosen["mask"], dtype=np.uint8)
+        clear_inst["score"] = float(chosen.get("score", clear_inst.get("score", 0.0)))
+        clear_mask = np.asarray(chosen["mask"], dtype=bool).copy()
+        if after_observation and observation_safety_cloud is not None:
+            clear_mask &= ~np.asarray(target_mask, dtype=bool)
+            for row in rows:
+                if row["idx"] != chosen["idx"]:
+                    clear_mask &= ~np.asarray(row["mask"], dtype=bool)
+            if not clear_mask.any():
+                return current
+        clear_inst["mask"] = clear_mask.astype(np.uint8)
         clear_inst["clear_metrics"] = {k: v for k, v in chosen.items() if k not in {"mask", "inst"}}
         clear_dir = os.path.join(
             out_dir,
@@ -960,36 +1108,41 @@ def maybe_clear_obstacles_before_active(
             appearance = remember_target(bgr, xyz_img, target_mask, inst, args, clear_dir)
         clear_xyz_img = refine_xyz_fn(
             xyz_img,
-            chosen["mask"],
+            clear_inst["mask"],
             intr,
             args,
             out_dir=clear_dir,
             label=f"clear_{round_number}",
         )
-        clear_cloud = cloud_from_mask_fn(clear_xyz_img, bgr, chosen["mask"], args)
+        clear_cloud = cloud_from_mask_fn(clear_xyz_img, bgr, clear_inst["mask"], args)
         clear_scene_cloud = scene_cloud_from_xyz_fn(clear_xyz_img, bgr, args)
         clear_obstacle_cloud = obstacle_cloud_fn(
             clear_xyz_img,
             bgr,
-            chosen["mask"],
+            clear_inst["mask"],
             args,
         )
+        T_base_camera = T_base_camera_fn(arm, args)
         if observation_safety_cloud is not None:
             from .pointcloud_fusion import merge_clouds
 
-            # Side-view geometry has no verified clear-object label. Keep it
-            # as occupancy, excluding only points that coincide with the
-            # measured mask-derived clear surface in the centered view.
-            clear_obstacle_cloud = _merge_clear_safety_cloud(
-                clear_obstacle_cloud, observation_safety_cloud, clear_cloud, args
-            )
+            if after_observation:
+                clear_cloud, clear_obstacle_cloud = _fuse_clear_surface(
+                    clear_cloud, clear_obstacle_cloud, observation_safety_cloud,
+                    clear_mask, xyz_img, intr, T_base_camera, args)
+            else:
+                clear_obstacle_cloud = _merge_clear_safety_cloud(
+                    clear_obstacle_cloud, observation_safety_cloud, clear_cloud, args)
             clear_scene_cloud = merge_clouds(
                 [clear_scene_cloud, observation_safety_cloud], args.scene_voxel_size,
                 filter_outliers=False,
             )
-        save_target_visuals_fn(bgr, chosen["mask"], clear_inst, clear_dir)
-        T_base_camera = T_base_camera_fn(arm, args)
+        save_target_visuals_fn(bgr, clear_inst["mask"], clear_inst, clear_dir)
         clear_plan_args = copy.copy(args)
+        if after_observation and getattr(args, "_empty_grasp_recovery_joints", None) is not None:
+            # Use the ordinary guarded place/return planner even if startup skipped a move.
+            clear_plan_args.skip_initial_move = False
+            clear_plan_args.initial_joints_deg = np.rad2deg(args._empty_grasp_recovery_joints).tolist()
         clear_plan_args.target_class = clear_inst["class_label"]
         clear_plan_args._active_target_label = clear_inst["class_label"]
         # A validation-only pickup deliberately stops with the obstacle held
@@ -1000,7 +1153,8 @@ def maybe_clear_obstacles_before_active(
         # Clearing places and releases the obstacle before returning to observe.
         clear_plan_args.post_grasp_hold_joints_deg = None
         clear_plan_args.yes = bool(args.yes or args.yes_clear)
-        if sim_strategy and getattr(args, "grasp_table_reference_z", None) is not None:
+        if (getattr(args, "active_view_strategy", "legacy") in ("sim_evidence_nbv", "probabilistic_nbv")
+                and getattr(args, "grasp_table_reference_z", None) is not None):
             from .multiview_archive import save_unfused_view, update_unfused_view
 
             # Use the same archive reader as the target planner. Keep this
@@ -1244,6 +1398,9 @@ def maybe_clear_obstacles_before_active(
                     "an automatic retry that could switch targets"
                 )
                 return None
+            if after_observation:
+                args._last_clear_failure_detail = "empty clear grasp invalidated the collision evidence"
+                return None
             empty_grasp_retries_used += 1
             print(
                 f"[clear][retry] confirmed empty grasp and verified return to the "
@@ -1271,12 +1428,19 @@ def maybe_clear_obstacles_before_active(
                 "target grasp is forbidden"
             )
             return None
+        if after_observation and args.execute and getattr(args, "_empty_grasp_recovery_joints", None) is not None:
+            actual = np.asarray(arm.get_joint_angles(), dtype=float)
+            if (actual.shape != (7,) or not np.isfinite(actual).all()
+                    or not np.all(np.abs(actual - args._empty_grasp_recovery_joints) <= args.move_joint_tol)):
+                args._last_clear_failure_detail = "initial observation joints not verified after clear"
+                return None
         clears_done += 1
         if track_clears:
             args._occlusion_clears_done = clears_done
         empty_grasp_retries_used = 0
         print("[clear] clear-first executed; recapturing original target before active view / target grasp")
-        reference_mask = original_target_reference_mask if appearance is None else appearance.mask
+        reference_mask = (original_target_reference_mask if after_observation or appearance is None
+                          else appearance.mask)
         recaptured = recapture_fn(
             args,
             reference_mask,

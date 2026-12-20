@@ -32,7 +32,9 @@ def test_cli_strategy_and_yaml_overrides(monkeypatch):
     assert Path(legacy.probabilistic_nbv_config) == selector.DEFAULT_CONFIG
     _, defaults, optimizer = selector._options(legacy)
     assert (defaults.distance_model, defaults.visibility_model, defaults.grasp_lambda, optimizer.eta) == (
-        "M3", "R1_soft", 1.0, 0.90)
+        "M3", "R1_soft", 1.5, 0.90)
+    assert defaults.device == "hybrid"
+    assert defaults.sampling == "tiered" and defaults.tier_steps_px == (5, 8, 16)
     monkeypatch.setattr(sys, "argv", base + [
         "--active-view-strategy", "probabilistic_nbv", "--probabilistic-nbv-config",
         str(selector.DEFAULT_CONFIG), "--probabilistic-nbv-distance-model", "M2",
@@ -295,6 +297,11 @@ def test_direct_three_view_mock_reuses_fusion_and_updates_next_score(tmp_path, m
         assert row["confirmation_start_check"]["status"] == "unchanged"
         assert row["motion_time_s"] == 1.5 and row["proxy_cost"] is not None
         assert {"geometry_gain", "grasp_gain", "total_gain"} <= row["score"].keys()
+        assert {"target_visibility", "view_novelty", "normalized_geometry_gain", "normalized_grasp_gain"} <= row["score"].keys()
+        assert row["score"] in row["ranked_scores"]
+        assert row["scoring_device_mode"] == "hybrid"
+        assert row["scoring_devices"]["target_visibility"] == "cpu"
+        assert row["effective_grasp_weight"] == pytest.approx(.5 * row["grasp_support_rho"])
         np.testing.assert_allclose(row["scene_correction"], case.correction)
     print("Mock closed loop:", [(r["map_version"], r.get("selected_candidate_id"), r["genx_calls"])
                                  for r in audit["rounds"]], audit["stop_reason"])

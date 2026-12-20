@@ -34,6 +34,7 @@ from .genx_potential import GenXPotentialAdapter
 from .session import ActiveObservationSession, ObservationScoreRecord, SessionConfig
 from .stop_condition import ObservationDecision, StopPolicyConfig, evaluate_stop_condition
 from .timing import StepTimings
+from .visibility import VisibilityConfig
 from .view_optimizer import ViewOptimizerConfig, make_repository_view_checks, select_safe_next_view
 
 
@@ -86,13 +87,40 @@ def _options(args):
             return cli
         return default if configured is None else configured
 
+    region = config.get("target_region", {})
+    raycast = config.get("raycast", {})
+    weights = scoring.get("grasp_weights", {})
     session = SessionConfig(
+        device=raycast.get("device", "hybrid"),
+        sampling=raycast.get("sampling", "tiered"),
+        tier_steps_px=tuple(raycast.get("tier_steps_px", (5, 8, 16))),
+        aggregation=grasp.get("aggregation", "noisy_or"),
+        noisy_or_kappa=grasp.get("noisy_or_kappa", .43),
+        noisy_or_cap=grasp.get("noisy_or_cap", .60),
+        grasp_support_scale=grasp.get("grasp_support_scale", 1.85),
+        fallback_obb_padding=region.get("fallback_obb_padding", .025),
+        evaluation_roi_padding=region.get("evaluation_roi_padding", .07),
+        normalize_gain_terms=scoring.get("normalize_gain_terms", True),
+        grasp_weights=tuple(weights.get(key, default) for key, default in zip(
+            ("left_contact", "right_contact", "closing", "approach"), SessionConfig().grasp_weights)),
+        visibility_config=VisibilityConfig(
+            unknown_transmittance=raycast.get("unknown_transmittance", .92),
+            target_underneath_transmittance=raycast.get("target_underneath_transmittance", .55),
+            target_underneath_gain_weight=scoring.get("target_underneath_gain_weight", 1.4),
+            obstacle_shadow_weight=scoring.get("obstacle_shadow_weight", .40),
+            target_visibility_power=scoring.get("target_visibility_power", 2.),
+            initial_novelty_saturation_deg=scoring.get("initial_novelty_saturation_deg", 25.),
+            side_novelty_saturation_deg=scoring.get("side_novelty_saturation_deg", 45.)),
         distance_model=override("distance_model", scoring.get("distance_model"), "M3"),
         visibility_model=override("visibility_model", config.get("raycast", {}).get("model"), "R1_soft"),
         grasp_enabled=grasp.get("enabled", True),
-        grasp_lambda=float(override("grasp_lambda", grasp.get("grasp_potential_weight"), 1.0)),
+        grasp_lambda=float(override("grasp_lambda", grasp.get("grasp_potential_weight"), 1.5)),
     )
     optimizer = ViewOptimizerConfig(
+        max_full_plannings_in_near_optimal=(
+            2 if getattr(args, "active_view_strategy", None) == "sim_evidence_nbv" else 1),
+        joint_weights=selection.get("joint_weights", ViewOptimizerConfig().joint_weights),
+        proxy_cost_norm=selection.get("proxy_cost_norm", "l1"),
         eta=float(override("eta", selection.get("eta"), 0.90)), prioritize_gain=True)
     return config, session, optimizer
 
@@ -486,18 +514,9 @@ def _blocking_obstacle(args, hooks, view, directory, *, simulation_evidence=Fals
     verify = getattr(hooks, "nbv_obstacle_blocking", None)
     if verify is not None:
         return verify(args, view, directory) is True
-    if view.bgr is None or not (simulation_evidence or getattr(args, "occlusion_guided_grasp", False)):
-        return False
-    from ..depth_processing import depth_to_xyz_image
-    from ..runtime import clear_candidate_is_actionable, detect_clear_obstacle_candidates
-
-    # Legacy clear verification expects the XYZ image in the current camera.
-    xyz = depth_to_xyz_image(view.depth, SimpleNamespace(**view.intrinsics))
-    directory.mkdir()
-    local = copy(args)
-    rows = detect_clear_obstacle_candidates(view.bgr, xyz, view.mask.astype(np.uint8),
-                                            view.instance, local, directory)
-    return any(clear_candidate_is_actionable(row, local) for row in rows)
+    # A rejected observation route alone cannot establish a blocked grasp.
+    # Only the formal planner supplies collision evidence for real clearing.
+    return False
 
 
 def _clear(arm, args, hooks, result, view):
@@ -695,13 +714,18 @@ def run_probabilistic_nbv_active_view(
             evidence_history.append(DepthEvidence(first.name, first.pose, first.depth, first.mask, first.intrinsics))
 
         def infer(version):
-            from ..graspgenx_integration import generate_graspgenx_candidates
+            from ..graspgenx_integration import adapter_options, adapter_scene_context, generate_graspgenx_candidates
 
             inference_args = copy(args)
             inference_args._genx_training_scene = None
             cloud = hooks.transform_cloud(result.target_cloud, np.linalg.inv(grasp_pose) @ result.T_base_camera)
+            options = {}
+            if adapter_options(inference_args) is not None:
+                options["adapter_context"] = adapter_scene_context(
+                    arm, inference_args, result.target_cloud, result.motion_scene_cloud,
+                    result.T_base_camera, result.motion_environment_cloud, result.motion_environment_map)
             return generate_graspgenx_candidates(
-                cloud, grasp_pose, inference_args, run_dir / f"potential_{version}", proposal_only=True)
+                cloud, grasp_pose, inference_args, run_dir / f"potential_{version}", proposal_only=True, **options)
 
         adapter = None
         if not simulation_evidence and session_config.grasp_enabled and session_config.grasp_lambda > 0.0:
@@ -776,7 +800,14 @@ def run_probabilistic_nbv_active_view(
                                       grasp_reason=report.grasp_reason)
                     if reuse_scores:
                         round_info.update(genx_calls=0, reused_view_scores=True)
+                    round_info.update(scoring_device_mode=session_config.device,
+                                      scoring_devices=report.timing["candidate_scoring"]["devices"],
+                                      grasp_support_rho=report.grasp_support_rho,
+                                      effective_grasp_weight=report.effective_grasp_weight,
+                                      total_candidate_score=report.total_candidate_score,
+                                      sampling=session_config.sampling, tier_steps_px=session_config.tier_steps_px)
                     ranked = report.ranked_scores
+                    round_info["ranked_scores"] = [asdict(row) for row in ranked]
                 timing.phase("feasibility_prepare", round=round_index)
                 eligible_scores = tuple(score for score in ranked
                                         if score.candidate_id not in rejected_before_motion
@@ -837,7 +868,14 @@ def run_probabilistic_nbv_active_view(
             minimum_views = max(int(getattr(args, "grasp_required_view_count", 0)),
                                 2 if getattr(args, "_force_active_multiview", False) else 1)
             enough_views = session.valid_observation_count >= minimum_views
-            probe = not clear_observation and enough_views and (stop_policy.adaptive_stop_enabled or may_clear)
+            # With sufficient observations the real workflow owns the sole
+            # final preflight and its collision evidence. Retain custom hooks.
+            delegate_final = (clear_enabled and not clear_observation and enough_views
+                              and observation_stopped and getattr(hooks, "nbv_clear_obstacle", None) is None)
+            if delegate_final:
+                may_clear = False
+            probe = (not delegate_final and not clear_observation and enough_views
+                     and (stop_policy.adaptive_stop_enabled or may_clear))
             stage = "grasp_readiness"
             timing.phase("grasp_readiness", round=round_index)
             safe = _probe_grasp(arm, args, hooks, result, first, run_dir / f"grasp_readiness_{session.voxel_map.version}") if probe else False
@@ -846,7 +884,7 @@ def run_probabilistic_nbv_active_view(
             blocked = may_clear and not safe and _blocking_obstacle(
                 args, hooks, captures[-1], run_dir / "clear_assessment", simulation_evidence=simulation_evidence)
             decision = _assessment(session, selected, best_gain, stop_policy, safe=safe, blocked=blocked, ratio=ratio)
-            delegated = enough_views and (
+            delegated = delegate_final or enough_views and (
                 observation_stopped if clear_observation else
                 budget_used and not stop_policy.adaptive_stop_enabled and not may_clear
             )
@@ -1069,7 +1107,7 @@ def run_probabilistic_nbv_active_view(
             raise ProbabilisticObservationStopped(reason)
         return replace(result, motion_sent=motion_sent, restore_ok=False, reason=reason)
 
-    if sim_clear_enabled:
+    if getattr(args, "enable_clear_obstacle", False) and not clear_observation:
         result = replace(result, center_observation=ActiveCenterObservation(
             last_capture.instance, last_capture.mask.astype(np.uint8)))
     return replace(result, motion_sent=motion_sent, restore_ok=True,

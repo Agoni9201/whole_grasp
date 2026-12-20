@@ -45,6 +45,7 @@ class GraspRegionMapResult:
     grasp_bbox_ijk: IndexBox | None
     mapped_candidate_count: int
     elapsed_s: float
+    total_candidate_score: float = 0.0
 
 
 def _basis(approach_axis, width_axis):
@@ -125,7 +126,7 @@ def _inside_box(local, box):
             & (z >= lower[2]) & (z <= upper[2]))
 
 
-def _map_candidate(voxel_map, candidate, geometry, contact_padding, above_table, grids):
+def _map_candidate(voxel_map, candidate, geometry, contact_padding, above_table, grids, kappa):
     pose, pregrasp = candidate.T_base_tcp, candidate.T_base_pregrasp_tcp
     rotation = pose[:3, :3] @ _basis(geometry.tool_approach_axis, geometry.tcp_gripper_width_axis)
     origin = pose[:3, 3]
@@ -161,7 +162,11 @@ def _map_candidate(voxel_map, candidate, geometry, contact_padding, above_table,
 
     potential, roi, *masks = grids
     potential_crop = potential[crop]
-    np.maximum(potential_crop, np.float32(candidate.score), out=potential_crop, where=relevant)
+    if kappa is None:
+        np.maximum(potential_crop, np.float32(candidate.score), out=potential_crop, where=relevant)
+    else:
+        # The union mask counts this grasp exactly once even where its parts overlap.
+        np.multiply(potential_crop, 1. - kappa * candidate.score, out=potential_crop, where=relevant)
     roi[crop] |= relevant
     for grid, mask in zip(masks, (left, right, closing, approach)):
         grid[crop] |= mask
@@ -169,13 +174,18 @@ def _map_candidate(voxel_map, candidate, geometry, contact_padding, above_table,
 
 
 def map_grasp_regions(voxel_map, grasps: GraspPotentialSnapshot | Sequence[GraspPotentialCandidate], *,
-                      args=None, contact_padding=0.01) -> GraspRegionMapResult:
-    """Map four CAD envelope regions per grasp and reduce confidences by maximum.
+                      args=None, contact_padding=0.01, aggregation: str = "noisy_or",
+                      noisy_or_kappa: float = 0.43, noisy_or_cap: float = 0.60) -> GraspRegionMapResult:
+    """Map four CAD envelope regions per grasp and aggregate by noisy OR or maximum.
 
     Bounds are half-open voxel indices. Candidates that do not cover a voxel
     center above the table are excluded from mapped_candidate_count.
     """
     start = perf_counter()
+    if aggregation not in ("noisy_or", "max"):
+        raise ValueError("aggregation must be noisy_or or max")
+    if not 0 <= noisy_or_kappa <= 1 or not 0 <= noisy_or_cap <= 1:
+        raise ValueError("noisy_or_kappa and noisy_or_cap must be in [0, 1]")
     padding = float(contact_padding)
     if not np.isfinite(padding) or padding < 0:
         raise ValueError("contact_padding must be finite and nonnegative")
@@ -189,11 +199,21 @@ def map_grasp_regions(voxel_map, grasps: GraspPotentialSnapshot | Sequence[Grasp
     above_table = ~voxel_map.table_below_mask()
     geometries = {opening: load_nero_gripper_geometry(opening, args=args)
                   for opening in dict.fromkeys(candidate.opening_m for candidate in candidates)}
-    mapped = sum(_map_candidate(voxel_map, candidate, geometries[candidate.opening_m], padding,
-                                above_table, (potential, *masks)) for candidate in candidates)
+    kappa = noisy_or_kappa if aggregation == "noisy_or" else None
+    if kappa is not None:
+        potential.fill(1.)  # survival probability until all grasps have been processed
+    mapped, total_score = 0, 0.
+    for candidate in candidates:
+        if _map_candidate(voxel_map, candidate, geometries[candidate.opening_m], padding,
+                          above_table, (potential, *masks), kappa):
+            mapped += 1
+            total_score += float(candidate.score)
+    if kappa is not None:
+        np.subtract(1., potential, out=potential)
+        potential *= noisy_or_cap
     bbox = None
     if mapped:
         roi = masks[0]
         axes = [np.flatnonzero(roi.any(axis=other)) for other in ((1, 2), (0, 2), (0, 1))]
         bbox = tuple((int(axis[0]), int(axis[-1]) + 1) for axis in axes)
-    return GraspRegionMapResult(potential, *masks, bbox, mapped, perf_counter() - start)
+    return GraspRegionMapResult(potential, *masks, bbox, mapped, perf_counter() - start, total_score)

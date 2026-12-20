@@ -125,8 +125,8 @@ def _obb_indices(voxel_map, below_table, points, padding):
 
 def build_target_region(voxel_map, target_points_base, T_base_cam, intrinsics, amodal_mask=None, *,
                         depth_percentiles=(5.0, 95.0), depth_padding_front=0.06, depth_padding_back=0.06,
-                        amodal_dilate_px=5, region_padding=0.01, fallback_obb_padding=0.05,
-                        evaluation_roi_padding=0.15):
+                        amodal_dilate_px=5, region_padding=0.01, fallback_obb_padding=0.025,
+                        evaluation_roi_padding=0.07):
     """Build a hypothesized target region and a common, half-open evaluation ROI.
 
     Measured in-map surface voxels above the table take precedence in the target
@@ -181,7 +181,7 @@ def build_target_region(voxel_map, target_points_base, T_base_cam, intrinsics, a
 
     region &= ~(below_table | known_non_target | voxel_map.free_mask())
     region |= surface
-    pad_cells = int(np.ceil(evaluation_roi_padding / voxel_map.resolution))
+    pad_cells = int(np.ceil(np.nextafter(evaluation_roi_padding / voxel_map.resolution, -np.inf)))
     bbox = _index_bbox(region, pad_cells)
     crop = _bbox_slices(bbox)
     roi = np.zeros(voxel_map.shape, dtype=bool)

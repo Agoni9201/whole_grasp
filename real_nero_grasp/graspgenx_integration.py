@@ -261,7 +261,9 @@ def generate_graspgenx_candidates(proposal_cloud, T_base_camera, args, out_dir, 
     try:
         with (folder / "worker.log").open("w") as log:
             preloaded = getattr(args, "_graspgenx_preload", None)
-            if runner is None and preloaded is not None and not preloaded.used:
+            # A failed worker is retired. A later independent call may use the
+            # cold path, never a replacement tied to a short-lived copy of args.
+            if runner is None and preloaded is not None and preloaded.process.poll() is None:
                 preloaded.run(folder / "request.json", timeout=float(args.graspgenx_timeout),
                     log=log, scene=training_scene,
                     adapter_context=adapter_context if adapter is not None else None)

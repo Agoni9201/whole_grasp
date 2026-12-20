@@ -123,8 +123,13 @@ def test_75_candidate_wall_scene_prefers_the_open_side(candidate_pool):
     _print_score("No wall 35deg/270deg", control_by_id[opposite.candidate_id])
     assert 180 < ranked[0].azimuth_deg < 360
     assert opposite.gain > 0 and blocked.gain < 0.65 * opposite.gain
-    assert blocked.gain < 0.70 * control_by_id[blocked.candidate_id].gain
-    assert opposite.gain > 0.85 * control_by_id[opposite.candidate_id].gain
+    # These runs have different candidate pools and hence different peak denominators.
+    # Compare unnormalized gains under the same outer visibility modulation.
+    def absolute_gain(score):
+        return score.raw_geometry_gain * score.target_visibility**2 * score.view_novelty
+
+    assert absolute_gain(blocked) < 0.70 * absolute_gain(control_by_id[blocked.candidate_id])
+    assert absolute_gain(opposite) > 0.85 * absolute_gain(control_by_id[opposite.candidate_id])
 
 
 def _manual_roi(voxel_map, bbox):
@@ -148,7 +153,7 @@ def test_known_free_zeroing_stops_repeat_air_from_winning():
     roi = _manual_roi(voxel_map, ((46, 114), (65, 95), (2, 50)))
     air, unknown = _downward_candidate(0, -0.11), _downward_candidate(1, 0.11)
     intrinsics = {"fx": 150, "fy": 150, "cx": 31.5, "cy": 17.5, "width": 64, "height": 36}
-    options = dict(distance_model="M1", resolution_wh=(32, 18))
+    options = dict(distance_model="M1", resolution_wh=(32, 18), normalize_gain_terms=False)
     raw = evaluate_geometry_gain([air, unknown], voxel_map, roi, intrinsics,
                                  zero_gain_for_known_free=False, **options)
     filtered = evaluate_geometry_gain([air, unknown], voxel_map, roi, intrinsics, **options)

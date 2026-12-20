@@ -3275,10 +3275,8 @@ def maybe_clear_obstacles_before_active(arm, args, captured, **policy_options):
 
 def _workflow_hooks(args=None):
     """Resolve all legacy-patchable session dependencies for one run."""
-    clear_recapture_enabled = getattr(args, "occlusion_guided_grasp", False) or (
-        getattr(args, "active_view_strategy", "legacy") == "sim_evidence_nbv"
-        and getattr(args, "enable_clear_obstacle", False)
-    )
+    clear_recapture_enabled = (getattr(args, "occlusion_guided_grasp", False)
+                               or getattr(args, "enable_clear_obstacle", False))
     return _workflow_impl.WorkflowHooks(
         arm_factory=RealNeroGraspArm,
         configure_amodal_clear_model=configure_amodal_clear_model, # 配置 amodal 相关模型的权重路径和输入图像尺寸

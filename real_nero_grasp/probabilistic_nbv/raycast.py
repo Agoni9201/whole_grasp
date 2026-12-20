@@ -28,13 +28,33 @@ class VirtualCameraRays:
     cos_z: np.ndarray
 
 
+def _tiered_pixels(width, height, steps):
+    # Strides refer to a 1280 x 720 image. Snap rescaled centers to real pixels
+    # before assigning rectangular rings, so small sensors never repeat a pixel.
+    samples = []
+    for step, inner, outer in zip(steps, (0., .5, .75), (.5, .75, 1.)):
+        def axis(size, reference):
+            stride = max(1., step * size / reference)
+            return np.floor(np.arange(stride / 2, size, stride)).astype(int)
+
+        x, y = np.meshgrid(axis(width, 1280), axis(height, 720))
+        radius = np.maximum(abs((2*x+1)/width-1), abs((2*y+1)/height-1))
+        keep = (radius >= inner) & (radius < outer)
+        samples.append((x[keep], y[keep]))
+    return tuple(np.concatenate(parts) for parts in zip(*samples))
+
+
 @lru_cache(maxsize=8)
-def _cached_camera_rays(fx, fy, cx, cy, width, height, virtual_w, virtual_h):
+def _cached_camera_rays(fx, fy, cx, cy, width, height, virtual_w, virtual_h, sampling, steps):
     # Pixel coordinates use integer centers; image borders are at -0.5 and size-0.5.
     sx, sy = virtual_w / width, virtual_h / height
     fx_v, fy_v = fx * sx, fy * sy
     cx_v, cy_v = (cx + 0.5) * sx - 0.5, (cy + 0.5) * sy - 0.5
-    u, v = np.meshgrid(np.arange(virtual_w), np.arange(virtual_h))
+    if sampling == "uniform":
+        u, v = np.meshgrid(np.arange(virtual_w), np.arange(virtual_h))
+    else:
+        x, y = _tiered_pixels(width, height, steps)
+        u, v = (x + .5) * sx - .5, (y + .5) * sy - .5
     directions = np.column_stack(((u.ravel() - cx_v) / fx_v, (v.ravel() - cy_v) / fy_v, np.ones(u.size)))
     directions /= np.linalg.norm(directions, axis=1, keepdims=True)
     # Immutable storage keeps shared rays safe across candidates and callers.
@@ -42,13 +62,19 @@ def _cached_camera_rays(fx, fy, cx, cy, width, height, virtual_w, virtual_h):
     return VirtualCameraRays((virtual_w, virtual_h), (fx_v, fy_v, cx_v, cy_v), directions, directions[:, 2])
 
 
-def generate_virtual_camera_rays(intrinsics, resolution_wh=(160, 90)) -> VirtualCameraRays:
+def generate_virtual_camera_rays(intrinsics, resolution_wh=(160, 90), *, sampling: str = "uniform",
+                                 tier_steps_px=(5, 8, 16)) -> VirtualCameraRays:
     """Sample pixel centers at the requested resolution with the original image FOV."""
     width, height = resolution_wh
     if (not isinstance(width, (int, np.integer)) or not isinstance(height, (int, np.integer))
             or min(width, height) <= 0):
         raise ValueError("resolution_wh must contain two positive integers")
-    return _cached_camera_rays(*_pinhole_with_size(intrinsics), int(width), int(height))
+    if sampling not in ("uniform", "tiered"):
+        raise ValueError("sampling must be uniform or tiered")
+    steps = tuple(tier_steps_px)
+    if len(steps) != 3 or not all(isinstance(s, (int, np.integer)) and 0 < s <= 720 for s in steps):
+        raise ValueError("tier_steps_px needs three positive pixel strides up to 720")
+    return _cached_camera_rays(*_pinhole_with_size(intrinsics), int(width), int(height), sampling, steps)
 
 
 def transform_rays_to_base(T_base_cam, rays_cam: VirtualCameraRays):

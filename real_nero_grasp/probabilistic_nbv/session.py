@@ -12,12 +12,12 @@ from .camera_pose import validate_se3
 from .sensor_model import update_from_depth_image
 from .target_region import _bbox_slices, _index_bbox, _pinhole_with_size, build_target_region
 from .task_gain import TaskGainReport, evaluate_task_gain
+from .visibility import VisibilityConfig
 from .voxel_map import SemanticLabel, VoxelMap
 
 
 _MAP_ARRAYS = ("log_odds", "obs_count", "occ_count", "free_count", "semantic_label")
 _VALID_DEPTH_RANGE = (0.10, 1.50)
-_EVAL_PADDING_M = 0.15  # Stage 4 evaluation padding for fresh and retained regions.
 
 
 @dataclass(frozen=True, slots=True)
@@ -30,13 +30,28 @@ class SessionConfig:
     distance_model: str = "M3"
     visibility_model: str = "R1_soft"
     grasp_enabled: bool = True
-    grasp_lambda: float = 1.0
+    grasp_lambda: float = 1.5
+    fallback_obb_padding: float = .025
+    evaluation_roi_padding: float = .07
+    visibility_config: VisibilityConfig = VisibilityConfig()
+    normalize_gain_terms: bool = True
+    grasp_weights: tuple[float, ...] = (1., 1., .8, .2)
+
+    sampling: str = "tiered"
+    tier_steps_px: tuple[int, int, int] = (5, 8, 16)
+    aggregation: str = "noisy_or"
+    noisy_or_kappa: float = .43
+    noisy_or_cap: float = .60
+    grasp_support_scale: float = 1.85
+    device: str = "hybrid"
 
     def __post_init__(self):
         for name, minimum in (("initial_views", 1), ("max_additional_views", 0), ("max_total_views", 1)):
             value = getattr(self, name)
             if not isinstance(value, Integral) or isinstance(value, bool) or value < minimum:
                 raise ValueError(f"{name} must be an integer >= {minimum}")
+        if self.device not in ("hybrid", "cpu", "cuda", "auto"):
+            raise ValueError("raycast.device must be hybrid, cpu, cuda or auto")
         if self.initial_views > self.max_total_views:
             raise ValueError("max_total_views must accommodate the initial views")
         if tuple(self.resolution_wh) != (160, 90):
@@ -81,7 +96,7 @@ def _camera_intrinsics(intrinsics, depth_shape):
     return dict(fx=fx, fy=fy, cx=cx, cy=cy, width=image_w, height=image_h)
 
 
-def _merge_target_region(voxel_map, previous, current):
+def _merge_target_region(voxel_map, previous, current, padding):
     if previous is None:
         return current
     # Free rays can sculpt hypotheses without removing measured target surfaces.
@@ -90,7 +105,7 @@ def _merge_target_region(voxel_map, previous, current):
     non_target = voxel_map.occupied_mask() & (voxel_map.semantic_label == SemanticLabel.NON_TARGET)
     region = (previous.target_region_mask | current.target_region_mask) & ~(voxel_map.free_mask() | non_target | below_table)
     region |= surface
-    bbox = _index_bbox(region, int(np.ceil(_EVAL_PADDING_M / voxel_map.resolution)))
+    bbox = _index_bbox(region, int(np.ceil(np.nextafter(padding / voxel_map.resolution, -np.inf))))
     crop = _bbox_slices(bbox)
     roi = np.zeros(voxel_map.shape, dtype=bool)
     roi[crop] = ~(below_table[crop] | non_target[crop])
@@ -106,17 +121,18 @@ class ActiveObservationSession:
     """
 
     def __init__(self, candidate_pool, config=SessionConfig(), *, genx_adapter=None, grasp_mapping_args=None,
-                 device="cpu"):
+                 device=None):
         self.candidate_pool = candidate_pool
         self.config = config
         self.voxel_map = VoxelMap.from_candidate_pool(candidate_pool)
         self.target_region = None
         self._genx_adapter = genx_adapter
         self._grasp_mapping_args = grasp_mapping_args
-        self._device = device
+        self._device = config.device if device is None else device
         self._candidate_ids = frozenset(candidate.candidate_id for candidate in candidate_pool.candidates)
         self._executed_ids = set()
         self._observations = []
+        self._observed_poses = []
         self._score_history = []
         self._initial_score = None
         self._reset_reasons = []
@@ -221,8 +237,9 @@ class ActiveObservationSession:
                 if staged.version == self.voxel_map.version:
                     return self._observation_record(candidate_id, False, "no_depth_evidence_in_map")
                 region = build_target_region(staged, points, corrected_pose, intr, amodal_mask,
-                                             evaluation_roi_padding=_EVAL_PADDING_M)
-                region = _merge_target_region(staged, self.target_region, region)
+                                             fallback_obb_padding=self.config.fallback_obb_padding,
+                                             evaluation_roi_padding=self.config.evaluation_roi_padding)
+                region = _merge_target_region(staged, self.target_region, region, self.config.evaluation_roi_padding)
             except (KeyError, TypeError, ValueError) as error:
                 return self._observation_record(candidate_id, False, f"invalid_observation: {error}")
 
@@ -230,6 +247,7 @@ class ActiveObservationSession:
                 np.copyto(getattr(self.voxel_map, name), getattr(staged, name))
             self.voxel_map.version = staged.version
             self._intrinsics, self._pose, self._fused_points = intr, corrected_pose, points
+            self._observed_poses.append(corrected_pose.copy())
             self.target_region = region
             self._valid_observation_count += 1
             if candidate_id is not None:
@@ -251,6 +269,11 @@ class ActiveObservationSession:
                 genx_adapter=adapter, observation_T_base_cam=self._pose, scene_key=self._scene_key,
                 grasp_mapping_args=self._grasp_mapping_args, distance_model=self.config.distance_model,
                 visibility_model=self.config.visibility_model, target_points_base=self._fused_points,
+                observed_T_base_cams=tuple(self._observed_poses), visibility_config=self.config.visibility_config,
+                normalize_gain_terms=self.config.normalize_gain_terms, grasp_weights=self.config.grasp_weights,
+                sampling=self.config.sampling, tier_steps_px=self.config.tier_steps_px,
+                aggregation=self.config.aggregation, noisy_or_kappa=self.config.noisy_or_kappa,
+                noisy_or_cap=self.config.noisy_or_cap, grasp_support_scale=self.config.grasp_support_scale,
                 resolution_wh=self.config.resolution_wh, device=self._device,
             )
             genx_calls = 0 if adapter is None else adapter.call_count - count_before
@@ -278,6 +301,7 @@ class ActiveObservationSession:
             self.target_region = None
             self._executed_ids.clear()
             self._observations.clear()
+            self._observed_poses.clear()
             self._score_history.clear()
             self._initial_score = None
             self._valid_observation_count = 0
