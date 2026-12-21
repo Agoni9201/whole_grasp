@@ -16,6 +16,56 @@ from real_nero_grasp.sim_view_evidence import EvidenceCandidateScore
 from tools.genx_adapter_inference import validate_geometry
 
 
+@pytest.mark.parametrize("extra", [
+    ["--config", "config/pipeline_orbbec.yaml"],
+    ["--active-view", "--active-view-strategy", "probabilistic_nbv"],
+    ["--active-view", "--active-view-strategy", "sim_evidence_nbv", "--grasp-generator", "graspgenx"],
+])
+def test_view80_default_and_refinement_override(monkeypatch, extra):
+    argv = ["main", "--phase", "grasp", "--calib-json", "unused", "--grasp-table-reference-z", "0",
+            "--no-topdown-grasp", *extra]
+    monkeypatch.setattr(sys, "argv", argv)
+    args = parse_args()
+    assert args.grasp_generator == "graspgenx" and not args.nero_grasp_refine
+    assert adapter_options(args) == dict(model="View80", lambda_position=.5, lambda_rotation=.5)
+    monkeypatch.setattr(sys, "argv", argv + ["--nero-grasp-refine"])
+    assert parse_args().nero_grasp_refine
+    monkeypatch.setattr(sys, "argv", argv + ["--nero-grasp-refine", "--no-nero-grasp-refine"])
+    assert not parse_args().nero_grasp_refine
+    monkeypatch.setattr(sys, "argv", argv + ["--genx-adapter-model", "E3"])
+    assert adapter_options(parse_args()) == dict(model="E3", lambda_position=.75, lambda_rotation=.75)
+    monkeypatch.setattr(sys, "argv", argv + ["--grasp-generator", "graspnet"])
+    assert adapter_options(parse_args()) is None
+
+
+def test_orbbec_defaults_leave_servo_and_raw_collection_unchanged(monkeypatch):
+    argv = ["main", "--config", "config/pipeline_orbbec.yaml"]
+    monkeypatch.setattr(sys, "argv", argv + ["--phase", "servo"])
+    assert adapter_options(parse_args()) is None
+    assert not parse_args().active_view
+    monkeypatch.setattr(sys, "argv", argv + ["--phase", "grasp", "--grasp-generator", "graspgenx",
+                                            "--graspgenx-table-only", "--no-topdown-grasp"])
+    assert adapter_options(parse_args()) is None
+    assert not parse_args().active_view
+
+
+@pytest.mark.parametrize("extra, active, strategy", [
+    ([], True, "probabilistic_nbv"),
+    (["--active-view"], True, "probabilistic_nbv"),
+    (["--no-active-view"], False, "legacy"),
+    (["--active-view-strategy", "legacy"], True, "legacy"),
+    (["--active-view-strategy", "sim_evidence_nbv"], True, "sim_evidence_nbv"),
+])
+def test_orbbec_grasp_experiment_defaults(monkeypatch, extra, active, strategy):
+    monkeypatch.setattr(sys, "argv", ["main", "--config", "config/pipeline_orbbec.yaml",
+                                      "--phase", "grasp", *extra])
+    args = parse_args()
+    assert args.active_view is active and args.active_view_strategy == strategy
+    assert args.grasp_generator == "graspgenx" and args.genx_adapter_model == "View80"
+    assert not args.nero_grasp_refine and args.grasp_target_valid_plans == 1
+    assert not args.execute and args.save_active_raw_views and args.active_path_guard
+
+
 @pytest.mark.parametrize("model", PROFILES)
 def test_fixed_cli(monkeypatch, model):
     argv = ["main", "--phase", "grasp", "--grasp-generator", "graspgenx",
@@ -144,6 +194,27 @@ def test_experiment_selector_adaptive_with_live_pool(tmp_path, monkeypatch, mini
     assert len(case.starts) == minimum - 1
 
 
+@pytest.mark.parametrize("env, extra, expected", [
+    (None, [], 1),
+    ("3", [], 3),
+    ("3", ["--grasp-target-valid-plans", "1"], 1),
+])
+def test_safe_launcher_valid_plan_target(tmp_path, monkeypatch, env, extra, expected):
+    from test_genx_manual_collection import launcher_arguments
+
+    if env is None:
+        monkeypatch.delenv("GRASP_TARGET_VALID_PLANS", raising=False)
+    else:
+        monkeypatch.setenv("GRASP_TARGET_VALID_PLANS", env)
+    args = launcher_arguments(tmp_path, monkeypatch, "--profile", "orbbec-multi",
+                              "--phase", "grasp", "--calib-json", "unused",
+                              *extra, script="run_grasp_safe.sh")
+    assert args.grasp_target_valid_plans == expected
+    assert args.active_view and args.active_view_strategy == "probabilistic_nbv"
+    assert args.genx_adapter_model == "View80" and not args.nero_grasp_refine
+    assert args.grasp_motion_path_guard and not args.execute
+
+
 @pytest.mark.parametrize("name", PROFILES)
 def test_experiment_args_can_be_parsed_in_grasp_mode(monkeypatch, name):
     import subprocess
@@ -153,9 +224,12 @@ def test_experiment_args_can_be_parsed_in_grasp_mode(monkeypatch, name):
                         "--config", "config/pipeline_orbbec.yaml", "--grasp-required-view-count", "3",
                         "--grasp-reverse-pregrasp-search", "--graspgenx-contact-advance", "auto", *flags])
     args = parse_args()
-    assert args.graspgenx_table_first and args.nero_grasp_refine
+    assert args.graspgenx_table_first
+    assert args.grasp_target_valid_plans == 1
+    assert args.nero_grasp_refine == (name != "View80")
     assert args.graspgenx_num_grasps == args.graspgenx_topk_per_pass == 32
     assert not args.execute and not args.experiment_vlm
     assert args.genx_adapter_model == name and args.graspgenx_seed == 101
     assert args.grasp_motion_path_guard and args.active_path_guard and args.motion_runtime_collision_guard
-    assert args.active_view_strategy == 'sim_evidence_nbv' and args.grasp_required_view_count == 3
+    assert args.active_view_strategy == ("probabilistic_nbv" if name == "View80" else "sim_evidence_nbv")
+    assert args.grasp_required_view_count == 3

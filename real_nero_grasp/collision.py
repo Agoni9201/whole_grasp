@@ -2,6 +2,7 @@
 
 import os
 import xml.etree.ElementTree as ET
+from collections import deque
 from typing import NamedTuple
 
 import cv2
@@ -2413,6 +2414,29 @@ def _motion_configuration_metrics(
     )
     return best
 
+
+def _fail_fast_sample_order(sample_count):
+    """Visit endpoints, then breadth-first midpoints of the remaining intervals."""
+    if sample_count <= 0:
+        return
+    last = sample_count - 1
+    yield last
+    if last == 0:
+        return
+    yield 0
+    if last == 1:
+        return
+    intervals = deque([(0, last)])
+    while intervals:
+        lo, hi = intervals.popleft()
+        mid = (lo + hi) // 2
+        yield mid
+        if mid - lo > 1:
+            intervals.append((lo, mid))
+        if hi - mid > 1:
+            intervals.append((mid, hi))
+
+
 def _motion_joint_path_metrics(
     q_start,
     q_target,
@@ -2449,7 +2473,15 @@ def _motion_joint_path_metrics(
     max_support_rise = -float("inf")
     min_support_rise = float("inf")
     final_support_rise = None
-    for sample_index, alpha in enumerate(np.linspace(0.0, 1.0, sample_count)):
+    fail_fast = (
+        context.initial_support_release is None
+        and getattr(args, "_preoffset_collision_feedback", None) is None
+    )
+    order = _fail_fast_sample_order(sample_count) if fail_fast else range(sample_count)
+    # Keep the original floating-point samples. Direct division can differ by one ULP.
+    alphas = np.linspace(0.0, 1.0, sample_count)
+    for sample_index in order:
+        alpha = alphas[sample_index]
         planning_stats = getattr(args, "_planning_stats", None)
         if isinstance(planning_stats, dict):
             planning_stats["collision_configuration_evaluations"] = int(
@@ -2522,7 +2554,21 @@ def _motion_joint_path_metrics(
                 context.initial_support_release.strict_after_rise
             ):
                 support_strict_latched = True
-        if best is None or float(metrics["margin"]) < float(best["margin"]):
+        margin = float(metrics["margin"])
+        if fail_fast and (
+            margin < 0.0
+            or (not np.isfinite(margin) and getattr(args, "motion_path_require_scene", True))
+        ):
+            best, best_index = metrics, sample_index
+            break
+        # An optional scene can yield NaN. Preserve the original start-first
+        # comparison in that case, and the earliest index for equal minima.
+        if (
+            best is None
+            or margin < float(best["margin"])
+            or (sample_index < best_index and margin == float(best["margin"]))
+            or (sample_index == 0 and (np.isnan(margin) or np.isnan(best["margin"])))
+        ):
             best = metrics
             best_index = int(sample_index)
     out = dict(best)

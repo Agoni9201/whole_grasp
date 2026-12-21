@@ -831,14 +831,14 @@ class ExecutionCollisionMonitorTest(unittest.TestCase):
         )
         self.assertTrue(arm._safety_stop_latched)
         self.assertTrue(arm._controlled_stop_request_confirmed)
-        self.assertEqual(arm.arm._send_msg.call_count, 3)
-        for call in arm.arm._send_msg.call_args_list:
-            message = call.args[0]
-            self.assertEqual(message.emergency_stop, 0)
-            self.assertEqual(message.track_ctrl, 0x06)
-            self.assertEqual(message.grag_teach_ctrl, 0)
-        arm.arm.set_speed_percent.assert_called_once_with(0)
-        arm.arm.move_j.assert_called_once_with([0.0] * 7)
+        # Nero v1.11 must maintain servo hold through the speed change.
+        self.assertEqual(result["terminate_frames"], 0)
+        arm.arm._send_msg.assert_not_called()
+        self.assertEqual(arm.arm.method_calls, [
+            mock.call.move_j([0.0] * 7),
+            mock.call.set_speed_percent(0),
+            mock.call.move_j([0.0] * 7),
+        ])
         arm.arm.electronic_emergency_stop.assert_not_called()
         with self.assertRaises(runner.SafetyStopTriggered):
             arm.move_j(np.zeros(7))

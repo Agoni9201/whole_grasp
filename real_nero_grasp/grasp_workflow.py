@@ -1565,7 +1565,16 @@ def _plan_and_maybe_execute_grasp_impl(
             )
         from .genx_training_log import emit as training_emit
         if not getattr(args, "nero_grasp_refine", False):
+            # Keep View80's native hold qualification independent of pose repair.
+            check_native_hold = (
+                getattr(args, "genx_adapter_model", None) == "View80"
+                and not fixed_candidates and not fast_probe
+            )
+            if check_native_hold:
+                from .nero_refinement import qualify_hold
             for row in rows:
+                if check_native_hold:
+                    qualify_hold(row, args, f'{plan_label}_native{row["idx"]}')
                 training_emit(args, "route", row)
         if getattr(args, "nero_grasp_refine", False) and not fixed_candidates and not fast_probe:
             from .nero_refinement import refine_failed_candidates

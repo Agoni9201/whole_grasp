@@ -88,7 +88,8 @@ def test_table_first_keeps_both_passes_past_legacy_manual_cap(monkeypatch, tmp_p
     assert [row["genx_refinement_only"] for row in rows] == [False, False, False, True]
 
 
-def test_native_preflight_uses_score_order_skips_table_rejections_and_checks_later_candidates():
+@pytest.mark.parametrize("target, expected", [(1, [2, 3]), (2, [2, 3, 0])])
+def test_native_preflight_uses_score_order_skips_table_rejections_and_checks_later_candidates(target, expected):
     rows = [
         dict(idx=i, generator_score=score, grasp=object(), genx_refinement_only=rejected)
         for i, (score, rejected) in enumerate(((.70, False), (.99, True), (.95, False), (.80, False)))
@@ -104,10 +105,11 @@ def test_native_preflight_uses_score_order_skips_table_rejections_and_checks_lat
         return object()
 
     args = planner_args(graspgenx_table_first=True, grasp_preflight_max_candidates=1,
-                        grasp_target_valid_plans=1)
+                        grasp_target_valid_plans=target)
     results = annotate(rows, args, plan)
-    assert visited == [2, 3, 0]
+    assert visited == expected
     valid = [r for r in results if r["workflow_preflight_ok"]]
+    assert len(valid) == target
     assert recommend_grasp_candidate(valid, args)["idx"] == 3
     assert not results[1]["workflow_preflight_ok"]
 

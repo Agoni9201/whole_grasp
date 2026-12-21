@@ -32,7 +32,7 @@ def test_cli_strategy_and_yaml_overrides(monkeypatch):
     assert Path(legacy.probabilistic_nbv_config) == selector.DEFAULT_CONFIG
     _, defaults, optimizer = selector._options(legacy)
     assert (defaults.distance_model, defaults.visibility_model, defaults.grasp_lambda, optimizer.eta) == (
-        "M3", "R1_soft", 1.5, 0.90)
+        "M3", "R1_soft", 1.0, 0.90)
     assert defaults.device == "hybrid"
     assert defaults.sampling == "tiered" and defaults.tier_steps_px == (5, 8, 16)
     monkeypatch.setattr(sys, "argv", base + [

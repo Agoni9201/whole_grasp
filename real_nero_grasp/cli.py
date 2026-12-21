@@ -138,9 +138,10 @@ def parse_args():
                    help="Keep per-view SDK RGB-D and fused scene stages, including in compact logging mode")
     p.add_argument("--preview-cloud-frame", action="store_true", help="Add a camera-frame coordinate axis to --preview-cloud")
     p.add_argument("--preview-point-size", type=float, default=1.5, help="Open3D point size in pixels for reconstructed, fused, and GraspNet previews")
-    p.add_argument("--active-view", action="store_true", help="Optional equal-radius orbit side observation view before GraspNet")
+    p.add_argument("--active-view", action=argparse.BooleanOptionalAction, default=None,
+                   help="Enable additional observations (on for regular Orbbec View80 grasps)")
     p.add_argument("--active-view-strategy", choices=["legacy", "probabilistic_nbv", "sim_evidence_nbv"],
-                   default="legacy", help="Use the legacy orbit, probabilistic NBV or the simulation evidence score on the real guarded view pool")
+                   help="Default to probabilistic NBV for regular Orbbec View80 grasps, otherwise legacy")
     p.add_argument("--probabilistic-nbv-config", default=str(PROJECT_ROOT / "config/probabilistic_nbv.yaml"))
     p.add_argument("--probabilistic-nbv-distance-model", choices=["M1", "M2", "M3"], default=None)
     p.add_argument("--probabilistic-nbv-visibility-model", choices=["R1", "R1_soft", "R2"], default=None)
@@ -419,7 +420,8 @@ def parse_args():
     p.add_argument("--yes-clear", action="store_true", help="Skip CLEAR confirmation for the clear-obstacle stage only")
 
     p.add_argument("--grasp-num-points", type=int, default=3000)
-    p.add_argument("--grasp-generator", choices=["graspnet", "graspgenx"], default="graspnet", help="Candidate generator; both use the same measured-scene safety workflow")
+    p.add_argument("--grasp-generator", choices=["graspnet", "graspgenx"],
+                   help="Default to GraspGenX for Orbbec and NBV grasp experiments, otherwise GraspNet")
     p.add_argument("--graspgenx-table-only", action="store_true", help="Evaluate unchanged GenX poses: table filtering and original score order; no contact/pose repairs or Adapter training records. Mandatory motion guards remain enabled")
     p.add_argument("--graspgenx-manual-collect", action="store_true", help="Collect manual Adapter pose corrections with the gripper open, starting at the first reachable raw GenX pose in score order")
     p.add_argument("--genx-residual-collect", action="store_true", help="Review and save raw GenX pose corrections in the main workflow with open jaws")
@@ -427,7 +429,8 @@ def parse_args():
     p.add_argument("--genx-adapter-collect-table-min-clearance", type=float, default=-0.015, help="Minimum table clearance (m) retained for virtual pre-offset in --genx-adapter-collect (default -0.015m keeps slight table-grazing side/diagonal grasps)")
     p.add_argument("--graspgenx-teach-before-close", action="store_true",
                    help="Review, jog and record at the planned grasp pose before closing. Launcher shortcut: run_grasp_safe.sh --teach-grasp")
-    p.add_argument("--nero-grasp-refine", action="store_true", help="If native routes all fail, search Nero 100 mm pose/depth variants and qualify the requested hold route before selection")
+    p.add_argument("--nero-grasp-refine", action=argparse.BooleanOptionalAction, default=False,
+                   help="Search Nero pose/depth variants if native routes all fail (off by default)")
     p.add_argument("--nero-refine-max-route-variants", type=int, default=8)
     p.add_argument("--nero-refine-timeout-s", type=float, default=60.)
     p.add_argument("--graspgenx-python", default=str(PROJECT_ROOT / "third_party/GraspGenX/.venv/bin/python"))
@@ -442,15 +445,14 @@ def parse_args():
     p.add_argument("--graspgenx-topk-per-pass", type=int, default=20,
                    help="Per-pass score cap, applied after the table screen with --graspgenx-table-first")
     p.add_argument("--graspgenx-table-first", action="store_true",
-                   help="Sample twice, table-screen before each Top-K, and check all eligible native routes before Nero refinement")
+                   help="Sample twice, table-screen before each Top-K, then check eligible routes until the valid-plan target is reached")
     p.add_argument("--experiment-vlm", action="store_true",
                    help="Allow the existing VLM clearance service for View80/B1Protected/A0 only")
     from genx_adapter.experiment import ADAPTER_MODELS, LEGACY_MODELS, PROFILES
     p.add_argument(
         "--genx-adapter-model",
         choices=ADAPTER_MODELS,
-        default="E0",
-        help="E0 (default, native), E1/E2/E3 (legacy adapters), B0 (pure GenX), B1 (GenX + J15 online guidance), "
+        help="View80 by default for Orbbec and NBV grasp experiments. E0 (native), E1/E2/E3 (legacy adapters), B0 (pure GenX), B1 (GenX + J15 online guidance), "
              "B2 (Stage 1 residual adapter), B3_global (Stage 2A global distillation), "
              "B3_local (Stage 2B1 local SDF distillation), Ours (Stage 1 adapter + J15 online guidance), View80/B1Protected/A0 (fixed profiles)",
     )
@@ -1012,7 +1014,7 @@ def parse_args():
     p.add_argument("--grasp-fast-ik-solution-topk", type=int, default=2, help="Per-stage IK Top-K used by the first progressive complete-route attempt")
     p.add_argument("--grasp-fast-ik-seed-limit", type=int, default=5, help="Maximum TRAC-IK seeds checked per stage by the first progressive complete-route attempt")
     p.add_argument("--grasp-preflight-max-candidates", type=int, default=12, help="Maximum cheap-eligible candidates admitted to complete workflow preflight")
-    p.add_argument("--grasp-target-valid-plans", type=int, default=3, help="Stop complete candidate preflight after this many frozen executable plans are found")
+    p.add_argument("--grasp-target-valid-plans", type=int, default=1, help="Stop candidate preflight after this many valid plans (default: 1)")
     p.add_argument("--grasp-micro-lift-height", type=float, default=0.008, help="Strict world-Z rise used by the cheap post-grasp lift-aware IK screen")
     p.add_argument("--grasp-micro-lift-ik-seed-limit", type=int, default=5, help="Maximum TRAC-IK seeds used by the cheap post-grasp micro-lift screen")
     p.add_argument("--grasp-coarse-collision-screen", dest="grasp_coarse_collision_screen", action="store_true", help="Run a 3-degree pregrasp path screen before the mandatory full-resolution collision validation")
@@ -1296,6 +1298,30 @@ def parse_args():
     from cameras.options import apply_pipeline_defaults
     apply_pipeline_defaults(p)
     args = p.parse_args()
+    from .graspgenx_evaluation import configure_table_only, use_raw_candidates
+    view80_default = (
+        args.phase != "servo" and not use_raw_candidates(args) and not args.active_grasp_feedback
+        and (args.camera_backend == "orbbec" or (
+            args.active_view and args.active_view_strategy in ("probabilistic_nbv", "sim_evidence_nbv")
+        ))
+    )
+    if args.grasp_generator is None:
+        args.grasp_generator = "graspgenx" if view80_default else "graspnet"
+    if args.genx_adapter_model is None:
+        args.genx_adapter_model = "View80" if view80_default and args.grasp_generator == "graspgenx" else "E0"
+    # The voxel pool is calibrated for the Orbbec setup. Keep centered
+    # workflows, teaching and single-view diagnostics on their own opt-ins.
+    voxel_default = (
+        view80_default and args.camera_backend == "orbbec" and args.genx_adapter_model == "View80"
+        and args.active_center_first and not args.active_nbv_local_windows
+        and not args.active_nbv_observation_first and not args.occlusion_guided_grasp
+        and not args.graspgenx_teach_before_close and not args.grasp_contact_check_only
+        and not args.manual_click_only
+    )
+    if args.active_view is None:
+        args.active_view = voxel_default
+    if args.active_view_strategy is None:
+        args.active_view_strategy = "probabilistic_nbv" if voxel_default and args.active_view else "legacy"
     try:
         initial_joints = np.asarray(args.initial_joints_deg, dtype=float)
     except (TypeError, ValueError):
@@ -1363,18 +1389,17 @@ def parse_args():
                     "use scripts/run_grasp_safe.sh")
     if args.grasp_physical_min_contact_inset == "auto":
         args.grasp_physical_min_contact_inset = 0.0 if args.grasp_generator == "graspgenx" else 0.010
-    from .graspgenx_evaluation import configure_table_only, use_raw_candidates
     try:
         configure_table_only(args)
     except ValueError as exc:
         p.error(str(exc))
     if args.graspgenx_table_first and (
-        args.grasp_generator != "graspgenx" or not args.nero_grasp_refine
+        args.grasp_generator != "graspgenx" or (not args.nero_grasp_refine and args.genx_adapter_model != "View80")
         or args.motion_mode != "ik_joint" or not args.grasp_motion_path_guard
         or use_raw_candidates(args) or args.active_grasp_feedback
     ):
         p.error("--graspgenx-table-first requires guarded GraspGenX with "
-                "--nero-grasp-refine and without raw collection or grasp-feedback modes")
+                "View80 or --nero-grasp-refine and without raw collection or grasp-feedback modes")
     if args.table_workspace_crop:
         if (not args.active_view or not args.active_center_first
                 or args.grasp_table_reference_z is None
@@ -1409,14 +1434,15 @@ def parse_args():
         validate_fusion_args(args)
     except (ValueError, OSError, KeyError, TypeError) as exc:
         p.error(str(exc))
-    if args.nero_grasp_refine:
+    if args.nero_grasp_refine or args.graspgenx_table_first:
         if (args.tool_approach_axis != 'x' or args.tcp_gripper_width_axis != 'z'
                 or not np.isclose(min(args.gripper_open_width, args.gripper_hardware_max_width), .100)
                 or args.topdown_grasp or args.fixed_rpy is not None or args.use_current_rpy
                 or args.use_graspnet_depth_advance or args.min_grasp_z is not None
                 or args.grasp_table_reference_z is None or args.grasp_contact_check_clearance is not None
                 or args.motion_mode != 'ik_joint' or not args.grasp_motion_path_guard):
-            p.error('--nero-grasp-refine requires native Nero x/z axes, 100 mm opening, confirmed table reference and guarded joint planning; no fixed-pose/depth/floor overrides or signed clearance trial')
+            p.error('Nero refinement and table-first screening require native Nero x/z axes, 100 mm opening, confirmed table reference and guarded joint planning; no fixed-pose/depth/floor overrides or signed clearance trial')
+    if args.nero_grasp_refine:
         if (not 1 <= args.nero_refine_max_route_variants <= 8
                 or not np.isfinite(args.nero_refine_timeout_s) or args.nero_refine_timeout_s <= 0):
             p.error('Nero refinement requires 1..8 route variants and a finite positive time budget')

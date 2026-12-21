@@ -80,6 +80,7 @@ exec bash "$PROJECT_DIR/run_grasp.sh" \
   --grasp-physical-min-contact-inset "${GRASP_PHYSICAL_MIN_CONTACT_INSET:-auto}" \
   "${profile_args[@]}" \
   "${teach_args[@]}" \
+  --grasp-target-valid-plans "${GRASP_TARGET_VALID_PLANS:-1}" \
   "${grasp_args[@]}" \
   --nero-speed-percent "${NERO_SPEED_PERCENT:-10}" \
   --nero-fine-speed-percent "${NERO_FINE_SPEED_PERCENT:-4}" \
@@ -114,7 +115,6 @@ exec bash "$PROJECT_DIR/run_grasp.sh" \
   --grasp-selective-ik-rescue-topk "${GRASP_SELECTIVE_IK_RESCUE_TOPK:-3}" \
   --grasp-selective-ik-rescue-beam-width "${GRASP_SELECTIVE_IK_RESCUE_BEAM_WIDTH:-3}" \
   --grasp-preflight-max-candidates "${GRASP_PREFLIGHT_MAX_CANDIDATES:-12}" \
-  --grasp-target-valid-plans "${GRASP_TARGET_VALID_PLANS:-3}" \
   --grasp-micro-lift-height "${GRASP_MICRO_LIFT_HEIGHT:-0.008}" \
   --grasp-micro-lift-ik-seed-limit "${GRASP_MICRO_LIFT_IK_SEED_LIMIT:-5}" \
   --no-motion-neutral-pregrasp-fallback \

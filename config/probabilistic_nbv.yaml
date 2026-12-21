@@ -65,7 +65,7 @@ grasp_potential:
   table_obstacle_min_height_m: 0.010  # Signed voxel-center height above the calibrated plane.
   top_k: 40
   target_distance_scale_m: null
-  grasp_potential_weight: 1.5
+  grasp_potential_weight: 1.0
   grasp_support_scale: 1.85
   aggregation: noisy_or
   noisy_or_kappa: 0.43
