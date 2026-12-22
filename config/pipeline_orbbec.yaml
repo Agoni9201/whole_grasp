@@ -23,18 +23,21 @@ wrist_camera:
   # Current 100mm opening: use the saved two-finger outlines and filter black pixels inside.
   self_mask: true
   self_mask_calibration: orbbec_self_mask_20261202_cp0f_100mm_reference.json
-  grasp_calib_json: 2026-11-26_11-11-14_calibration.json
+  grasp_calib_json: candidate.json
+  # grasp_calib_json: 2026-11-26_11-11-14_calibration.json
   grasp_convention: flange_camera_xyzw
   collision_geometry: gemini_335_boxes
-  servo_calib_json: 2026-11-26_11-11-14_calibration.json
+  # servo_calib_json: 2026-11-26_11-11-14_calibration.json
+  servo_calib_json: candidate.json
   servo_convention: link7_cam
   servo_mount_frame: feedback_link7
 grasp:
-  # Measured Nero startup observation pose (2026-12-08 14:52).
-  initial_joints_deg: [0.013, 5.200, 0.000, 73.898, 0.357, -0.495, 70.002]
+  # Nero startup observation pose based on the 2026-12-08 measurement, with J3, J5 and J6 zeroed.
+  initial_joints_deg: [0.013, 5.200, 0.000, 73.898, 0.000, 0.000, 70.002]
   table_z: -0.005  # Fallback horizontal height (m); superseded by table_plane below.
-  # Contact-calibrated physical tabletop plane [nx, ny, nz, d] in base_link (2026-12-03, --contact cad, tilt=1.51deg, rms=1.21mm).
-  table_plane: [0.0260103421327, 0.0043780793327, 0.99965208674, 0.00710788653186]
+  # Contact-calibrated physical tabletop plane [nx, ny, nz, d] in base_link (2026-12-22, --contact cad, tilt=1.40deg, rms=0.66mm).
+  table_plane: [0.0241772667105, 0.00362703088883, 0.999701107542, 0.0122489807155]
+  # Previous (2026-12-03): [0.0260103421327, 0.0043780793327, 0.99965208674, 0.00710788653186]
   yolo_weights: ../models/food18_visible_dual_v3_nov26_manual_fix_best_renamed.pt
   post_grasp_hold_joints_deg: [-0.002, 0.0, 0.002, 100.6, 0.0, 0.0, 0.0]
 servo:

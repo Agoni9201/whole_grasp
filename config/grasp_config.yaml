@@ -1,0 +1,71 @@
+# 真机抓取主配置文件（自动继承 pipeline_orbbec.yaml 的相机、外参、自遮罩、倾斜桌面与 YOLO 权重）
+# 启动命令（永远不变）：
+#   bash scripts/run_grasp_safe.sh --config config/grasp_config.yaml
+extends: pipeline_orbbec.yaml
+
+# ==================== 1. 日常最常改的开关 ====================
+genx_adapter:
+  # 模型选择：
+  #   原生纯 GenX : E0 或 B0（不走 Adapter）
+  #   新版配对三组: View80 / B1Protected / A0
+  #   旧版 Adapter: E3（需时可加 lambda_position: 0.75 / lambda_rotation: 0.75）
+  model: View80
+
+grasp:
+  # 目标物体（Visible+Amodal 均支持：banana / radish / carrot / tomato / cucumber）
+  target_class: banana
+
+  # 选角策略：sim_evidence_nbv（对齐仿真配对）或 probabilistic_nbv（V1.2.1 体素场）
+  active_view_strategy: sim_evidence_nbv
+
+  # 随机种子与日志保存目录（建议换组时一起改目录名，方便溯源）
+  graspgenx_seed: 101
+  save_dir: logs/view80_real_pilot_20261221/View80
+
+  # 遮挡清障：无遮挡单目标填 false；有遮挡需要清障改 true
+  enable_clear_obstacle: false
+  clear_largest_visible_fallback: false
+
+# ==================== 2. 固定实验与安全口径（一般不用改） ====================
+  phase: grasp
+  execute: true
+  nero_firmware: V111
+  trajectory_executor: move_j
+  amodal_weights: ../models/food5_amodal_real_v2_best.pt
+
+  # 抓取生成与筛选（三组统一口径）
+  grasp_generator: graspgenx
+  graspgenx_num_grasps: 32
+  graspgenx_topk_per_pass: 32
+  graspgenx_table_first: true
+  nero_grasp_refine: true
+  graspgenx_preload: false         # false = 冷启动，保证同 seed 逐项一致
+  grasp_reverse_pregrasp_search: true
+  grasp_allow_jaw_symmetry_flip: true     # 允许平行夹爪 180° 对称翻转，优先选离当前姿态更近的一侧
+  grasp_target_valid_plans: 4             # 最多收集 4 条完整可行轨迹再择优（不再找到第 1 条就早停）
+  grasp_stability_tolerance_delta: 0.05   # 稳定性容差带 Δscore ≤ 0.05 内按“顺手低翻转 + 接取握持空间”择优；分差 > 0.05 死守稳抓
+  graspgenx_table_margin: 0.002
+  graspgenx_table_path_margin: 0.002
+  grasp_close_pos_tol: 0.004
+  grasp_movable_contact_classes: banana,carrot,cucumber,potato,radish,tomato
+
+  # 多视角采集与点云过滤（与 --profile orbbec-multi 一致）
+  active_view: true
+  active_multiview_gate: false
+  probabilistic_nbv_config: probabilistic_nbv.yaml
+  active_side_view_count: 2               # 需要补视角时最多拍 2 个侧视角（最多 3 视角）
+  grasp_required_view_count: 0            # 0 = 自适应早停（与仿真一致）：单视角已有安全抓姿就直接抓，抓不到才自动补视角
+  active_center_height: 0.35
+  active_center_roll_plan_candidates: 1
+  active_center_optical_relaxation: false
+  save_active_raw_views: true
+  active_capture_settle_seconds: 1.0
+  active_path_obstacle_cap: 100000
+  motion_path_obstacle_cap: 100000
+  table_workspace_crop: true
+  motion_compact_noise_filter: true
+  motion_gripper_fringe_filter: true
+
+  # 现场人工预览确认
+  preview_cloud: true
+  preview_final_grasp: true

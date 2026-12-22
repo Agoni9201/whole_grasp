@@ -9,10 +9,12 @@ import argparse
 import numpy as np
 
 from real_nero_grasp.paths import DEFAULT_IK_URDF, DEFAULT_YOLO_WEIGHTS, PROJECT_ROOT
-from tools.real_nero_point_test import DEFAULT_INITIAL_JOINT_DEG, DEFAULT_TCP_OFFSET
+from tools.real_nero_point_test import DEFAULT_TCP_OFFSET
 
 
 __all__ = ["parse_args"]
+
+DEFAULT_INITIAL_JOINT_DEG = [3.546, -0.494, 0.0, 69.346, 0.0, 0.0, 75.000]
 
 
 def parse_args():
@@ -1015,6 +1017,23 @@ def parse_args():
     p.add_argument("--grasp-fast-ik-seed-limit", type=int, default=5, help="Maximum TRAC-IK seeds checked per stage by the first progressive complete-route attempt")
     p.add_argument("--grasp-preflight-max-candidates", type=int, default=12, help="Maximum cheap-eligible candidates admitted to complete workflow preflight")
     p.add_argument("--grasp-target-valid-plans", type=int, default=1, help="Stop candidate preflight after this many valid plans (default: 1)")
+    p.add_argument(
+        "--grasp-allow-jaw-symmetry-flip",
+        action=argparse.BooleanOptionalAction,
+        default=False,
+        help="Allow 180-degree parallel-gripper jaw symmetry flip (width_sign=-1) and try the orientation closer to current TCP first",
+    )
+    p.add_argument(
+        "--grasp-stability-tolerance-delta",
+        type=float,
+        default=0.0,
+        help=(
+            "Stability tolerance band delta (in score units, e.g. 0.05) for grasp selection "
+            "among fully validated routes; candidates within delta of the top stability score "
+            "are ranked by ergonomic low-flip/low-motion and handover free-grip convenience; "
+            "0 disables tolerance-band re-ranking"
+        ),
+    )
     p.add_argument("--grasp-micro-lift-height", type=float, default=0.008, help="Strict world-Z rise used by the cheap post-grasp lift-aware IK screen")
     p.add_argument("--grasp-micro-lift-ik-seed-limit", type=int, default=5, help="Maximum TRAC-IK seeds used by the cheap post-grasp micro-lift screen")
     p.add_argument("--grasp-coarse-collision-screen", dest="grasp_coarse_collision_screen", action="store_true", help="Run a 3-degree pregrasp path screen before the mandatory full-resolution collision validation")
@@ -1534,6 +1553,8 @@ def parse_args():
                 or args.direct_pickup_contact_override):
             p.error("--grasp-reverse-pregrasp-search requires direct guarded joint planning "
                     "with camera/scene checks and no pickup contact override")
+    if not np.isfinite(args.grasp_stability_tolerance_delta) or args.grasp_stability_tolerance_delta < 0.0:
+        p.error("--grasp-stability-tolerance-delta must be finite and non-negative")
     if args.phase != 'servo' and not args.calib_json:
         p.error('--calib-json is required for grasp/all')
     if (args.phase == 'servo' or args.enable_servo_delivery) and not args.handeye:

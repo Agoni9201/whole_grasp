@@ -1,0 +1,2643 @@
+{
+  "center_base_m": [
+    -0.43054014567282933,
+    -0.02095711698063627,
+    -0.0017642119830169611
+  ],
+  "plane_base": [
+    0.024177266710507725,
+    0.003627030888831159,
+    0.9997011075423196,
+    0.012248980715503916
+  ],
+  "protected_size_xyz_m": [
+    0.4,
+    0.45,
+    0.25
+  ],
+  "map_size_xyz_m": [
+    0.4,
+    0.8,
+    0.25
+  ],
+  "initial_joints_deg": [
+    0.013,
+    5.2,
+    0.0,
+    73.898,
+    0.357,
+    -0.495,
+    70.002
+  ],
+  "joint_cost_weights": [
+    1.5,
+    1.5,
+    1.2,
+    1.2,
+    1.0,
+    0.8,
+    0.6
+  ],
+  "cost_unit": "weighted joint degrees",
+  "candidates": [
+    {
+      "tilt_deg": 20,
+      "azimuth_deg": 0.0,
+      "position_m": [
+        -0.25953220621679673,
+        -0.020957150304480043,
+        0.46807616492080284
+      ],
+      "radius_cm": 49.99937319852897,
+      "roll_deg": 5.6944358093476435,
+      "joints_deg": [
+        2.571383083491557,
+        -25.71933588377555,
+        3.5357042076515244,
+        110.46282872090448,
+        1.7697756821663073,
+        10.910077970978431,
+        44.865044976533135
+      ],
+      "prism_clearance_mm": 75.10971773820992,
+      "joint_limit_margin_deg": 12.150139437091694,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 75.10971773820992,
+      "initial_motion_cost_deg": 63.630766312456345,
+      "cost_source": "free_radius",
+      "compared_options": 3
+    },
+    {
+      "tilt_deg": 20,
+      "azimuth_deg": 22.5,
+      "position_m": [
+        -0.2567481669446723,
+        0.05102984884918092,
+        0.5150667409055292
+      ],
+      "radius_cm": 55.0000020512117,
+      "roll_deg": 36.47199405575979,
+      "joints_deg": [
+        0.4167659870295917,
+        -24.210916914955316,
+        -7.058581009477711,
+        98.04573461198974,
+        6.309052569330223,
+        7.725322323315203,
+        58.17710026980952
+      ],
+      "prism_clearance_mm": 113.58022534442495,
+      "joint_limit_margin_deg": 24.56723354600643,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 87.80011045671823,
+      "initial_motion_cost_deg": 52.2977329296247,
+      "cost_source": "fixed_radius",
+      "compared_options": 3
+    },
+    {
+      "tilt_deg": 20,
+      "azimuth_deg": 45.0,
+      "position_m": [
+        -0.29752552840544394,
+        0.11205748243436905,
+        0.5150667186548806
+      ],
+      "radius_cm": 55.00000001558588,
+      "roll_deg": 71.44561762887727,
+      "joints_deg": [
+        -23.25743146994043,
+        -13.171234087274215,
+        1.3990406363142778,
+        87.05768993885125,
+        17.230772868946687,
+        7.701943079590122,
+        67.40342682769243
+      ],
+      "prism_clearance_mm": 112.5349104993206,
+      "joint_limit_margin_deg": 22.59657163707309,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 83.7583861362036,
+      "initial_motion_cost_deg": 49.23394115602936,
+      "cost_source": "fixed_radius",
+      "compared_options": 3
+    },
+    {
+      "tilt_deg": 20,
+      "azimuth_deg": 67.5,
+      "position_m": [
+        -0.3650974294512006,
+        0.13703555483640156,
+        0.46808207591845175
+      ],
+      "radius_cm": 50.000000000047294,
+      "roll_deg": 90.68276317219241,
+      "joints_deg": [
+        -7.495980993131872,
+        -1.0500113339016435,
+        -15.327684096491788,
+        83.78164136943636,
+        19.057905528979003,
+        2.1198738839464326,
+        66.6533877616167
+      ],
+      "prism_clearance_mm": 68.4492979956081,
+      "joint_limit_margin_deg": 23.346610703148812,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 68.44696749769685,
+      "initial_motion_cost_deg": 32.52264591905121,
+      "cost_source": "free_radius",
+      "compared_options": 3
+    },
+    {
+      "tilt_deg": 20,
+      "azimuth_deg": 90.0,
+      "position_m": [
+        -0.43054013040613304,
+        0.15005292228974862,
+        0.4680820678656602
+      ],
+      "radius_cm": 49.99999993627044,
+      "roll_deg": 117.78756138007097,
+      "joints_deg": [
+        -19.279186216108318,
+        12.776174875314686,
+        -0.31706571139899825,
+        63.98109015461867,
+        15.094609791808558,
+        12.270858092099473,
+        79.37977070539985
+      ],
+      "prism_clearance_mm": 77.72993368589673,
+      "joint_limit_margin_deg": 10.620227759365669,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 64.26671096684252,
+      "initial_motion_cost_deg": 40.57160981727163,
+      "cost_source": "free_radius",
+      "compared_options": 2
+    },
+    {
+      "tilt_deg": 20,
+      "azimuth_deg": 112.5,
+      "position_m": [
+        -0.4828938114731107,
+        0.10543583021043833,
+        0.37410920389982016
+      ],
+      "radius_cm": 39.99961504166599,
+      "roll_deg": 164.99937341910106,
+      "joints_deg": [
+        -0.38850775909874696,
+        25.296148436439612,
+        -5.220914220224064,
+        61.76643626790959,
+        5.986361759628106,
+        47.66108380974562,
+        78.2786501693403
+      ],
+      "prism_clearance_mm": 6.538892169437482,
+      "joint_limit_margin_deg": 6.769906727682588,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 6.538892169437343,
+      "initial_motion_cost_deg": 52.18916361501387,
+      "cost_source": "fixed_radius",
+      "compared_options": 3
+    },
+    {
+      "tilt_deg": 20,
+      "azimuth_deg": 135.0,
+      "position_m": [
+        -0.527278010160258,
+        0.07578075463386434,
+        0.3741127856197746
+      ],
+      "radius_cm": 39.99999994794224,
+      "roll_deg": 164.99999976135902,
+      "joints_deg": [
+        -1.7478778412496025,
+        29.637998170771226,
+        -5.011392337882697,
+        55.11844371059887,
+        5.304282394557728,
+        24.496373234028837,
+        82.71145750899827
+      ],
+      "prism_clearance_mm": 5.600925917110589,
+      "joint_limit_margin_deg": 7.288540955767249,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 5.600925917110563,
+      "initial_motion_cost_deg": 50.78819096263405,
+      "cost_source": "free_radius",
+      "compared_options": 1
+    },
+    {
+      "tilt_deg": 20,
+      "azimuth_deg": 225.0,
+      "position_m": [
+        -0.5272769436536444,
+        -0.11769492764059337,
+        0.3741121117480467
+      ],
+      "radius_cm": 39.99999734564085,
+      "roll_deg": -161.89263872199578,
+      "joints_deg": [
+        0.6696548383720892,
+        32.72329407552677,
+        15.05906650855741,
+        50.568820487421455,
+        -12.589656870013751,
+        -16.97910559998108,
+        84.82715060198274
+      ],
+      "prism_clearance_mm": 7.16308586873582,
+      "joint_limit_margin_deg": 5.172847862782778,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 7.163085868735766,
+      "initial_motion_cost_deg": 62.460420441542134,
+      "cost_source": "free_radius",
+      "compared_options": 1
+    },
+    {
+      "tilt_deg": 20,
+      "azimuth_deg": 247.5,
+      "position_m": [
+        -0.4828929327891106,
+        -0.14735047608824497,
+        0.374109469193664
+      ],
+      "radius_cm": 39.999686566082964,
+      "roll_deg": -154.99928321995048,
+      "joints_deg": [
+        5.796866690720373,
+        26.553280182710846,
+        5.924787806840718,
+        59.86068222188798,
+        -10.570339498439532,
+        -33.845134637004605,
+        76.75293185932757
+      ],
+      "prism_clearance_mm": 5.672206355353344,
+      "joint_limit_margin_deg": 7.980784407545491,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 5.6722063553533735,
+      "initial_motion_cost_deg": 52.21170553712189,
+      "cost_source": "fixed_radius",
+      "compared_options": 3
+    },
+    {
+      "tilt_deg": 20,
+      "azimuth_deg": 270.0,
+      "position_m": [
+        -0.4305400652794218,
+        -0.17486622183091138,
+        0.4210973330064993
+      ],
+      "radius_cm": 45.00000306082656,
+      "roll_deg": -103.7968916635585,
+      "joints_deg": [
+        18.26741165674809,
+        13.349668199173617,
+        8.296902000304327,
+        73.95839465066803,
+        -22.595564657396164,
+        9.240189865566563,
+        71.34208325420178
+      ],
+      "prism_clearance_mm": 34.125631365155506,
+      "joint_limit_margin_deg": 18.657915210563733,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 33.86121375336681,
+      "initial_motion_cost_deg": 38.64080005493392,
+      "cost_source": "fixed_radius",
+      "compared_options": 3
+    },
+    {
+      "tilt_deg": 20,
+      "azimuth_deg": 292.5,
+      "position_m": [
+        -0.3650973844898556,
+        -0.1789498284369495,
+        0.46808187126902356
+      ],
+      "radius_cm": 49.99999316570269,
+      "roll_deg": -84.36802684655576,
+      "joints_deg": [
+        16.072797017564532,
+        2.3730935086483163,
+        13.795229157014232,
+        79.68338944722736,
+        -22.86765292945418,
+        8.851781935353795,
+        69.9358075158445
+      ],
+      "prism_clearance_mm": 76.13186390001711,
+      "joint_limit_margin_deg": 20.06419094892101,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 75.08385922826999,
+      "initial_motion_cost_deg": 36.51302382308067,
+      "cost_source": "free_radius",
+      "compared_options": 3
+    },
+    {
+      "tilt_deg": 20,
+      "azimuth_deg": 315.0,
+      "position_m": [
+        -0.2975254599482271,
+        -0.15397179556645002,
+        0.5150665767566381
+      ],
+      "radius_cm": 54.99999990025434,
+      "roll_deg": -70.24659741786971,
+      "joints_deg": [
+        10.92014741055263,
+        -10.006657099134982,
+        11.919591133925573,
+        82.90299559381275,
+        -16.117863227225357,
+        -6.797207087648915,
+        68.44012452769172
+      ],
+      "prism_clearance_mm": 121.15596615935812,
+      "joint_limit_margin_deg": 21.5598739370738,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 85.68958402366512,
+      "initial_motion_cost_deg": 34.59201535473746,
+      "cost_source": "fixed_radius",
+      "compared_options": 3
+    },
+    {
+      "tilt_deg": 20,
+      "azimuth_deg": 337.5,
+      "position_m": [
+        -0.25674813746730424,
+        -0.09294418635877832,
+        0.5150666612895514
+      ],
+      "radius_cm": 54.999999927692265,
+      "roll_deg": -40.98833835048019,
+      "joints_deg": [
+        13.473663917802272,
+        -21.60209266202114,
+        1.715121191968632,
+        95.21184264894208,
+        -11.954174379975777,
+        -5.646877401343636,
+        59.97887877379443
+      ],
+      "prism_clearance_mm": 118.63261859756412,
+      "joint_limit_margin_deg": 27.401125509054097,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 87.51232303680496,
+      "initial_motion_cost_deg": 50.85007795173437,
+      "cost_source": "fixed_radius",
+      "compared_options": 3
+    },
+    {
+      "tilt_deg": 30,
+      "azimuth_deg": 0.0,
+      "position_m": [
+        -0.15554012430289432,
+        -0.020957145689073246,
+        0.4745496278446617
+      ],
+      "radius_cm": 54.999989227621285,
+      "roll_deg": -4.133016921164782e-06,
+      "joints_deg": [
+        -0.6107564160858237,
+        -46.132213090669126,
+        2.2809732055225056,
+        120.15571515655233,
+        0.6245165961800083,
+        0.9073877797937727,
+        45.67572647733677
+      ],
+      "prism_clearance_mm": 95.94524040746101,
+      "joint_limit_margin_deg": 2.4572530014438474,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 73.98253668414219,
+      "initial_motion_cost_deg": 93.10429994608943,
+      "cost_source": "fixed_radius",
+      "compared_options": 3
+    },
+    {
+      "tilt_deg": 30,
+      "azimuth_deg": 22.5,
+      "position_m": [
+        -0.1764732717460497,
+        0.08428081860319135,
+        0.47454974819922036
+      ],
+      "radius_cm": 54.99999910576776,
+      "roll_deg": 49.01506961392236,
+      "joints_deg": [
+        1.4595487484536696,
+        -39.95982443546485,
+        -9.055618273708332,
+        114.77825446098458,
+        12.002594924828758,
+        18.977948172343496,
+        47.68608712930827
+      ],
+      "prism_clearance_mm": 83.98021593524037,
+      "joint_limit_margin_deg": 7.834713697011593,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 65.0642926535878,
+      "initial_motion_cost_deg": 85.68663344128178,
+      "cost_source": "fixed_radius",
+      "compared_options": 3
+    },
+    {
+      "tilt_deg": 30,
+      "azimuth_deg": 45.0,
+      "position_m": [
+        -0.2360857824069559,
+        0.1734972221422337,
+        0.47454976524176756
+      ],
+      "radius_cm": 54.99999989530839,
+      "roll_deg": 70.87529381217317,
+      "joints_deg": [
+        -18.590800767872917,
+        -19.41118343984052,
+        -19.162724065088373,
+        101.19253505005658,
+        23.305692760841616,
+        -9.730264013129473,
+        62.156722077269556
+      ],
+      "prism_clearance_mm": 70.23674719441074,
+      "joint_limit_margin_deg": 21.4204331079396,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 70.23674719441064,
+      "initial_motion_cost_deg": 64.63001778486213,
+      "cost_source": "fixed_radius",
+      "compared_options": 3
+    },
+    {
+      "tilt_deg": 30,
+      "azimuth_deg": 67.5,
+      "position_m": [
+        -0.34443637222253587,
+        0.18691577659557732,
+        0.38794721433038576
+      ],
+      "radius_cm": 44.999999992816605,
+      "roll_deg": 124.99999999319594,
+      "joints_deg": [
+        -11.241901034536278,
+        1.67527813067149,
+        -10.669822105379081,
+        90.9599906357878,
+        31.367123650528708,
+        33.55669023612634,
+        57.02453147298118
+      ],
+      "prism_clearance_mm": 7.654280605736033,
+      "joint_limit_margin_deg": 20.87430030130186,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 7.654280605735949,
+      "initial_motion_cost_deg": 50.94824084455968,
+      "cost_source": "fixed_radius",
+      "compared_options": 4
+    },
+    {
+      "tilt_deg": 30,
+      "azimuth_deg": 90.0,
+      "position_m": [
+        -0.4305401426407856,
+        0.20404286586680215,
+        0.38794720571315855
+      ],
+      "radius_cm": 44.99999959617892,
+      "roll_deg": 124.99999869304078,
+      "joints_deg": [
+        -17.171760923822923,
+        16.51972616537285,
+        -12.768296835539559,
+        73.78527785128406,
+        27.687038113636046,
+        7.974452511935274,
+        74.2288998412234
+      ],
+      "prism_clearance_mm": 6.1719525923837075,
+      "joint_limit_margin_deg": 15.771098623542123,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 5.726808536134055,
+      "initial_motion_cost_deg": 46.081905216104914,
+      "cost_source": "fixed_radius",
+      "compared_options": 3
+    },
+    {
+      "tilt_deg": 30,
+      "azimuth_deg": 112.5,
+      "position_m": [
+        -0.5146819778850279,
+        0.18217937555199826,
+        0.37906763270267024
+      ],
+      "radius_cm": 43.97468175918606,
+      "roll_deg": 138.00954017130894,
+      "joints_deg": [
+        -32.757396997797606,
+        33.51216204320215,
+        24.477006781319417,
+        49.74196882426483,
+        4.178717309394885,
+        16.665275614032375,
+        86.49942453347042
+      ],
+      "prism_clearance_mm": 5.150001698063457,
+      "joint_limit_margin_deg": 3.500573931295099,
+      "selection_status": "passed",
+      "offline_path_status": "segmented",
+      "path_clearance_mm": 5.046423814681458,
+      "via_joints_deg": [
+        [
+          -10.892448058075114,
+          15.02585963995486,
+          8.179595149091917,
+          64.98294963438555,
+          1.620975804485533,
+          5.069739642529469,
+          76.16799948825492
+        ],
+        [
+          -21.797896116150227,
+          24.85171927990972,
+          16.359190298183833,
+          56.0678992687711,
+          2.884951608971066,
+          10.634479285058939,
+          82.33399897650985
+        ]
+      ],
+      "initial_motion_cost_deg": 81.09536762383125,
+      "cost_source": "segmented_route",
+      "compared_options": 1
+    },
+    {
+      "tilt_deg": 30,
+      "azimuth_deg": 247.5,
+      "position_m": [
+        -0.5118493037145472,
+        -0.21725644911399344,
+        0.36624872497053723
+      ],
+      "radius_cm": 42.49457614356955,
+      "roll_deg": -127.85129476008132,
+      "joints_deg": [
+        41.04045456862028,
+        37.50695638816674,
+        -35.89260064666314,
+        48.49263871005518,
+        -1.4728055698640472,
+        -8.679505366052854,
+        85.63833798249328
+      ],
+      "prism_clearance_mm": -3.3377519595678966,
+      "joint_limit_margin_deg": 4.361660482272234,
+      "selection_status": "passed",
+      "offline_path_status": "endpoint_collision",
+      "initial_motion_cost_deg": 95.05431990722397,
+      "cost_source": "least_penetrating",
+      "compared_options": 1
+    },
+    {
+      "tilt_deg": 30,
+      "azimuth_deg": 270.0,
+      "position_m": [
+        -0.43054002691770066,
+        -0.24595710421368755,
+        0.38794698058327565
+      ],
+      "radius_cm": 44.99999585779646,
+      "roll_deg": -110.62152398844634,
+      "joints_deg": [
+        32.588759258796316,
+        20.259328806665803,
+        0.930544426748824,
+        69.052140129331,
+        -29.029354092618572,
+        7.711449437335745,
+        76.57211359378086
+      ],
+      "prism_clearance_mm": 10.270894252780906,
+      "joint_limit_margin_deg": 13.427884870984654,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 6.9240998708974555,
+      "initial_motion_cost_deg": 61.06571457693504,
+      "cost_source": "fixed_radius",
+      "compared_options": 3
+    },
+    {
+      "tilt_deg": 30,
+      "azimuth_deg": 292.5,
+      "position_m": [
+        -0.34443625260083327,
+        -0.2288300470190071,
+        0.3879470351574528
+      ],
+      "radius_cm": 44.99999993671513,
+      "roll_deg": -104.99999991605722,
+      "joints_deg": [
+        18.372404235028593,
+        4.050997338946199,
+        15.189673874629129,
+        90.53177773014596,
+        -30.903533641847066,
+        -3.8064741211058606,
+        61.34103798393671
+      ],
+      "prism_clearance_mm": 9.074243205000085,
+      "joint_limit_margin_deg": 28.65896048082881,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 7.919768191358339,
+      "initial_motion_cost_deg": 47.660780218837935,
+      "cost_source": "fixed_radius",
+      "compared_options": 4
+    },
+    {
+      "tilt_deg": 30,
+      "azimuth_deg": 315.0,
+      "position_m": [
+        -0.23608574944247415,
+        -0.21541149604780335,
+        0.4745495970953849
+      ],
+      "radius_cm": 54.99999924712727,
+      "roll_deg": -76.16845363486382,
+      "joints_deg": [
+        24.908975652817553,
+        -14.567511185490016,
+        16.507090351289218,
+        94.75194929572002,
+        -27.15668160580852,
+        5.528415711424246,
+        66.06823536533402
+      ],
+      "prism_clearance_mm": 85.12915357697412,
+      "joint_limit_margin_deg": 23.931763099431492,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 80.10293543801842,
+      "initial_motion_cost_deg": 60.986875516811125,
+      "cost_source": "fixed_radius",
+      "compared_options": 4
+    },
+    {
+      "tilt_deg": 30,
+      "azimuth_deg": 337.5,
+      "position_m": [
+        -0.17647322540857358,
+        -0.126195079628462,
+        0.4745496762050517
+      ],
+      "radius_cm": 55.00000029063749,
+      "roll_deg": -31.8515310484958,
+      "joints_deg": [
+        16.36825846200066,
+        -34.48703171890301,
+        16.929820648996277,
+        113.30989603301138,
+        -12.137178026305758,
+        21.567177140385816,
+        51.47033868848267
+      ],
+      "prism_clearance_mm": 85.06038787163484,
+      "joint_limit_margin_deg": 9.303072124984798,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 80.47881883715056,
+      "initial_motion_cost_deg": 83.28532709030685,
+      "cost_source": "fixed_radius",
+      "compared_options": 3
+    },
+    {
+      "tilt_deg": 35,
+      "azimuth_deg": 0.0,
+      "position_m": [
+        -0.1150722508331898,
+        -0.020957415424638123,
+        0.44876728611144007
+      ],
+      "radius_cm": 54.999999964266856,
+      "roll_deg": -45.000000325712335,
+      "joints_deg": [
+        26.339426287172504,
+        -51.275141384993255,
+        -21.623829413468123,
+        119.95339254947659,
+        -35.131706381603244,
+        -36.979226018718705,
+        38.62470139838764
+      ],
+      "prism_clearance_mm": 96.42447978662702,
+      "joint_limit_margin_deg": 2.659575608519585,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 60.90023360673271,
+      "initial_motion_cost_deg": 115.89105535445813,
+      "cost_source": "fixed_radius",
+      "compared_options": 3
+    },
+    {
+      "tilt_deg": 35,
+      "azimuth_deg": 22.5,
+      "position_m": [
+        -0.13908591511618995,
+        0.09976669167671089,
+        0.44876910299390677
+      ],
+      "radius_cm": 54.999999998265594,
+      "roll_deg": 65.00000005751207,
+      "joints_deg": [
+        -20.045253095315125,
+        -44.610716337059934,
+        -1.9296339214305473,
+        119.96223852627304,
+        26.25156991233284,
+        20.604947454721678,
+        48.1814225690367
+      ],
+      "prism_clearance_mm": 89.07380992002848,
+      "joint_limit_margin_deg": 2.6507296317231397,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 72.83126198872954,
+      "initial_motion_cost_deg": 100.5315614999852,
+      "cost_source": "fixed_radius",
+      "compared_options": 3
+    },
+    {
+      "tilt_deg": 35,
+      "azimuth_deg": 45.0,
+      "position_m": [
+        -0.22775025538586186,
+        0.18183277121351632,
+        0.40781181147599266
+      ],
+      "radius_cm": 49.999999999241346,
+      "roll_deg": 85.61030439750867,
+      "joints_deg": [
+        -9.256824872912679,
+        -22.404262463958034,
+        -21.97914373458829,
+        113.9352888017451,
+        26.766096882300033,
+        6.241003851180852,
+        48.30101667741427
+      ],
+      "prism_clearance_mm": 15.672823098252953,
+      "joint_limit_margin_deg": 8.677679356251083,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 15.672823098252936,
+      "initial_motion_cost_deg": 74.9748216301358,
+      "cost_source": "free_radius",
+      "compared_options": 3
+    },
+    {
+      "tilt_deg": 35,
+      "azimuth_deg": 67.5,
+      "position_m": [
+        -0.32079104737022424,
+        0.24400064177359063,
+        0.40781180582699733
+      ],
+      "radius_cm": 49.99999995333748,
+      "roll_deg": 111.87186556662955,
+      "joints_deg": [
+        -27.097362497705785,
+        1.894381538926835,
+        -13.269242202435176,
+        89.01110784485026,
+        32.505006761452954,
+        5.797545132658874,
+        69.24273232237982
+      ],
+      "prism_clearance_mm": 22.1855742651117,
+      "joint_limit_margin_deg": 20.757266142385696,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 18.00603971649561,
+      "initial_motion_cost_deg": 57.879594321074556,
+      "cost_source": "free_radius",
+      "compared_options": 3
+    },
+    {
+      "tilt_deg": 35,
+      "azimuth_deg": 90.0,
+      "position_m": [
+        -0.43054014468169144,
+        0.23715226249010507,
+        0.3668541865524133
+      ],
+      "radius_cm": 44.99999809112233,
+      "roll_deg": 144.99998848285333,
+      "joints_deg": [
+        -16.40179262436312,
+        22.53567367306531,
+        -14.903481034148255,
+        65.25707337048927,
+        25.828081575274208,
+        28.643108632945445,
+        81.91150347893941
+      ],
+      "prism_clearance_mm": 6.134296912362727,
+      "joint_limit_margin_deg": 8.08849498582611,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 6.01450152449351,
+      "initial_motion_cost_deg": 55.453336352098695,
+      "cost_source": "fixed_radius",
+      "compared_options": 3
+    },
+    {
+      "tilt_deg": 35,
+      "azimuth_deg": 270.0,
+      "position_m": [
+        -0.4305392946154295,
+        -0.2790666322049498,
+        0.36685346944527186
+      ],
+      "radius_cm": 44.99999999365057,
+      "roll_deg": -133.13125920078178,
+      "joints_deg": [
+        47.17018036103869,
+        27.845613725248626,
+        -28.202287631397443,
+        59.60950739471942,
+        -12.491022374658165,
+        -26.41176019235938,
+        78.90795428624473
+      ],
+      "prism_clearance_mm": 8.485365135650767,
+      "joint_limit_margin_deg": 11.092044178520782,
+      "selection_status": "passed",
+      "offline_path_status": "segmented",
+      "path_clearance_mm": 6.486014981756579,
+      "initial_motion_cost_deg": 89.69514991046796,
+      "cost_source": "subdivided_fixed_radius",
+      "compared_options": 3,
+      "via_joints_deg": [
+        [
+          22.371239735955818,
+          17.23160912731731,
+          -13.770224593511614,
+          64.78485956864736,
+          -4.930644576420064,
+          -14.599258745772941,
+          75.99374771093464
+        ]
+      ]
+    },
+    {
+      "tilt_deg": 35,
+      "azimuth_deg": 292.5,
+      "position_m": [
+        -0.3317655892785529,
+        -0.259419132257706,
+        0.3668539595954793
+      ],
+      "radius_cm": 44.9999999462893,
+      "roll_deg": -130.00000005972495,
+      "joints_deg": [
+        18.30874712219625,
+        9.56673407017713,
+        15.542109223874556,
+        82.77674026250743,
+        -34.785481381590095,
+        -30.19076408587972,
+        64.90840985331066
+      ],
+      "prism_clearance_mm": 8.277960570140717,
+      "joint_limit_margin_deg": 11.635154958670375,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 7.944838937793436,
+      "initial_motion_cost_deg": 54.67280939674526,
+      "cost_source": "fixed_radius",
+      "compared_options": 4
+    },
+    {
+      "tilt_deg": 35,
+      "azimuth_deg": 315.0,
+      "position_m": [
+        -0.22775008787051115,
+        -0.22374698918423414,
+        0.4078116948444744
+      ],
+      "radius_cm": 50.00000133300445,
+      "roll_deg": -82.73080966016472,
+      "joints_deg": [
+        7.131451987236722,
+        -17.641576796612036,
+        29.53013661012447,
+        108.20941116840993,
+        -26.721105286129212,
+        0.11782587143933144,
+        51.815062327647134
+      ],
+      "prism_clearance_mm": 23.939156283536022,
+      "joint_limit_margin_deg": 14.403556989586255,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 23.93915628353596,
+      "initial_motion_cost_deg": 68.2821382843352,
+      "cost_source": "free_radius",
+      "compared_options": 3
+    },
+    {
+      "tilt_deg": 35,
+      "azimuth_deg": 337.5,
+      "position_m": [
+        -0.13908644393050484,
+        -0.14168115994049774,
+        0.4487693009102085
+      ],
+      "radius_cm": 54.999999331874875,
+      "roll_deg": -39.99999989077946,
+      "joints_deg": [
+        1.6436200377648476,
+        -45.12278021954135,
+        22.4827829734365,
+        120.46606202211345,
+        -7.741634643975904,
+        3.602687069521315,
+        46.0933901006618
+      ],
+      "prism_clearance_mm": 81.87637299423592,
+      "joint_limit_margin_deg": 2.1469061358827344,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 66.2990870746305,
+      "initial_motion_cost_deg": 95.80928503434471,
+      "cost_source": "fixed_radius",
+      "compared_options": 3
+    },
+    {
+      "tilt_deg": 40,
+      "azimuth_deg": 0.0,
+      "position_m": [
+        -0.07700736570211161,
+        -0.020964640825443442,
+        0.4195532977201409
+      ],
+      "radius_cm": 55.00013585482454,
+      "roll_deg": -73.55570231827201,
+      "joints_deg": [
+        65.3402851719962,
+        -65.49258046614315,
+        -20.982118585961924,
+        117.58136484240534,
+        -47.93059439511629,
+        -39.92114146293449,
+        62.18449181973873
+      ],
+      "prism_clearance_mm": 96.70744939920039,
+      "joint_limit_margin_deg": 1.9047775816156034,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 47.56781077878853,
+      "initial_motion_cost_deg": 145.55348400602966,
+      "cost_source": "fixed_radius",
+      "compared_options": 3
+    },
+    {
+      "tilt_deg": 40,
+      "azimuth_deg": 22.5,
+      "position_m": [
+        -0.10391807591881054,
+        0.11433417556717802,
+        0.4195602212726437
+      ],
+      "radius_cm": 54.999998819819815,
+      "roll_deg": 90.00009178176113,
+      "joints_deg": [
+        -31.006901001729208,
+        -46.736073358112534,
+        3.4941469138411407,
+        120.41069769168404,
+        40.90412117981085,
+        39.98175694866381,
+        46.666105678358406
+      ],
+      "prism_clearance_mm": 97.80437454324301,
+      "joint_limit_margin_deg": 2.202270466312149,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 73.39780897320865,
+      "initial_motion_cost_deg": 118.19631182823272,
+      "cost_source": "fixed_radius",
+      "compared_options": 3
+    },
+    {
+      "tilt_deg": 40,
+      "azimuth_deg": 45.0,
+      "position_m": [
+        -0.18055442344000533,
+        0.22902860389893245,
+        0.41956025098011746
+      ],
+      "radius_cm": 55.00000220459624,
+      "roll_deg": 95.15245646875375,
+      "joints_deg": [
+        -3.224627452213917,
+        -26.633302566687362,
+        -33.86074770998869,
+        108.59197399553801,
+        25.16201739175215,
+        14.560533915059427,
+        56.45837854389896
+      ],
+      "prism_clearance_mm": 58.96960695963628,
+      "joint_limit_margin_deg": 14.020994162458171,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 55.046713453432325,
+      "initial_motion_cost_deg": 80.12727275357207,
+      "cost_source": "fixed_radius",
+      "compared_options": 3
+    },
+    {
+      "tilt_deg": 40,
+      "azimuth_deg": 67.5,
+      "position_m": [
+        -0.3075480632912459,
+        0.27597203506627543,
+        0.3812580015215623
+      ],
+      "radius_cm": 49.99999918661901,
+      "roll_deg": 132.340299190993,
+      "joints_deg": [
+        -26.547636491380707,
+        6.004730141689532,
+        -15.064900069671527,
+        84.50783156156237,
+        33.434576991793854,
+        25.962484811868755,
+        73.20996120846719
+      ],
+      "prism_clearance_mm": 17.805738292988234,
+      "joint_limit_margin_deg": 16.790037256298326,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 15.009936536263119,
+      "initial_motion_cost_deg": 60.467935459225224,
+      "cost_source": "free_radius",
+      "compared_options": 2
+    },
+    {
+      "tilt_deg": 40,
+      "azimuth_deg": 90.0,
+      "position_m": [
+        -0.4305401377580669,
+        0.30043956251893456,
+        0.3812614539798729
+      ],
+      "radius_cm": 50.00045054145995,
+      "roll_deg": 125.00095708062287,
+      "joints_deg": [
+        -44.42567490911276,
+        28.167733667857988,
+        8.911209084423403,
+        56.84243841817784,
+        26.99995623990051,
+        6.612846542197528,
+        87.04659818669693
+      ],
+      "prism_clearance_mm": 29.063207410237414,
+      "joint_limit_margin_deg": 2.953400278068597,
+      "selection_status": "passed",
+      "offline_path_status": "segmented",
+      "initial_motion_cost_deg": 85.43869831992242,
+      "cost_source": "subdivided_fixed_radius",
+      "compared_options": 1,
+      "via_joints_deg": [
+        [
+          -22.30158560132693,
+          17.168695331193373,
+          4.5910700139509455,
+          64.41341752108622,
+          13.900422145284335,
+          3.0829156390914743,
+          79.24508088816344
+        ]
+      ],
+      "path_clearance_mm": 6.6593451656672435
+    },
+    {
+      "tilt_deg": 40,
+      "azimuth_deg": 112.5,
+      "position_m": [
+        -0.5320088035912577,
+        0.22401048156629466,
+        0.3142303912211971
+      ],
+      "radius_cm": 41.250187890894075,
+      "roll_deg": 114.10126204636403,
+      "joints_deg": [
+        -50.05760653650108,
+        50.05581093850747,
+        50.305749344298754,
+        47.99708182445436,
+        -0.05537032684969562,
+        -4.493905685504483,
+        85.96392321623102
+      ],
+      "prism_clearance_mm": -7.611535059127593,
+      "joint_limit_margin_deg": 4.036075248534489,
+      "selection_status": "passed",
+      "offline_path_status": "endpoint_collision",
+      "initial_motion_cost_deg": 123.36668984981036,
+      "cost_source": "least_penetrating",
+      "compared_options": 1
+    },
+    {
+      "tilt_deg": 40,
+      "azimuth_deg": 270.0,
+      "position_m": [
+        -0.4305396525203265,
+        -0.3306426516036281,
+        0.3673040540460417
+      ],
+      "radius_cm": 48.17854288571911,
+      "roll_deg": -120.00053766510887,
+      "joints_deg": [
+        54.93748759873888,
+        34.206846798320804,
+        -29.10547864307833,
+        51.60066593457284,
+        -17.484536909968355,
+        -8.789255928249338,
+        86.02631256608848
+      ],
+      "prism_clearance_mm": 8.20550526859742,
+      "joint_limit_margin_deg": 3.973685898677034,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 5.781070976985744,
+      "initial_motion_cost_deg": 104.23171438898211,
+      "cost_source": "free_radius",
+      "compared_options": 1
+    },
+    {
+      "tilt_deg": 40,
+      "azimuth_deg": 292.5,
+      "position_m": [
+        -0.3075479508077324,
+        -0.3178862818920964,
+        0.3812577826521692
+      ],
+      "radius_cm": 50.00000002832811,
+      "roll_deg": -112.41010565751054,
+      "joints_deg": [
+        43.37386720317866,
+        10.384518592116782,
+        6.145537806112691,
+        81.60451622577531,
+        -37.952063421708964,
+        -0.6830959732065387,
+        75.09999475974006
+      ],
+      "prism_clearance_mm": 17.83298863273469,
+      "joint_limit_margin_deg": 14.900003705025465,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 9.179094318730208,
+      "initial_motion_cost_deg": 74.84347511824494,
+      "cost_source": "free_radius",
+      "compared_options": 2
+    },
+    {
+      "tilt_deg": 40,
+      "azimuth_deg": 315.0,
+      "position_m": [
+        -0.1805541302316226,
+        -0.27094273577303896,
+        0.41956017265098894
+      ],
+      "radius_cm": 55.00000173801196,
+      "roll_deg": -94.22370668985114,
+      "joints_deg": [
+        -13.847565503818625,
+        -25.61939681687839,
+        47.76163409674833,
+        101.12865310781883,
+        -21.6834264472223,
+        -18.01068084380472,
+        56.738861564414165
+      ],
+      "prism_clearance_mm": 59.677063916588004,
+      "joint_limit_margin_deg": 21.484315050177347,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 56.255723858134104,
+      "initial_motion_cost_deg": 85.2360252882057,
+      "cost_source": "fixed_radius",
+      "compared_options": 2
+    },
+    {
+      "tilt_deg": 40,
+      "azimuth_deg": 337.5,
+      "position_m": [
+        -0.10391802870161193,
+        -0.15624768976068784,
+        0.4195595161446012
+      ],
+      "radius_cm": 55.000000728103146,
+      "roll_deg": -77.26837410315308,
+      "joints_deg": [
+        23.20905564686584,
+        -43.201287155381614,
+        7.7824953366983864,
+        120.1850769158094,
+        -32.41210044460156,
+        -24.670844849826892,
+        45.927004702117415
+      ],
+      "prism_clearance_mm": 94.04000794559184,
+      "joint_limit_margin_deg": 2.4278912421867793,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 75.13761383369878,
+      "initial_motion_cost_deg": 103.86567711770013,
+      "cost_source": "fixed_radius",
+      "compared_options": 3
+    },
+    {
+      "tilt_deg": 45,
+      "azimuth_deg": 0.0,
+      "position_m": [
+        -0.07698602433519802,
+        -0.020957202559816424,
+        0.35178980421660877
+      ],
+      "radius_cm": 50.00009404785525,
+      "roll_deg": -104.99889452122139,
+      "joints_deg": [
+        16.880471788512175,
+        -35.07372281483125,
+        -31.47617757047014,
+        119.86145700225329,
+        -136.95960361429917,
+        -38.95495528342524,
+        -57.772431454850135
+      ],
+      "prism_clearance_mm": 60.187229642161675,
+      "joint_limit_margin_deg": 2.7515111557428846,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 26.953458473786796,
+      "initial_motion_cost_deg": 178.1608802061761,
+      "cost_source": "free_radius",
+      "compared_options": 3
+    },
+    {
+      "tilt_deg": 45,
+      "azimuth_deg": 22.5,
+      "position_m": [
+        -0.07123370038634458,
+        0.1278723100379234,
+        0.38714591576623375
+      ],
+      "radius_cm": 55.000181019887016,
+      "roll_deg": 115.00022038859811,
+      "joints_deg": [
+        -52.06140329795022,
+        -46.255118020297985,
+        6.372687131405395,
+        119.17901574586098,
+        48.065385632967775,
+        51.12201567492603,
+        56.70867807640283
+      ],
+      "prism_clearance_mm": 92.02245273932924,
+      "joint_limit_margin_deg": 3.308974862502169,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 66.19002021359778,
+      "initial_motion_cost_deg": 136.78052347562988,
+      "cost_source": "fixed_radius",
+      "compared_options": 3
+    },
+    {
+      "tilt_deg": 45,
+      "azimuth_deg": 45.0,
+      "position_m": [
+        -0.15554014422442772,
+        0.25404287890075805,
+        0.38714452056626875
+      ],
+      "radius_cm": 55.00000000290072,
+      "roll_deg": 89.9999999798502,
+      "joints_deg": [
+        -4.36908099550437,
+        -26.96816014414227,
+        -45.51410795857741,
+        114.68330699239088,
+        25.36548312355428,
+        -3.942881506038215,
+        56.247761408740736
+      ],
+      "prism_clearance_mm": 59.076157183307394,
+      "joint_limit_margin_deg": 7.929661165605298,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 36.282823844875544,
+      "initial_motion_cost_deg": 91.65937899577963,
+      "cost_source": "fixed_radius",
+      "compared_options": 3
+    },
+    {
+      "tilt_deg": 45,
+      "azimuth_deg": 67.5,
+      "position_m": [
+        -0.2952414263238581,
+        0.3056828849455424,
+        0.35178837811073543
+      ],
+      "radius_cm": 49.99988694093667,
+      "roll_deg": 149.99999475905358,
+      "joints_deg": [
+        -25.450622212572327,
+        12.523241795422704,
+        -20.451508990763124,
+        78.67811584029795,
+        32.34383407482569,
+        40.244860148209476,
+        80.99485712342113
+      ],
+      "prism_clearance_mm": 10.881340938634798,
+      "joint_limit_margin_deg": 9.005141341344391,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 7.0000784315650275,
+      "initial_motion_cost_deg": 66.15946886743356,
+      "cost_source": "free_radius",
+      "compared_options": 2
+    },
+    {
+      "tilt_deg": 45,
+      "azimuth_deg": 90.0,
+      "position_m": [
+        -0.4305398900792793,
+        0.33259616400813197,
+        0.351789061408567
+      ],
+      "radius_cm": 50.00000243281361,
+      "roll_deg": 79.28834060318725,
+      "joints_deg": [
+        103.77509608254066,
+        -62.51902566304,
+        -95.68277417970657,
+        51.61368156864588,
+        -11.107890810638969,
+        -17.213826211220226,
+        85.97787480077827
+      ],
+      "prism_clearance_mm": 27.388242037994438,
+      "joint_limit_margin_deg": 4.022123663987253,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 27.388242037994438,
+      "initial_motion_cost_deg": 224.27146095440906,
+      "cost_source": "free_radius",
+      "compared_options": 1
+    },
+    {
+      "tilt_deg": 45,
+      "azimuth_deg": 270.0,
+      "position_m": [
+        -0.4305400088527489,
+        -0.3391577753380455,
+        0.31643635211186455
+      ],
+      "radius_cm": 45.0003805238638,
+      "roll_deg": -109.99972892588167,
+      "joints_deg": [
+        43.44137201753967,
+        34.53305478005933,
+        2.6681895124453763,
+        60.81657712289387,
+        -43.800793002604486,
+        16.538214396014382,
+        87.15659734631701
+      ],
+      "prism_clearance_mm": 5.702562258161708,
+      "joint_limit_margin_deg": 2.8434011184485017,
+      "selection_status": "passed",
+      "offline_path_status": "segmented",
+      "path_clearance_mm": 5.067696470498208,
+      "via_joints_deg": [
+        [
+          10.950490343273147,
+          11.917141147334757,
+          3.4830594484853066,
+          69.43858236598992,
+          -9.511142862712065,
+          2.9345564843701286,
+          74.31352941950423
+        ],
+        [
+          21.887980686546296,
+          18.634282294669514,
+          6.966118896970613,
+          64.97916473197984,
+          -19.37928572542413,
+          6.3641129687402564,
+          78.6250588390085
+        ],
+        [
+          32.82547102981944,
+          25.351423442004272,
+          10.44917834545592,
+          60.51974709796974,
+          -29.247428588136195,
+          9.793669453110386,
+          82.93658825851276
+        ],
+        [
+          37.57163552528353,
+          30.10601722451572,
+          6.583414504684177,
+          59.40911006783554,
+          -36.28672968464085,
+          11.832420666585634,
+          85.70548923128185
+        ]
+      ],
+      "initial_motion_cost_deg": 95.77929116805961,
+      "cost_source": "segmented_route",
+      "compared_options": 1
+    },
+    {
+      "tilt_deg": 45,
+      "azimuth_deg": 292.5,
+      "position_m": [
+        -0.2952407510460154,
+        -0.3475977775001462,
+        0.3517888376736158
+      ],
+      "radius_cm": 49.99999999170679,
+      "roll_deg": -135.00000003993634,
+      "joints_deg": [
+        36.73255889931044,
+        16.90794232671495,
+        15.043906352198363,
+        73.6466924460343,
+        -37.37302348279893,
+        -23.16543244281727,
+        81.09666405566358
+      ],
+      "prism_clearance_mm": 11.317388407170029,
+      "joint_limit_margin_deg": 8.903334409101934,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 7.453812879468644,
+      "initial_motion_cost_deg": 73.60445914731272,
+      "cost_source": "free_radius",
+      "compared_options": 2
+    },
+    {
+      "tilt_deg": 45,
+      "azimuth_deg": 315.0,
+      "position_m": [
+        -0.18053987546975991,
+        -0.27095695647284745,
+        0.3517891298417943
+      ],
+      "radius_cm": 50.00000000003878,
+      "roll_deg": -94.99999999769167,
+      "joints_deg": [
+        6.941560289259481,
+        -16.934818673054593,
+        42.74811427504704,
+        114.22247890293136,
+        -33.95867327532741,
+        3.2789398244429053,
+        52.47639467874746
+      ],
+      "prism_clearance_mm": 19.809411795876528,
+      "joint_limit_margin_deg": 8.390489255064823,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 7.327525044023909,
+      "initial_motion_cost_deg": 83.6200919695525,
+      "cost_source": "free_radius",
+      "compared_options": 2
+    },
+    {
+      "tilt_deg": 45,
+      "azimuth_deg": 337.5,
+      "position_m": [
+        -0.0712359292469299,
+        -0.1697857789623469,
+        0.3871438553879289
+      ],
+      "radius_cm": 54.999908381914274,
+      "roll_deg": -100.00006163046775,
+      "joints_deg": [
+        36.752815019707306,
+        -41.48818261783663,
+        5.158205308044617,
+        119.79958810439639,
+        -44.426520654826355,
+        -36.88184542111959,
+        47.453842708876124
+      ],
+      "prism_clearance_mm": 100.7008727636586,
+      "joint_limit_margin_deg": 2.8133800535997855,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 72.19450215376588,
+      "initial_motion_cost_deg": 115.74643928693479,
+      "cost_source": "fixed_radius",
+      "compared_options": 3
+    },
+    {
+      "tilt_deg": 50,
+      "azimuth_deg": 0.0,
+      "position_m": [
+        -0.04751554147276805,
+        -0.020957210628113718,
+        0.31963117837725097
+      ],
+      "radius_cm": 50.00030744900984,
+      "roll_deg": -131.3325619996412,
+      "joints_deg": [
+        -1.3148197925446508,
+        -32.71533316192391,
+        -16.142045238711162,
+        120.80661926745822,
+        -151.99677594064758,
+        -16.756403988649858,
+        -70.37466447534536
+      ],
+      "prism_clearance_mm": 53.030713311857475,
+      "joint_limit_margin_deg": 1.8063488905379592,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 24.87106872900958,
+      "initial_motion_cost_deg": 188.42185436587835,
+      "cost_source": "free_radius",
+      "compared_options": 3
+    },
+    {
+      "tilt_deg": 50,
+      "azimuth_deg": 22.5,
+      "position_m": [
+        -0.041286055228101824,
+        0.14027720516406975,
+        0.3517699334953035
+      ],
+      "radius_cm": 55.00014937973727,
+      "roll_deg": 135.0009109560467,
+      "joints_deg": [
+        -75.74622670481976,
+        -44.3925363195741,
+        7.133501526876642,
+        119.83638076615945,
+        41.17951164890891,
+        52.759270915860725,
+        78.04907364668239
+      ],
+      "prism_clearance_mm": 84.77866910369352,
+      "joint_limit_margin_deg": 1.6717196215674759,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 59.202736892046374,
+      "initial_motion_cost_deg": 158.88552956763436,
+      "cost_source": "fixed_radius",
+      "compared_options": 2
+    },
+    {
+      "tilt_deg": 50,
+      "azimuth_deg": 45.0,
+      "position_m": [
+        -0.1326187744178354,
+        0.27696425418558357,
+        0.35176897331364715
+      ],
+      "radius_cm": 54.99999999999999,
+      "roll_deg": 120.40291353173323,
+      "joints_deg": [
+        -35.251832252718295,
+        -16.36296490396189,
+        -25.886847576118925,
+        111.30402774081966,
+        38.798471066655964,
+        15.30241674314611,
+        66.84606721343151
+      ],
+      "prism_clearance_mm": 62.555055506217094,
+      "joint_limit_margin_deg": 11.308940417176517,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 32.17599864334838,
+      "initial_motion_cost_deg": 91.71511437866953,
+      "cost_source": "fixed_radius",
+      "compared_options": 2
+    },
+    {
+      "tilt_deg": 50,
+      "azimuth_deg": 67.5,
+      "position_m": [
+        -0.26930586460947814,
+        0.3682968697610836,
+        0.3517698420612139
+      ],
+      "radius_cm": 55.000135273395344,
+      "roll_deg": 144.99995951366577,
+      "joints_deg": [
+        -56.794749287022846,
+        16.975208897363686,
+        3.7634622651438434,
+        72.25984029736622,
+        29.120436814990843,
+        30.65448884558924,
+        87.8050823517558
+      ],
+      "prism_clearance_mm": 37.762011377818006,
+      "joint_limit_margin_deg": 2.1949161130097155,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 5.382319036781548,
+      "initial_motion_cost_deg": 96.11790322960589,
+      "cost_source": "fixed_radius",
+      "compared_options": 2
+    },
+    {
+      "tilt_deg": 50,
+      "azimuth_deg": 90.0,
+      "position_m": [
+        -0.43054001001513037,
+        0.36206498429204925,
+        0.3196295085033986
+      ],
+      "radius_cm": 49.9999958518688,
+      "roll_deg": 89.5645769645092,
+      "joints_deg": [
+        103.02900220165154,
+        -64.20751329293394,
+        -97.50485075094441,
+        51.28085537366744,
+        -11.142881706700559,
+        -8.679382807102877,
+        85.77772144948193
+      ],
+      "prism_clearance_mm": 29.097118981293946,
+      "joint_limit_margin_deg": 4.222277015283583,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 29.09711898129374,
+      "initial_motion_cost_deg": 225.04050836535876,
+      "cost_source": "free_radius",
+      "compared_options": 2
+    },
+    {
+      "tilt_deg": 50,
+      "azimuth_deg": 270.0,
+      "position_m": [
+        -0.43053990661512465,
+        -0.35946124160755233,
+        0.28227434206900043
+      ],
+      "radius_cm": 44.1885968116431,
+      "roll_deg": -121.25897065674455,
+      "joints_deg": [
+        47.135101082568646,
+        38.55604495902562,
+        -4.93796925943758,
+        57.45230815351534,
+        -37.89683370727948,
+        2.735779369424514,
+        86.72533193054632
+      ],
+      "prism_clearance_mm": 5.149999299476961,
+      "joint_limit_margin_deg": 3.2746665342191976,
+      "selection_status": "passed",
+      "offline_path_status": "segmented",
+      "path_clearance_mm": 5.112344816717563,
+      "via_joints_deg": [
+        [
+          12.811356674698889,
+          12.376977812442208,
+          -1.1546489433490779,
+          68.49783975973118,
+          -9.339439583884264,
+          -0.31420207884502527,
+          72.27041215313977
+        ],
+        [
+          25.60971334939778,
+          19.553955624884416,
+          -2.3092978866981557,
+          63.09767951946235,
+          -19.035879167768528,
+          -0.13340415769005054,
+          74.53882430627954
+        ],
+        [
+          38.408070024096666,
+          26.73093343732663,
+          -3.4639468300472327,
+          57.69751927919353,
+          -28.732318751652798,
+          0.047393763464924306,
+          76.80723645941933
+        ]
+      ],
+      "initial_motion_cost_deg": 99.6716680238431,
+      "cost_source": "segmented_route",
+      "compared_options": 1
+    },
+    {
+      "tilt_deg": 50,
+      "azimuth_deg": 292.5,
+      "position_m": [
+        -0.2693060620823484,
+        -0.4102097717874508,
+        0.35176828983408387
+      ],
+      "radius_cm": 54.99996032385973,
+      "roll_deg": -130.0000124030433,
+      "joints_deg": [
+        68.81457859630399,
+        23.763168093945232,
+        -16.325618140470947,
+        64.59155074002621,
+        -30.898692438799443,
+        -19.159099248752295,
+        86.4967850393113
+      ],
+      "prism_clearance_mm": 45.339871039834996,
+      "joint_limit_margin_deg": 3.5032134254542053,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 6.627509549420737,
+      "initial_motion_cost_deg": 113.38079265876276,
+      "cost_source": "free_radius",
+      "compared_options": 1
+    },
+    {
+      "tilt_deg": 50,
+      "azimuth_deg": 315.0,
+      "position_m": [
+        -0.13261849259878228,
+        -0.31887816322421314,
+        0.35176907448651695
+      ],
+      "radius_cm": 54.999999998007574,
+      "roll_deg": -115.00000013607158,
+      "joints_deg": [
+        7.49340815245364,
+        -12.119248180498175,
+        53.08417713365313,
+        103.34931711352598,
+        -37.88227977609911,
+        -12.041448893562242,
+        66.48835709155126
+      ],
+      "prism_clearance_mm": 61.66794035588255,
+      "joint_limit_margin_deg": 19.26365104447019,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 14.864107329708078,
+      "initial_motion_cost_deg": 85.34320361889998,
+      "cost_source": "fixed_radius",
+      "compared_options": 2
+    },
+    {
+      "tilt_deg": 50,
+      "azimuth_deg": 337.5,
+      "position_m": [
+        -0.041287096025692534,
+        -0.18219025131627226,
+        0.3517691709359788
+      ],
+      "radius_cm": 55.000000311400385,
+      "roll_deg": -135.67138255008462,
+      "joints_deg": [
+        100.59835162169826,
+        -35.1829606377888,
+        -16.87400781758596,
+        113.50357427128262,
+        -43.74677476695247,
+        -40.271432364832364,
+        85.72467914224615
+      ],
+      "prism_clearance_mm": 91.99444781855051,
+      "joint_limit_margin_deg": 1.5544866797177297,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 64.65681348817765,
+      "initial_motion_cost_deg": 124.39472727391959,
+      "cost_source": "fixed_radius",
+      "compared_options": 4
+    },
+    {
+      "tilt_deg": 55,
+      "azimuth_deg": 0.0,
+      "position_m": [
+        0.02001334061938265,
+        -0.020954445004187944,
+        0.3137105290681581
+      ],
+      "radius_cm": 55.00078992434961,
+      "roll_deg": -150.992221237009,
+      "joints_deg": [
+        -33.1275229624931,
+        -44.98825738875303,
+        -1.950615917680138,
+        121.46215879257213,
+        -154.12774665039007,
+        10.675901228778152,
+        -88.47403837803073
+      ],
+      "prism_clearance_mm": 101.5939710461304,
+      "joint_limit_margin_deg": 1.1508093654240519,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 74.29265533306489,
+      "initial_motion_cost_deg": 205.8218224942088,
+      "cost_source": "free_radius",
+      "compared_options": 1
+    },
+    {
+      "tilt_deg": 55,
+      "azimuth_deg": 22.5,
+      "position_m": [
+        -0.052138848554753245,
+        0.13578108968699237,
+        0.2850252757787546
+      ],
+      "radius_cm": 50.00042325363482,
+      "roll_deg": -159.99902798836206,
+      "joints_deg": [
+        60.211442210119564,
+        -55.9997057596326,
+        -44.2321049090315,
+        113.84875274412,
+        155.91579959839015,
+        -10.896924674493706,
+        -83.04311906643197
+      ],
+      "prism_clearance_mm": 26.79799721026929,
+      "joint_limit_margin_deg": 1.6475940625862446,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 25.374355943495402,
+      "initial_motion_cost_deg": 198.08325381455276,
+      "cost_source": "free_radius",
+      "compared_options": 2
+    },
+    {
+      "tilt_deg": 55,
+      "azimuth_deg": 45.0,
+      "position_m": [
+        -0.1119655290033025,
+        0.29761749958535094,
+        0.3137020707897401
+      ],
+      "radius_cm": 54.99986803944824,
+      "roll_deg": 129.99993679236698,
+      "joints_deg": [
+        -37.15286069369714,
+        -11.461861172009526,
+        -31.11360445426124,
+        112.32444623044336,
+        41.175675996026875,
+        16.285036854860145,
+        70.04163562933263
+      ],
+      "prism_clearance_mm": 41.94090154313907,
+      "joint_limit_margin_deg": 10.288521927552821,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 19.625796726685614,
+      "initial_motion_cost_deg": 95.31076668705124,
+      "cost_source": "fixed_radius",
+      "compared_options": 2
+    },
+    {
+      "tilt_deg": 55,
+      "azimuth_deg": 67.5,
+      "position_m": [
+        -0.25812839065228166,
+        0.3952816742873654,
+        0.31370282799415966
+      ],
+      "radius_cm": 54.999999935412305,
+      "roll_deg": 105.00000053007487,
+      "joints_deg": [
+        66.37355645325795,
+        -52.06655406767409,
+        -90.35334901635451,
+        84.97569812711059,
+        0.9307738456920915,
+        13.492849942425574,
+        65.97517281902917
+      ],
+      "prism_clearance_mm": 53.36670907799652,
+      "joint_limit_margin_deg": 24.024825645736353,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 43.06988367034891,
+      "initial_motion_cost_deg": 172.40733301753048,
+      "cost_source": "fixed_radius",
+      "compared_options": 2
+    },
+    {
+      "tilt_deg": 55,
+      "azimuth_deg": 90.0,
+      "position_m": [
+        -0.4305401042754974,
+        0.38861887172144954,
+        0.28502399903630504
+      ],
+      "radius_cm": 50.00000052072851,
+      "roll_deg": 108.07773683334666,
+      "joints_deg": [
+        103.97223952586506,
+        -63.46985587096547,
+        -100.98639200039966,
+        50.039615387018806,
+        -12.343331409379994,
+        8.198111322531414,
+        86.8076383444924
+      ],
+      "prism_clearance_mm": 38.99251462998573,
+      "joint_limit_margin_deg": 3.1923601202731064,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 38.992514629985784,
+      "initial_motion_cost_deg": 227.29289611717658,
+      "cost_source": "free_radius",
+      "compared_options": 2
+    },
+    {
+      "tilt_deg": 55,
+      "azimuth_deg": 292.5,
+      "position_m": [
+        -0.258127835367048,
+        -0.43719724837920043,
+        0.3137037480872526
+      ],
+      "radius_cm": 55.00018320577333,
+      "roll_deg": -84.00694028295872,
+      "joints_deg": [
+        -73.06901216818453,
+        -49.402270530377606,
+        109.06152339029072,
+        74.15591535584325,
+        -11.96870998027436,
+        18.62560357671956,
+        73.8586222339658
+      ],
+      "prism_clearance_mm": 51.503148386225945,
+      "joint_limit_margin_deg": 16.141376230799708,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 43.47564408912024,
+      "initial_motion_cost_deg": 190.2925302832442,
+      "cost_source": "fixed_radius",
+      "compared_options": 2
+    },
+    {
+      "tilt_deg": 55,
+      "azimuth_deg": 315.0,
+      "position_m": [
+        -0.11196455465170449,
+        -0.3395322871771539,
+        0.31370276211491976
+      ],
+      "radius_cm": 54.99999496910812,
+      "roll_deg": -84.99998200656822,
+      "joints_deg": [
+        -20.175794709150345,
+        -26.35114634198667,
+        87.16482118664368,
+        113.40840783125927,
+        -24.86198915294889,
+        26.898953257127694,
+        57.50260828446097
+      ],
+      "prism_clearance_mm": 60.35908161724265,
+      "joint_limit_margin_deg": 9.20456032673691,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 5.0670165302580426,
+      "initial_motion_cost_deg": 128.4249155980503,
+      "cost_source": "fixed_radius",
+      "compared_options": 2
+    },
+    {
+      "tilt_deg": 55,
+      "azimuth_deg": 337.5,
+      "position_m": [
+        -0.014302654618038181,
+        -0.19336977290375018,
+        0.3137064637680948
+      ],
+      "radius_cm": 55.00026132390171,
+      "roll_deg": -155.00025554448015,
+      "joints_deg": [
+        -33.68986928383259,
+        -52.488543510178,
+        33.77055434561939,
+        113.88265483291939,
+        -142.5242231957349,
+        -39.531257541748005,
+        -78.64024394272234
+      ],
+      "prism_clearance_mm": 82.51819330035411,
+      "joint_limit_margin_deg": 2.294661502802089,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 49.06437151647773,
+      "initial_motion_cost_deg": 143.98745755510234,
+      "cost_source": "fixed_radius",
+      "compared_options": 2
+    },
+    {
+      "tilt_deg": 60,
+      "azimuth_deg": 22.5,
+      "position_m": [
+        0.009516724766473916,
+        0.16132111172651606,
+        0.27323571364340915
+      ],
+      "radius_cm": 55.00007029706649,
+      "roll_deg": -174.99998412331692,
+      "joints_deg": [
+        41.79409493798471,
+        -63.155485699241076,
+        -33.26162689822398,
+        119.51873019663742,
+        155.61275075417012,
+        8.024879852815252,
+        -86.5603922629728
+      ],
+      "prism_clearance_mm": 83.70388730955928,
+      "joint_limit_margin_deg": 1.9506429068062658,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 59.202321044314004,
+      "initial_motion_cost_deg": 226.1684562021604,
+      "cost_source": "fixed_radius",
+      "compared_options": 2
+    },
+    {
+      "tilt_deg": 60,
+      "azimuth_deg": 45.0,
+      "position_m": [
+        -0.09373525507234176,
+        0.3158476953405269,
+        0.27323591426229
+      ],
+      "radius_cm": 55.00000001612241,
+      "roll_deg": 144.9999999553616,
+      "joints_deg": [
+        3.7588831572395693,
+        -11.434906542386194,
+        -69.83847632326103,
+        110.41929239136394,
+        40.44339545460623,
+        31.239427606028038,
+        67.58422823161915
+      ],
+      "prism_clearance_mm": 27.205938613498752,
+      "joint_limit_margin_deg": 12.193675766632245,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 8.721405058436636,
+      "initial_motion_cost_deg": 108.20303285135114,
+      "cost_source": "fixed_radius",
+      "compared_options": 2
+    },
+    {
+      "tilt_deg": 60,
+      "azimuth_deg": 67.5,
+      "position_m": [
+        -0.24826266304725447,
+        0.4190996497319113,
+        0.273235812497965
+      ],
+      "radius_cm": 55.00000479227906,
+      "roll_deg": 104.99998967102424,
+      "joints_deg": [
+        66.51060180625498,
+        -60.98310982386629,
+        -89.92150343506668,
+        84.62388939020282,
+        -3.0918367143794487,
+        13.71425003336808,
+        66.26647354293515
+      ],
+      "prism_clearance_mm": 64.22018035903774,
+      "joint_limit_margin_deg": 23.73352492183037,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 54.459310298373225,
+      "initial_motion_cost_deg": 179.07497803528545,
+      "cost_source": "fixed_radius",
+      "compared_options": 2
+    },
+    {
+      "tilt_deg": 60,
+      "azimuth_deg": 90.0,
+      "position_m": [
+        -0.43053998276117633,
+        0.3687541753554013,
+        0.22323581368982331
+      ],
+      "radius_cm": 45.00000000000763,
+      "roll_deg": 70.34854796455474,
+      "joints_deg": [
+        103.09664828395854,
+        -86.55143547880743,
+        -84.87410369809746,
+        52.45825131561767,
+        -19.199880412520137,
+        -25.008146725379582,
+        86.19421177174296
+      ],
+      "prism_clearance_mm": 33.248324974470805,
+      "joint_limit_margin_deg": 3.8057866930225566,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 33.248324974470584,
+      "initial_motion_cost_deg": 236.1744133779203,
+      "cost_source": "free_radius",
+      "compared_options": 1
+    },
+    {
+      "tilt_deg": 60,
+      "azimuth_deg": 270.0,
+      "position_m": [
+        -0.43054006592814187,
+        -0.4106695380747833,
+        0.22323630305866118
+      ],
+      "radius_cm": 45.0001363674426,
+      "roll_deg": -100.51614299883586,
+      "joints_deg": [
+        69.93981225578658,
+        59.41807692097175,
+        -46.35624798323744,
+        49.51286840861871,
+        -19.973840825228162,
+        13.43066748336015,
+        87.26826920510777
+      ],
+      "prism_clearance_mm": 5.38397371916763,
+      "joint_limit_margin_deg": 2.731729259657749,
+      "selection_status": "passed",
+      "offline_path_status": "segmented",
+      "path_clearance_mm": 5.130487212427456,
+      "via_joints_deg": [
+        [
+          14.179274617204355,
+          12.581849869588533,
+          -4.401641283456339,
+          69.0653859387366,
+          -1.7127561571442627,
+          1.2557093764137723,
+          69.86700282479363
+        ],
+        [
+          28.34554923440871,
+          19.963699739177066,
+          -8.803282566912678,
+          64.23277187747317,
+          -3.7825123142885255,
+          3.006418752827545,
+          69.7320056495873
+        ],
+        [
+          42.511823851613066,
+          27.345549608765598,
+          -13.204923850369019,
+          59.40015781620976,
+          -5.852268471432788,
+          4.757128129241317,
+          69.59700847438096
+        ],
+        [
+          56.678098468817424,
+          34.72739947835413,
+          -17.606565133825356,
+          54.56754375494635,
+          -7.922024628577051,
+          6.507837505655089,
+          69.46201129917459
+        ],
+        [
+          60.63022283063411,
+          42.777296535137346,
+          -27.14396596687438,
+          52.30789772867485,
+          -11.897516682589032,
+          8.169214598998217,
+          75.80126756444025
+        ],
+        [
+          64.58234719245081,
+          50.82719359192056,
+          -36.681366799923396,
+          50.04825170240334,
+          -15.87300873660101,
+          9.830591692341345,
+          82.14052382970591
+        ]
+      ],
+      "initial_motion_cost_deg": 157.57566270329914,
+      "cost_source": "segmented_route",
+      "compared_options": 1
+    },
+    {
+      "tilt_deg": 60,
+      "azimuth_deg": 292.5,
+      "position_m": [
+        -0.24826239406252948,
+        -0.4610142079446808,
+        0.27323604375196103
+      ],
+      "radius_cm": 55.00005644730162,
+      "roll_deg": -45.00010736199295,
+      "joints_deg": [
+        -77.40232091076847,
+        -81.00881265210162,
+        88.75699314169053,
+        60.97260715887016,
+        1.4492970758991492,
+        45.37683253266674,
+        87.76364292511711
+      ],
+      "prism_clearance_mm": 64.34996083589121,
+      "joint_limit_margin_deg": 2.2363555396484047,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 55.63701870948582,
+      "initial_motion_cost_deg": 206.49479824466962,
+      "cost_source": "fixed_radius",
+      "compared_options": 2
+    },
+    {
+      "tilt_deg": 60,
+      "azimuth_deg": 315.0,
+      "position_m": [
+        -0.09373509674880179,
+        -0.3577617963538872,
+        0.27323565146357326
+      ],
+      "radius_cm": 54.99999338157595,
+      "roll_deg": -95.00001216720796,
+      "joints_deg": [
+        -25.33948348981685,
+        -32.15828727067451,
+        92.26652975474721,
+        113.93118661440226,
+        -23.84539471508686,
+        16.782591694078594,
+        55.907428763391735
+      ],
+      "prism_clearance_mm": 50.84174876085593,
+      "joint_limit_margin_deg": 8.68178154359392,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 5.2514051238968955,
+      "initial_motion_cost_deg": 138.44936834155772,
+      "cost_source": "fixed_radius",
+      "compared_options": 2
+    },
+    {
+      "tilt_deg": 60,
+      "azimuth_deg": 337.5,
+      "position_m": [
+        0.00951760219260262,
+        -0.20323225389694224,
+        0.2732343219258354
+      ],
+      "radius_cm": 55.00001358092971,
+      "roll_deg": -162.90005131206524,
+      "joints_deg": [
+        150.4597164570463,
+        58.20257888266496,
+        -140.38513764073818,
+        117.92553127274387,
+        -141.92301837198175,
+        -39.765837131636495,
+        -74.54698115555077
+      ],
+      "prism_clearance_mm": 77.75651564612123,
+      "joint_limit_margin_deg": 2.0600819129136,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 18.346677561604295,
+      "initial_motion_cost_deg": 171.1518470351387,
+      "cost_source": "fixed_radius",
+      "compared_options": 2
+    },
+    {
+      "tilt_deg": 75,
+      "azimuth_deg": 22.5,
+      "position_m": [
+        0.051355665797888306,
+        0.17865066294798745,
+        0.13799815937343785
+      ],
+      "radius_cm": 54.00003334033463,
+      "roll_deg": -31.914108058837655,
+      "joints_deg": [
+        40.858738580861974,
+        -68.6646520918006,
+        -136.15802087400874,
+        120.5086805762472,
+        -155.45980583883258,
+        -3.906380528873869,
+        -82.87637568182096
+      ],
+      "prism_clearance_mm": 139.8041501579663,
+      "joint_limit_margin_deg": 2.1035878221438002,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 48.443590713377915,
+      "initial_motion_cost_deg": 261.0982955345188,
+      "cost_source": "free_radius",
+      "compared_options": 1
+    },
+    {
+      "tilt_deg": 75,
+      "azimuth_deg": 45.0,
+      "position_m": [
+        -0.05488316818869156,
+        0.3546998603409263,
+        0.1405862595157858
+      ],
+      "radius_cm": 54.999998919777184,
+      "roll_deg": 130.00000257819156,
+      "joints_deg": [
+        30.248240023668597,
+        -56.41026345037688,
+        -95.52585426067432,
+        120.2791359571727,
+        21.021940305141378,
+        21.00235096435224,
+        45.790683445846824
+      ],
+      "prism_clearance_mm": 81.60754682468786,
+      "joint_limit_margin_deg": 2.333832200823474,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 12.230647291304988,
+      "initial_motion_cost_deg": 166.51909120443918,
+      "cost_source": "fixed_radius",
+      "compared_options": 2
+    },
+    {
+      "tilt_deg": 75,
+      "azimuth_deg": 67.5,
+      "position_m": [
+        -0.24571824810446033,
+        0.4252424145179186,
+        0.1276453052590776
+      ],
+      "radius_cm": 49.99999790189841,
+      "roll_deg": 115.00001132170134,
+      "joints_deg": [
+        68.75783348969655,
+        -71.85901026052827,
+        -103.47855166166609,
+        90.59316788109668,
+        2.977223346228562,
+        11.210020395523937,
+        58.75962767861126
+      ],
+      "prism_clearance_mm": 71.47938666238093,
+      "joint_limit_margin_deg": 27.835646092234974,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 17.812154709292447,
+      "initial_motion_cost_deg": 200.20156593036907,
+      "cost_source": "free_radius",
+      "compared_options": 3
+    },
+    {
+      "tilt_deg": 75,
+      "azimuth_deg": 90.0,
+      "position_m": [
+        -0.43054011672792036,
+        0.4137115093537743,
+        0.11470492672328539
+      ],
+      "radius_cm": 45.00021121901701,
+      "roll_deg": 92.69637942732479,
+      "joints_deg": [
+        102.49851714849535,
+        -91.8329374720542,
+        -92.46524392679565,
+        48.46831237862256,
+        -14.49463225439243,
+        -8.606611162949445,
+        86.94181115775788
+      ],
+      "prism_clearance_mm": 64.06340554168996,
+      "joint_limit_margin_deg": 3.058187307007628,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 64.06340554168996,
+      "initial_motion_cost_deg": 243.21052336236872,
+      "cost_source": "free_radius",
+      "compared_options": 1
+    },
+    {
+      "tilt_deg": 75,
+      "azimuth_deg": 270.0,
+      "position_m": [
+        -0.43054000155601013,
+        -0.40696990169521324,
+        0.10166756312602392
+      ],
+      "radius_cm": 39.9630065774986,
+      "roll_deg": -117.04712989098168,
+      "joints_deg": [
+        64.25996902425742,
+        65.19153415453574,
+        -32.14652954002152,
+        52.414251790342824,
+        -31.6187183291779,
+        4.771460025777796,
+        87.15372121727579
+      ],
+      "prism_clearance_mm": 5.150020825069631,
+      "joint_limit_margin_deg": 2.846277247489735,
+      "selection_status": "passed",
+      "offline_path_status": "segmented",
+      "path_clearance_mm": 5.0098728410841185,
+      "via_joints_deg": [
+        [
+          10.70387834389531,
+          12.248604872109379,
+          -4.375023501363418,
+          68.03045643702185,
+          -8.283018036312418,
+          -1.6223983196476517,
+          69.1139575253473
+        ],
+        [
+          21.394756687790622,
+          19.297209744218755,
+          -8.750047002726836,
+          62.16291287404372,
+          -16.923036072624836,
+          -2.7497966392953033,
+          68.22591505069462
+        ],
+        [
+          32.085635031685925,
+          26.345814616328134,
+          -13.125070504090253,
+          56.29536931106557,
+          -25.56305410893725,
+          -3.877194958942954,
+          67.33787257604195
+        ],
+        [
+          42.77651337558124,
+          33.39441948843752,
+          -17.500094005453672,
+          50.42782574808742,
+          -34.20307214524967,
+          -5.004593278590608,
+          66.44983010138927
+        ],
+        [
+          53.467391719476545,
+          40.44302436054689,
+          -21.87511750681709,
+          44.56028218510928,
+          -42.84309018156209,
+          -6.131991598238258,
+          65.56178762673657
+        ],
+        [
+          58.20062712249822,
+          52.61524415422671,
+          -26.98770243044841,
+          47.53717777048412,
+          -37.17577057405328,
+          -1.773227093983141,
+          77.03089304575104
+        ]
+      ],
+      "initial_motion_cost_deg": 160.07966702743843,
+      "cost_source": "segmented_route",
+      "compared_options": 1
+    },
+    {
+      "tilt_deg": 75,
+      "azimuth_deg": 292.5,
+      "position_m": [
+        -0.24571680704738785,
+        -0.4671542097206355,
+        0.127645461242816
+      ],
+      "radius_cm": 50.000002331272285,
+      "roll_deg": -96.1991487988899,
+      "joints_deg": [
+        -72.02993927982645,
+        -74.25559118605251,
+        107.9739671131438,
+        79.05301136437846,
+        -3.767570761080323,
+        9.485333193726747,
+        66.89866100023107
+      ],
+      "prism_clearance_mm": 64.06327067676906,
+      "joint_limit_margin_deg": 23.101337464534446,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 33.029438520082564,
+      "initial_motion_cost_deg": 205.9531054730859,
+      "cost_source": "free_radius",
+      "compared_options": 2
+    },
+    {
+      "tilt_deg": 75,
+      "azimuth_deg": 315.0,
+      "position_m": [
+        -0.05488908693181165,
+        -0.3966039659048307,
+        0.1405847522271676
+      ],
+      "radius_cm": 54.99999999873092,
+      "roll_deg": -109.99999999121412,
+      "joints_deg": [
+        -35.195665206835045,
+        -57.792056217375674,
+        103.73509689286246,
+        112.33406288190038,
+        -14.522257665353669,
+        0.9467204321783224,
+        51.24754661678266
+      ],
+      "prism_clearance_mm": 79.23277070393209,
+      "joint_limit_margin_deg": 10.278905276095802,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 30.13540011310501,
+      "initial_motion_cost_deg": 170.31411803681416,
+      "cost_source": "fixed_radius",
+      "compared_options": 3
+    },
+    {
+      "tilt_deg": 75,
+      "azimuth_deg": 337.5,
+      "position_m": [
+        0.06027433662994384,
+        -0.2242604266384593,
+        0.140582142454639
+      ],
+      "radius_cm": 54.99977053487307,
+      "roll_deg": 165.00006497776045,
+      "joints_deg": [
+        -34.59173434083957,
+        -90.31718072994212,
+        57.76317497640608,
+        120.53511045964609,
+        -141.2642877926307,
+        -24.440536049930103,
+        -86.27445350894729
+      ],
+      "prism_clearance_mm": 125.01644958858341,
+      "joint_limit_margin_deg": 2.0778576983500887,
+      "selection_status": "passed",
+      "offline_path_status": "direct",
+      "path_clearance_mm": 5.919902427720117,
+      "initial_motion_cost_deg": 247.9879878903019,
+      "cost_source": "fixed_radius",
+      "compared_options": 2
+    }
+  ]
+}

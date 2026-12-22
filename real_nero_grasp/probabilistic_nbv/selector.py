@@ -110,18 +110,25 @@ def _options(args):
             obstacle_shadow_weight=scoring.get("obstacle_shadow_weight", .40),
             target_visibility_power=scoring.get("target_visibility_power", 2.),
             initial_novelty_saturation_deg=scoring.get("initial_novelty_saturation_deg", 25.),
-            side_novelty_saturation_deg=scoring.get("side_novelty_saturation_deg", 45.)),
+            side_novelty_saturation_deg=scoring.get("side_novelty_saturation_deg", 45.),
+            grazing_decay_start_deg=scoring.get("grazing_decay_start_deg", 55.),
+            grazing_decay_end_deg=scoring.get("grazing_decay_end_deg", 75.),
+            grazing_min_weight=scoring.get("grazing_min_weight", 1.0)),
         distance_model=override("distance_model", scoring.get("distance_model"), "M3"),
         visibility_model=override("visibility_model", config.get("raycast", {}).get("model"), "R1_soft"),
         grasp_enabled=grasp.get("enabled", True),
         grasp_lambda=float(override("grasp_lambda", grasp.get("grasp_potential_weight"), 1.5)),
     )
+    is_sim_evidence = getattr(args, "active_view_strategy", None) == "sim_evidence_nbv"
+    max_near_opt = int(selection.get("max_full_plannings_in_near_optimal", 2))
+    prioritize_gain = bool(selection.get("prioritize_gain", is_sim_evidence))
     optimizer = ViewOptimizerConfig(
-        max_full_plannings_in_near_optimal=(
-            2 if getattr(args, "active_view_strategy", None) == "sim_evidence_nbv" else 1),
+        max_full_plannings_in_near_optimal=max_near_opt,
         joint_weights=selection.get("joint_weights", ViewOptimizerConfig().joint_weights),
         proxy_cost_norm=selection.get("proxy_cost_norm", "l1"),
-        eta=float(override("eta", selection.get("eta"), 0.90)), prioritize_gain=True)
+        eta=float(override("eta", selection.get("eta"), 0.90)),
+        prioritize_gain=prioritize_gain,
+    )
     return config, session, optimizer
 
 
@@ -479,7 +486,81 @@ def _selected_capture(arm, args, hooks, first, current, selection, appearance, *
     return view, archive
 
 
-def _probe_grasp(arm, args, hooks, result, first, directory):
+def _probe_row_evidence_check(row, observations, measured_target_base, args):
+    """Verify observation completeness (bilateral contact + closing-corridor visibility).
+
+    Mirrors simulation _grasp_probe: even without obstacles, a single view with
+    self-occluded depth shadows or missing opposing contact points must not
+    early-stop as safe_grasp_ready.
+    """
+    min_side_points = max(int(getattr(args, "recommended_grasp_contact_side_points", 25)), 1)
+    max_sweep_unknown = float(getattr(args, "nbv_probe_max_sweep_unknown_fraction", 0.25))
+
+    selected_sign = row.get("tcp_width_sign", None)
+    variants = row.get("physical_aperture_variants", ())
+    matched_variant = None
+    for variant in variants:
+        if not variant.get("ok", False):
+            continue
+        if selected_sign is not None and abs(float(variant.get("width_sign", 0.0)) - float(selected_sign)) >= 0.5:
+            continue
+        matched_variant = variant
+        break
+    if matched_variant is not None:
+        left_pts = matched_variant.get("left_contact_points", None)
+        right_pts = matched_variant.get("right_contact_points", None)
+        if left_pts is not None and right_pts is not None:
+            if min(int(left_pts), int(right_pts)) < min_side_points:
+                return False, dict(
+                    reason="insufficient_bilateral_contact",
+                    left_contact_points=int(left_pts),
+                    right_contact_points=int(right_pts),
+                    required_side_points=min_side_points,
+                )
+
+    grasp_tcp = row.get("_workflow_grasp_tcp", None)
+    if observations and grasp_tcp is not None:
+        from ..perception_evidence import contact_evidence
+        from ..transforms import _make_T_from_pose
+
+        T_base_tcp = _make_T_from_pose(grasp_tcp)
+        measured = (
+            np.empty((0, 3), dtype=float)
+            if measured_target_base is None
+            else np.asarray(measured_target_base, dtype=float).reshape(-1, 3)
+        )
+        opening = min(
+            float(getattr(args, "gripper_open_width", 0.100)),
+            float(getattr(args, "gripper_hardware_max_width", 0.100)),
+        )
+        ev = contact_evidence(
+            T_base_tcp,
+            measured,
+            np.empty((0, 3), dtype=float),
+            observations,
+            opening=opening,
+            finger_back=float(getattr(args, "motion_path_open_finger_back", 0.065)),
+            finger_front=float(getattr(args, "motion_path_open_finger_front", 0.005)),
+            finger_radius=float(getattr(args, "motion_path_open_finger_radius", 0.007)),
+            band=float(getattr(args, "recommended_grasp_contact_band", 0.006)),
+        )
+        sweep_unknown = float(ev["sweep_unknown_fraction"])
+        if not np.isfinite(sweep_unknown) or sweep_unknown > max_sweep_unknown + 1e-12:
+            return False, dict(
+                reason="corridor_unknown_too_high",
+                sweep_unknown_fraction=sweep_unknown,
+                max_sweep_unknown_fraction=max_sweep_unknown,
+            )
+        return True, dict(
+            reason="evidence_complete",
+            sweep_unknown_fraction=sweep_unknown,
+            max_sweep_unknown_fraction=max_sweep_unknown,
+        )
+
+    return True, dict(reason="evidence_complete_no_depth_history")
+
+
+def _probe_grasp(arm, args, hooks, result, first, directory, *, observations=(), measured_target_base=None):
     probe = getattr(hooks, "nbv_grasp_ready", None)
     if probe is not None:
         return probe(arm, args, result, first, directory) is True
@@ -494,6 +575,7 @@ def _probe_grasp(arm, args, hooks, result, first, directory):
     probe_args.graspgenx_manual_collect = False
     probe_args.preview_graspnet_cloud = probe_args.preview_final_grasp = False
     probe_args.feedback_fast_probe = False
+    probe_args.grasp_target_valid_plans = min(max(int(getattr(args, "grasp_target_valid_plans", 1)), 1), 2)
     probe_args._probabilistic_nbv_capture_dir = str(first.directory)
     directory.mkdir()
     snapshot = plan_and_maybe_execute_grasp(
@@ -504,8 +586,31 @@ def _probe_grasp(arm, args, hooks, result, first, directory):
         motion_environment_cloud=result.motion_environment_cloud,
         motion_environment_map=result.motion_environment_map,
     )
-    return any(bool(row.get("workflow_preflight_ok")) and row.get("_workflow_motion_plan") is not None
-               for row in getattr(snapshot, "rows", ()))
+    feasible = [
+        row for row in getattr(snapshot, "rows", ())
+        if bool(row.get("workflow_preflight_ok")) and row.get("_workflow_motion_plan") is not None
+    ]
+    if not feasible:
+        print("[active][probabilistic][probe] feasible=0 -> continue_observe")
+        return False
+    diagnostics = []
+    for row in feasible:
+        ok, detail = _probe_row_evidence_check(row, observations, measured_target_base, probe_args)
+        diagnostics.append((row.get("idx"), ok, detail))
+        if ok:
+            sw = detail.get("sweep_unknown_fraction")
+            sw_txt = "n/a" if sw is None else f"{sw:.3f}"
+            print(
+                f"[active][probabilistic][probe] feasible={len(feasible)} "
+                f"evidence_complete=True idx={row.get('idx')} sweep_unknown={sw_txt} -> adaptive_safe_grasp"
+            )
+            return True
+    summary = "; ".join(f"idx={idx}:{det.get('reason')}" for idx, _, det in diagnostics)
+    print(
+        f"[active][probabilistic][probe] feasible={len(feasible)} "
+        f"evidence_complete=False ({summary}) -> continue_observe"
+    )
+    return False
 
 
 def _blocking_obstacle(args, hooks, view, directory, *, simulation_evidence=False):
@@ -727,7 +832,7 @@ def run_probabilistic_nbv_active_view(
             )
             from .four_state_bridge import export_four_state_sdf
 
-            inference_args = copy(args)
+            inference_args = copy(view_args)
             inference_args._genx_training_scene = None
             cloud = hooks.transform_cloud(result.target_cloud, np.linalg.inv(grasp_pose) @ result.T_base_camera)
             extra = {}
@@ -814,9 +919,14 @@ def run_probabilistic_nbv_active_view(
                         snapshot = candidate_adapter.get_or_compute(
                             session.voxel_map, grasp_pose, scene_key=(len(captures), tuple(current)))
                         calls = candidate_adapter.call_count - prior
+                        vis_cfg = session_config.visibility_config
                         ranked, detail = rank_views(
                             ranked, pool.candidates, snapshot, points_base, measured_scene,
-                            evidence_history, current, reachable)
+                            evidence_history, current, reachable,
+                            grazing_start_deg=vis_cfg.grazing_decay_start_deg,
+                            grazing_end_deg=vis_cfg.grazing_decay_end_deg,
+                            grazing_min_weight=vis_cfg.grazing_min_weight,
+                        )
                         reason = detail["reason"]
                         status = "candidate" if reason == "candidate_evidence" else "geometric_probes"
                         round_info["candidate_evidence"] = detail
@@ -923,15 +1033,32 @@ def run_probabilistic_nbv_active_view(
             timing.phase("grasp_readiness", round=round_index)
             safe = False
             if probe:
-                probe_args = args
+                probe_args = copy(view_args)
                 folder = f"grasp_readiness_{session.voxel_map.version}"
                 if use_four_state:
                     from .four_state_bridge import export_four_state_sdf
-                    probe_args = copy(args)
                     probe_args._probabilistic_nbv_four_state_sdf = export_four_state_sdf(
                         session.voxel_map, points_base)
                     folder += f"_{round_index}"
-                safe = _probe_grasp(arm, probe_args, hooks, result, first, run_dir / folder)
+                if simulation_evidence:
+                    probe_observations = tuple(evidence_history)
+                else:
+                    from ..perception_evidence import DepthEvidence
+                    probe_observations = tuple(
+                        DepthEvidence(
+                            view.name,
+                            scene_corrections[view.name] @ view.pose if view.name in scene_corrections else view.pose,
+                            view.depth,
+                            view.mask,
+                            view.intrinsics,
+                        )
+                        for view in captures
+                        if view.depth is not None and view.mask is not None and view.intrinsics is not None
+                    )
+                safe = _probe_grasp(
+                    arm, probe_args, hooks, result, first, run_dir / folder,
+                    observations=probe_observations, measured_target_base=points_base,
+                )
             stage = "clear_assessment"
             timing.phase("clear_and_stop_assessment", round=round_index)
             blocked = may_clear and not safe and _blocking_obstacle(
@@ -1160,6 +1287,9 @@ def run_probabilistic_nbv_active_view(
             raise ProbabilisticObservationStopped(reason)
         return replace(result, motion_sent=motion_sent, restore_ok=False, reason=reason)
 
+    if getattr(view_args, "table_workspace_state", None) is not None:
+        args.table_workspace_state = view_args.table_workspace_state
+        args.table_workspace_registered = getattr(view_args, "table_workspace_registered", False)
     if getattr(args, "enable_clear_obstacle", False) and not clear_observation:
         result = replace(result, center_observation=ActiveCenterObservation(
             last_capture.instance, last_capture.mask.astype(np.uint8)))

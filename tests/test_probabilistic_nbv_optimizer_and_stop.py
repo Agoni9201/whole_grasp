@@ -72,9 +72,8 @@ def test_observation_priority_plans_highest_gain_first_and_uses_motion_to_break_
 
 
 @pytest.mark.parametrize("failure", [None, "ik", "terminal", "path", "all"])
-def test_probabilistic_stops_at_first_complete_route(failure):
-    from real_nero_grasp.probabilistic_nbv.selector import _options
-    _, _, config = _options(SimpleNamespace(active_view_strategy="probabilistic_nbv"))
+def test_first_success_mode_stops_at_first_complete_route(failure):
+    config = ViewOptimizerConfig(prioritize_gain=True, max_full_plannings_in_near_optimal=1)
     scores, candidates = _views([(100., 1.3), (100., .1), (94., .05)])
     calls = []
 
@@ -100,6 +99,24 @@ def test_probabilistic_stops_at_first_complete_route(failure):
         prefix = [(0, stage) for stage in stages[:stages.index(failure)+1]] if failure else []
         assert calls == prefix + [(winner, stage) for stage in stages]
         assert result.checks[-1].status == "selected"
+
+
+def test_probabilistic_options_use_near_optimal_l1_selection():
+    from real_nero_grasp.probabilistic_nbv.selector import _options
+    _, _, config = _options(SimpleNamespace(active_view_strategy="probabilistic_nbv"))
+    assert config.prioritize_gain is False
+    assert config.max_full_plannings_in_near_optimal == 2
+    assert config.eta == pytest.approx(0.90)
+    assert config.proxy_cost_norm == "l1"
+    scores, candidates = _views([(100., 1.3), (100., .1), (94., .05)])
+    result = select_safe_next_view(
+        reversed(scores), candidates, CURRENT, config=config,
+        ik_check_fn=lambda c, q: c.joints_rad,
+        terminal_collision_fn=lambda c, q: True,
+        trajectory_plan_fn=lambda c, q, goal: ValidatedTrajectory(object(), None),
+    )
+    assert result.selected is candidates[2]
+    assert result.reason == "smallest_joint_displacement_proxy"
 
 
 def test_short_circuit_unsafe_candidates_and_expand_after_failed_band():

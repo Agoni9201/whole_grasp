@@ -29,10 +29,17 @@ class VisibilityConfig:
     target_visibility_power: float = 2.0
     initial_novelty_saturation_deg: float = 25.0
     side_novelty_saturation_deg: float = 45.0
+    grazing_decay_start_deg: float = 55.0
+    grazing_decay_end_deg: float = 75.0
+    grazing_min_weight: float = 1.0
 
     def __post_init__(self):
         if not 0 <= self.target_underneath_transmittance <= 1 or not 0 < self.obstacle_shadow_weight <= 1:
             raise ValueError("invalid target transmission or obstacle shadow weight")
+        if not 0 < self.grazing_min_weight <= 1:
+            raise ValueError("grazing_min_weight must be in (0, 1]")
+        if not (0 <= self.grazing_decay_start_deg < self.grazing_decay_end_deg <= 90):
+            raise ValueError("grazing decay angles must satisfy 0 <= start < end <= 90")
         for angle in (self.initial_novelty_saturation_deg, self.side_novelty_saturation_deg):
             if not 0 < angle <= 90:
                 raise ValueError("novelty saturation must be in (0, 90]")
@@ -144,6 +151,14 @@ def _shadow_mask(voxel, non_target, eligible, lower, history, pinhole):
     return shadow
 
 
+def grazing_reliability(tilt_deg, *, start_deg=55.0, end_deg=75.0, min_weight=0.65):
+    """Smooth depth-reliability discount for grazing views without removing them."""
+    if min_weight >= 1.0 or tilt_deg <= start_deg:
+        return 1.0
+    frac = float(np.clip((tilt_deg - start_deg) / max(end_deg - start_deg, 1e-6), 0.0, 1.0))
+    return float(1.0 - (1.0 - min_weight) * frac)
+
+
 def view_novelty(origin, center, history, config):
     direction = origin - center
     length = np.linalg.norm(direction)
@@ -189,6 +204,15 @@ class ViewFactors:
         ctx = self.context
         origin = pose[:3, 3]
         novelty = view_novelty(origin, self.center, self.history, ctx.config)
+        if ctx.config.grazing_min_weight < 1.0:
+            normal = np.asarray(ctx.voxel_map.table_plane.normal, dtype=float)
+            view_tilt_deg = float(np.rad2deg(np.arccos(np.clip(-float(normal @ pose[:3, 2]), -1.0, 1.0))))
+            novelty *= grazing_reliability(
+                view_tilt_deg,
+                start_deg=ctx.config.grazing_decay_start_deg,
+                end_deg=ctx.config.grazing_decay_end_deg,
+                min_weight=ctx.config.grazing_min_weight,
+            )
         z, _, _, valid = _project(self.samples, pose, self.pinhole)
         lo, hi = ctx.config.valid_depth_range
         valid &= (z >= lo) & (z <= hi)

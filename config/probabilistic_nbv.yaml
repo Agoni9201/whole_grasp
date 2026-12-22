@@ -1,10 +1,12 @@
 # V1.2.1. Keep the phase 1 archives for historical replay.
 # Source paths are relative to the repository root.
 sources:
-  selection_json: config/probabilistic_nbv_candidates_20261208.json
+  # selection_json: config/probabilistic_nbv_candidates_20261208.json
+  selection_json: config/probabilistic_nbv_candidates_20261222.json
   exact_json: artifacts/fixed_observation_ik_20261207/free_radius_prism_ik.json
   neighbor_json: artifacts/fixed_observation_ik_20261207/prism_neighbor_angles.json
-  handeye_json: config/2026-11-26_11-11-14_calibration.json
+  # handeye_json: config/2026-11-26_11-11-14_calibration.json
+  handeye_json: config/candidate.json
   table_config: config/pipeline_orbbec.yaml  # grasp.table_plane
   urdf: manipulator_grasp/nero_urdf/agx_arm_urdf/nero/urdf/nero_description.urdf
 
@@ -55,6 +57,9 @@ scoring:
   target_visibility_power: 2.0
   initial_novelty_saturation_deg: 25.0
   side_novelty_saturation_deg: 45.0
+  grazing_decay_start_deg: 55.0
+  grazing_decay_end_deg: 75.0
+  grazing_min_weight: 0.65
   grasp_weights: {left_contact: 1.0, right_contact: 1.0, closing: 0.8, approach: 0.2}
   full_resolution_wh: [160, 90]
 
@@ -73,6 +78,8 @@ grasp_potential:
 
 selection:
   eta: 0.90
+  adaptive_stop_enabled: true
+  max_full_plannings_in_near_optimal: 2
   joint_weights: [1.5, 1.5, 1.2, 1.2, 1.0, 0.8, 0.8]
   proxy_cost_norm: l1
   feasibility_stages: [ik, endpoint_collision, trajectory]

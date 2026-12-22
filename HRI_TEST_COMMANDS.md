@@ -10,6 +10,7 @@
 ### 当前常用入口
 
 - [每次测试前的准备（2026-11-21）](#hri-5443165b8e78)
+- [View80 / B1Protected / A0 真机配置化入口（2026-12-21）](#hri-view80-pilot-20261221)
 - [E0(move_j) 抓取 → MIT 视觉伺服 → ArUco 自动 ROI 交接数据采集（2026-12-01）](#hri-mit-handover-aruco-shadow-20261201)
 - [奥比多视角短命令](#hri-orbbec-multi-profile)
 - [Radish 抓取、视觉跟随和全局相机＋力矩交接](#hri-radish-grasp-servo-handover)
@@ -188,6 +189,25 @@ sudo ip link set can0 up type can bitrate 1000000
 **启动队列保护更新（2026-11-21）：** 13:04实机重试仍在启动阶段检测到J7移动约0.333°；只发`0x04`清队列不够。随后启动增加`0x06`终止当前轨迹，但13:26仍检测到J6移动约1.935°，尚未采图或运行GenX。对照失败清理流程，终止轨迹后紧接着发送速度0和实测当前位置`move_j`保持，关节才逐步停稳；此前启动代码却等关节先静止后才发保持，顺序不一致。现已改为使能后发送`0x06`、`0x04`，速度设0，读取当前关节并立即下发当前位置保持，再确认停稳。此顺序尚未再次接机械臂验证；本段命令只有启动检查通过后才会进入相机或抓取。
 
 **11 月 26 日重连保持更新。** 控制器已使能且七轴在普通关节位置模式稳定保持时，重连沿用原保持。七轴均处于禁用状态时走冷启动。两条路径都在设置运行速度后核对实测关节与保持参考，初始位确认后再核对一次，并从最新位置复算桌面路径。超出保持参考 1°、停稳验证超时或控制器状态不明时，本轮停止在初始动作之前。终端的 `startup hold drift` 会标出移动最大的关节。14:48 的 E2 轮次在按回车前已下沉约 12 cm，相关位移已用于离线回归，待实机验证。
+
+<a id="hri-view80-pilot-20261221"></a>
+
+## View80 / B1Protected / A0 真机配置化入口（2026-12-21）
+
+统一使用主脚本 [`scripts/run_grasp_safe.sh`](scripts/run_grasp_safe.sh) 读取 [`config/grasp_config.yaml`](config/grasp_config.yaml)（自动继承 `config/pipeline_orbbec.yaml` 的外参、自遮罩、倾斜桌面与 YOLO 权重）。
+
+终端永远只敲这一条命令：
+
+```bash
+bash scripts/run_grasp_safe.sh --config config/grasp_config.yaml
+```
+
+切换实验组、目标物体、选角策略或清障开关时，直接修改 [`config/grasp_config.yaml`](config/grasp_config.yaml) 顶部对应字段并保存即可：
+- `genx_adapter.model`：`View80` / `B1Protected` / `A0`（原生纯 GenX 填 `E0` 或 `B0`）
+- `grasp.target_class`：`banana` / `radish` / `carrot` / `tomato` / `cucumber`
+- `grasp.active_view_strategy`：`sim_evidence_nbv` 或 `probabilistic_nbv`
+- `grasp.enable_clear_obstacle`：无遮挡填 `false`，遮挡清障填 `true`
+- `grasp.save_dir`：按实验组修改日志目录
 
 <a id="hri-mit-handover-aruco-shadow-20261201"></a>
 

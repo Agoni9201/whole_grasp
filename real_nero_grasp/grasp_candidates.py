@@ -192,6 +192,163 @@ def _candidate_open_finger_min_z(row, args):
         return None
 
 
+def _safe_finite_float(value):
+    if value is None:
+        return None
+    try:
+        numeric = float(value)
+    except (TypeError, ValueError):
+        return None
+    return numeric if np.isfinite(numeric) else None
+
+
+def _handover_free_hold_length_m(row):
+    selected_sign = _safe_finite_float(row.get("tcp_width_sign", None))
+    for variant in row.get("physical_aperture_variants", ()):
+        if not variant.get("ok", False):
+            continue
+        if selected_sign is not None:
+            v_sign = _safe_finite_float(variant.get("width_sign", None))
+            if v_sign is not None and abs(v_sign - selected_sign) >= 0.5:
+                continue
+        length = _safe_finite_float(variant.get("handover_free_hold_length_m", None))
+        if length is not None:
+            return max(length, 0.0)
+    length = _safe_finite_float(row.get("handover_free_hold_length_m", None))
+    return None if length is None else max(length, 0.0)
+
+
+def _select_with_stability_tolerance_band(rows, args, *, score_fn, base_reason, annotate):
+    """Select within a stability tolerance band Δscore <= δ.
+
+    Candidates whose stability score trails the best feasible candidate by more
+    than ``delta`` are strictly excluded (preserving grasp stability). Among
+    near-tied candidates inside the band, prefer lower wrist flip / smoother
+    joint route and larger unobstructed single-side object grip space for
+    downstream human handover.
+    """
+    delta = _safe_finite_float(getattr(args, "grasp_stability_tolerance_delta", 0.0))
+    if delta is None or delta <= 0.0 or len(rows) <= 1:
+        selected = min(rows, key=lambda row: (-float(score_fn(row)), int(row["idx"])))
+        if annotate:
+            for row in rows:
+                row["recommended_grasp"] = row is selected
+                row["recommendation_score"] = float(score_fn(row))
+                row["recommended_reason"] = base_reason
+        return selected
+
+    raw_best = min(rows, key=lambda row: (-float(score_fn(row)), int(row["idx"])))
+    best_score = float(score_fn(raw_best))
+    band = [row for row in rows if (best_score - float(score_fn(row))) <= delta + 1e-12]
+    band_ids = {id(row) for row in band}
+
+    metrics_by_id = {}
+    for row in rows:
+        # 1. Ergonomic low-flip & low-motion route score in [0, 1].
+        jaw_deg = _safe_finite_float(row.get("jaw_selected_orientation_delta_deg", None))
+        flip_score = None if jaw_deg is None else float(1.0 - np.clip(abs(jaw_deg) / 180.0, 0.0, 1.0))
+
+        route_terms = []
+        route_l2 = _safe_finite_float(row.get("workflow_preflight_route_l2_deg", None))
+        if route_l2 is not None:
+            route_terms.append(float(1.0 - np.clip(abs(route_l2) / 360.0, 0.0, 1.0)))
+        max_step = _safe_finite_float(row.get("workflow_preflight_route_max_step_deg", None))
+        if max_step is not None:
+            route_terms.append(float(1.0 - np.clip(abs(max_step) / 180.0, 0.0, 1.0)))
+        wrist_sweep = _safe_finite_float(row.get("workflow_preflight_wrist_sweep_deg", None))
+        if wrist_sweep is not None:
+            route_terms.append(float(1.0 - np.clip(abs(wrist_sweep) / 360.0, 0.0, 1.0)))
+        route_score = None if not route_terms else float(np.mean(route_terms))
+
+        if flip_score is not None and route_score is not None:
+            ergo_score = 0.5 * flip_score + 0.5 * route_score
+        elif flip_score is not None:
+            ergo_score = flip_score
+        elif route_score is not None:
+            ergo_score = route_score
+        else:
+            ergo_score = 0.5
+
+        # 2. Handover convenience score in [0, 1]: unobstructed human grip span
+        #    along the object's major axis + clean table clearance.
+        free_hold_m = _handover_free_hold_length_m(row)
+        hold_score = (
+            0.5
+            if free_hold_m is None
+            else float(np.clip(free_hold_m / 0.060, 0.0, 1.0))
+        )
+        clearance_m = _safe_finite_float(
+            row.get(
+                "workflow_preflight_mesh_table_clearance_m",
+                row.get("genx_table_clearance_m", None),
+            )
+        )
+        clearance_score = (
+            0.5
+            if clearance_m is None
+            else float(np.clip(max(clearance_m, 0.0) / 0.015, 0.0, 1.0))
+        )
+        handover_score = 0.70 * hold_score + 0.30 * clearance_score
+
+        utility = 0.65 * ergo_score + 0.35 * handover_score
+        metrics_by_id[id(row)] = {
+            "gap": float(best_score - float(score_fn(row))),
+            "ergo": float(ergo_score),
+            "handover": float(handover_score),
+            "free_hold_m": free_hold_m,
+            "utility": float(utility),
+        }
+
+    selected = min(
+        band,
+        key=lambda row: (
+            -metrics_by_id[id(row)]["utility"],
+            -float(score_fn(row)),
+            int(row["idx"]),
+        ),
+    )
+
+    if annotate:
+        for row in rows:
+            m = metrics_by_id[id(row)]
+            row["recommended_grasp"] = row is selected
+            row["recommendation_score"] = float(score_fn(row))
+            row["stability_tolerance_delta"] = float(delta)
+            row["stability_score_gap"] = m["gap"]
+            row["stability_band_member"] = id(row) in band_ids
+            row["band_ergo_score"] = m["ergo"]
+            row["band_handover_score"] = m["handover"]
+            row["band_free_hold_length_mm"] = (
+                None if m["free_hold_m"] is None else float(m["free_hold_m"] * 1000.0)
+            )
+            row["band_utility_score"] = m["utility"]
+            if row is selected and selected is not raw_best:
+                row["recommended_reason"] = (
+                    f"stability tolerance band (gap={m['gap']:.4f}<=delta={delta:.4f}): "
+                    f"ergo+handover utility={m['utility']:.3f} preferred over raw top idx={int(raw_best['idx'])}"
+                )
+            elif row is selected:
+                row["recommended_reason"] = (
+                    f"stability tolerance band (delta={delta:.4f}): "
+                    f"top stability candidate also best in band (utility={m['utility']:.3f})"
+                )
+            else:
+                row["recommended_reason"] = base_reason
+        sel_m = metrics_by_id[id(selected)]
+        jaw_val = _safe_finite_float(selected.get("jaw_selected_orientation_delta_deg", None))
+        jaw_txt = "n/a" if jaw_val is None else f"{jaw_val:.1f}deg"
+        hold_txt = "n/a" if sel_m["free_hold_m"] is None else f"{sel_m['free_hold_m'] * 1000.0:.1f}mm"
+        print(
+            f"[grasp][tolerance-band] feasible={len(rows)} in_band={len(band)} "
+            f"delta={delta:.3f} raw_top=idx{int(raw_best['idx'])}({best_score:.4f}) -> "
+            f"selected=idx{int(selected['idx'])}({float(score_fn(selected)):.4f}, "
+            f"gap={sel_m['gap']:.4f}, utility={sel_m['utility']:.3f}, "
+            f"ergo={sel_m['ergo']:.3f}, handover={sel_m['handover']:.3f}, "
+            f"jaw_delta={jaw_txt}, free_hold={hold_txt})"
+        )
+    return selected
+
+
 def recommend_grasp_candidate(rows, args, *, annotate=True):
     """Choose a geometrically credible grasp among fully executable rows.
 
@@ -206,22 +363,22 @@ def recommend_grasp_candidate(rows, args, *, annotate=True):
         return None
 
     if getattr(args, "graspgenx_table_first", False) and all("experiment_priority" in r for r in rows):
-        selected = min(rows, key=lambda row: (-row["experiment_priority"], int(row["idx"])))
-        if annotate:
-            for row in rows:
-                row["recommended_grasp"] = row is selected
-                row["recommendation_score"] = row["experiment_priority"]
-                row["recommended_reason"] = "experiment priority among executable routes"
-        return selected
+        return _select_with_stability_tolerance_band(
+            rows,
+            args,
+            score_fn=lambda row: float(row["experiment_priority"]),
+            base_reason="experiment priority among executable routes",
+            annotate=annotate,
+        )
 
     if getattr(args, "graspgenx_table_first", False):
-        selected = min(rows, key=lambda row: (-float(row["generator_score"]), int(row["idx"])))
-        if annotate:
-            for row in rows:
-                row["recommended_grasp"] = row is selected
-                row["recommendation_score"] = float(row["generator_score"])
-                row["recommended_reason"] = "highest original GenX confidence among executable routes"
-        return selected
+        return _select_with_stability_tolerance_band(
+            rows,
+            args,
+            score_fn=lambda row: float(row["generator_score"]),
+            base_reason="highest original GenX confidence among executable routes",
+            annotate=annotate,
+        )
 
     if use_raw_candidates(args):
         selected = max(rows, key=lambda row: float(row["generator_score"]))
@@ -721,6 +878,22 @@ def annotate_grasp_candidate_physical_aperture(
     except Exception:
         points_base = np.zeros((0, 3), dtype=float)
 
+    target_major_axis = None
+    target_major_min = None
+    target_major_max = None
+    if points_base.shape[0] >= 3:
+        centered_base = points_base - np.mean(points_base, axis=0, keepdims=True)
+        cov_base = (centered_base.T @ centered_base) / float(points_base.shape[0])
+        eigvals, eigvecs = np.linalg.eigh(cov_base)
+        major_vec = np.asarray(eigvecs[:, int(np.argmax(eigvals))], dtype=float)
+        major_norm = float(np.linalg.norm(major_vec))
+        if major_norm > 1e-9:
+            target_major_axis = major_vec / major_norm
+            major_proj = points_base @ target_major_axis
+            q_lo, q_hi = np.quantile(major_proj, [0.02, 0.98])
+            target_major_min = float(q_lo)
+            target_major_max = float(q_hi)
+
     opening = min(
         float(getattr(args, "gripper_open_width", 0.100)),
         float(getattr(args, "gripper_hardware_max_width", 0.100)),
@@ -834,7 +1007,11 @@ def annotate_grasp_candidate_physical_aperture(
             )
             continue
 
-        width_signs = [1.0]
+        width_signs = (
+            [1.0, -1.0]
+            if bool(getattr(args, "grasp_allow_jaw_symmetry_flip", False))
+            else [1.0]
+        )
         variants = []
         valid_signs = []
         from .genx_training_log import capture_enabled
@@ -1149,6 +1326,21 @@ def annotate_grasp_candidate_physical_aperture(
                     continue
                 variant["ok"] = True
                 variant["reason"] = "ok"
+                if target_major_axis is not None:
+                    tcp_proj = float(np.dot(tcp, target_major_axis))
+                    jaw_half_footprint = 0.015
+                    free_neg = max(
+                        0.0, (tcp_proj - jaw_half_footprint) - target_major_min
+                    )
+                    free_pos = max(
+                        0.0, target_major_max - (tcp_proj + jaw_half_footprint)
+                    )
+                    variant["handover_free_hold_length_m"] = float(
+                        max(free_neg, free_pos)
+                    )
+                    variant["handover_object_length_m"] = float(
+                        max(target_major_max - target_major_min, 0.0)
+                    )
                 valid_signs.append(float(width_sign))
                 variants.append(variant)
             except Exception as exc:
@@ -1162,6 +1354,15 @@ def annotate_grasp_candidate_physical_aperture(
         if valid_signs:
             row["physical_aperture_ok"] = True
             row["physical_aperture_reason"] = "ok"
+            for item in variants:
+                if item.get("ok") and "handover_free_hold_length_m" in item:
+                    row["handover_free_hold_length_m"] = float(
+                        item["handover_free_hold_length_m"]
+                    )
+                    row["handover_object_length_m"] = float(
+                        item["handover_object_length_m"]
+                    )
+                    break
             kept += 1
         else:
             row["physical_aperture_reason"] = " | ".join(
@@ -1426,18 +1627,23 @@ def _ordered_equivalent_jaw_width_signs(
     R_base_grasp = R_base_camera @ R_camera_grasp
     current = np.asarray(current_tcp_pose, dtype=float).reshape(6)
     current_rotation = R.from_euler("xyz", current[3:])
-    width_sign = 1.0
-    tcp_rotation = graspnet_rotation_to_tcp_rotation_fn(
-        R_base_grasp,
-        axis_args,
-        width_sign=width_sign,
-    )
-    angle_by_sign = {
-        width_sign: float(
+    allow_flip = bool(getattr(args, "grasp_allow_jaw_symmetry_flip", False))
+    candidate_signs = (1.0, -1.0) if allow_flip else (1.0,)
+    angle_by_sign = {}
+    for width_sign in candidate_signs:
+        tcp_rotation = graspnet_rotation_to_tcp_rotation_fn(
+            R_base_grasp,
+            axis_args,
+            width_sign=width_sign,
+        )
+        angle_by_sign[float(width_sign)] = float(
             (R.from_matrix(tcp_rotation) * current_rotation.inv()).magnitude()
         )
-    }
-    return [width_sign], angle_by_sign
+    ordered_signs = sorted(
+        (float(sign) for sign in candidate_signs),
+        key=lambda sign: (angle_by_sign[sign], 0 if sign > 0.0 else 1),
+    )
+    return ordered_signs, angle_by_sign
 
 
 def _filter_equivalent_jaw_width_signs(

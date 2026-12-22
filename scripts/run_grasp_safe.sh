@@ -75,12 +75,17 @@ else
   MOVE_CONTROLLER_AWARE_RETRY_FLAG="--no-move-controller-aware-retry"
 fi
 
+target_valid_plans_args=()
+if [[ -n "${GRASP_TARGET_VALID_PLANS:-}" ]]; then
+  target_valid_plans_args=(--grasp-target-valid-plans "$GRASP_TARGET_VALID_PLANS")
+fi
+
 exec bash "$PROJECT_DIR/run_grasp.sh" \
   "${table_args[@]}" \
   --grasp-physical-min-contact-inset "${GRASP_PHYSICAL_MIN_CONTACT_INSET:-auto}" \
   "${profile_args[@]}" \
   "${teach_args[@]}" \
-  --grasp-target-valid-plans "${GRASP_TARGET_VALID_PLANS:-1}" \
+  "${target_valid_plans_args[@]}" \
   "${grasp_args[@]}" \
   --nero-speed-percent "${NERO_SPEED_PERCENT:-10}" \
   --nero-fine-speed-percent "${NERO_FINE_SPEED_PERCENT:-4}" \

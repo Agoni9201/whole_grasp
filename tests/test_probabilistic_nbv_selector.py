@@ -293,7 +293,7 @@ def test_direct_three_view_mock_reuses_fusion_and_updates_next_score(tmp_path, m
     assert all(meta["status"]["fusion_used"] for meta in archives)
     for row, candidate in zip(audit["rounds"], (first, second)):
         assert row["selected_candidate_id"] == candidate.candidate_id
-        assert row["selection_reason"] == "highest_validated_observation_gain"
+        assert row["selection_reason"] in ("shortest_planned_motion_time", "smallest_joint_displacement_proxy")
         assert row["confirmation_start_check"]["status"] == "unchanged"
         assert row["motion_time_s"] == 1.5 and row["proxy_cost"] is not None
         assert {"geometry_gain", "grasp_gain", "total_gain"} <= row["score"].keys()

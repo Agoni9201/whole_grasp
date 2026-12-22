@@ -89,9 +89,11 @@ def endpoint_screen(arm, args):
     return reachable
 
 
-def rank_views(ranked, candidates, snapshot, target, scene, history, current, reachable):
+def rank_views(ranked, candidates, snapshot, target, scene, history, current, reachable,
+               *, grazing_start_deg=55.0, grazing_end_deg=75.0, grazing_min_weight=1.0):
     """Score known-safe observation hypotheses, leaving later view verification intact."""
     from scipy.spatial import cKDTree
+    from .probabilistic_nbv.visibility import grazing_reliability
     details = dict(reason=snapshot.reason, selected=[], raw=snapshot.raw_count,
                    filtered=snapshot.filtered_count, rejected_ik=0)
     if not snapshot.ready and snapshot.reason not in (
@@ -124,11 +126,19 @@ def rank_views(ranked, candidates, snapshot, target, scene, history, current, re
     if scores.max() <= 0:
         details["reason"] = "no_visible_reachable_evidence"
         return ranked, details
+    grazing = np.array([
+        grazing_reliability(
+            float(poses[v.candidate_id].tilt_deg),
+            start_deg=grazing_start_deg, end_deg=grazing_end_deg, min_weight=grazing_min_weight,
+        )
+        for v in ranked
+    ], dtype=float)
     geometry = np.array([v.total_gain for v in ranked])
     evidence = scores / scores.max()
-    gain = view_scores(geometry, evidence)
+    gain = view_scores(geometry, evidence) * grazing
     details.update(reason="candidate_evidence", scores=[
-        dict(id=v.candidate_id, geometry=float(g), evidence=float(e), combined=float(x))
-        for v, g, e, x in zip(ranked, geometry, evidence, gain)])
+        dict(id=v.candidate_id, geometry=float(g), evidence=float(e),
+             grazing_weight=float(gw), combined=float(x))
+        for v, g, e, gw, x in zip(ranked, geometry, evidence, grazing, gain)])
     result = [replace(v, total_gain=float(value)) for v, value in zip(ranked, gain)]
     return tuple(sorted(result, key=lambda r: (-r.total_gain, r.candidate_id))), details

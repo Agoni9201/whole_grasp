@@ -234,6 +234,11 @@ def grasp_to_tcp_poses(
         # GraspGenX predicts a physical Nero asset pose. Its root is mapped
         # through link7 and the configured TCP offset by the adapter.
         T_base_grasp = T_base_camera @ np.asarray(genx_tcp, dtype=float).reshape(4, 4)
+        if not fixed_genx and float(width_sign) < 0.0:
+            # 180-degree parallel-jaw symmetry flip around the local approach axis:
+            # preserves TCP position and approach axis while swapping the two fingers.
+            flip_rot = R.from_rotvec(np.pi * _approach_axis_local(args)).as_matrix()
+            T_base_grasp = T_base_grasp @ make_T(flip_rot, [0.0, 0.0, 0.0])
     elif args.topdown_grasp:
         T_base_grasp[:3, :3] = topdown_rotation_from_hint(
             T_base_grasp[:3, :3],
