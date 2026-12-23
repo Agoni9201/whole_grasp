@@ -207,11 +207,23 @@ def recommend_grasp_candidate(rows, args, *, annotate=True):
 
     if getattr(args, "graspgenx_table_first", False) and all("experiment_priority" in r for r in rows):
         selected = min(rows, key=lambda row: (-row["experiment_priority"], int(row["idx"])))
+        reason = "experiment priority among executable routes"
+        decision = None
+        if (getattr(args, "handover_tiebreak", None) is not None
+                and not getattr(args, "_experiment_clear", False)
+                and getattr(args, "grasp_candidate_index", None) is None):
+            from .handover_preference import prefer_exposed_end
+            selected, decision = prefer_exposed_end(rows, selected, args)
+            if decision["changed"]:
+                reason = "more exposed target length within the View80 score tolerance"
         if annotate:
             for row in rows:
+                row.pop("handover_decision", None)
                 row["recommended_grasp"] = row is selected
                 row["recommendation_score"] = row["experiment_priority"]
-                row["recommended_reason"] = "experiment priority among executable routes"
+                row["recommended_reason"] = reason
+            if decision is not None:
+                selected["handover_decision"] = decision
         return selected
 
     if getattr(args, "graspgenx_table_first", False):

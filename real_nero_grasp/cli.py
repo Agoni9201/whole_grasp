@@ -443,6 +443,9 @@ def parse_args():
                    help="Per-pass score cap, applied after the table screen with --graspgenx-table-first")
     p.add_argument("--graspgenx-table-first", action="store_true",
                    help="Sample twice, table-screen before each Top-K, and check all eligible native routes before Nero refinement")
+    p.add_argument("--handover-tiebreak", type=float, nargs=2, metavar=("MIN_SCORE", "DELTA"),
+                   help="View80 only. Prefer more exposed length among preflighted target grasps "
+                        "above the score floor and within DELTA of the best. Disabled by default.")
     p.add_argument("--experiment-vlm", action="store_true",
                    help="Allow the existing VLM clearance service for View80/B1Protected/A0 only")
     from genx_adapter.experiment import PROFILES
@@ -1326,6 +1329,11 @@ def parse_args():
                 or args.motion_gripper_fringe_free_depth_margin <= .010):
             p.error("gripper fringe distances must be finite and positive; max depth must exceed min depth and the free-depth margin must exceed 10mm")
     profile = PROFILES.get(args.genx_adapter_model)
+    if args.handover_tiebreak is not None:
+        if args.genx_adapter_model != "View80" or not args.graspgenx_table_first:
+            p.error("--handover-tiebreak requires View80 with --graspgenx-table-first")
+        if not all(np.isfinite(x) and 0 <= x <= 1 for x in args.handover_tiebreak):
+            p.error("--handover-tiebreak MIN_SCORE and DELTA must both be finite and in [0,1]")
     if args.experiment_vlm and profile is None:
         p.error("--experiment-vlm requires View80/B1Protected/A0")
     for field in ("genx_adapter_lambda_position", "genx_adapter_lambda_rotation"):

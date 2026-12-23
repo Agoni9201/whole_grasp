@@ -344,6 +344,7 @@ def generate_graspgenx_candidates(proposal_cloud, T_base_camera, args, out_dir, 
         sys.path.insert(0, grasp_api)
     from graspnetAPI import Grasp
     native = [candidate for candidate in data["candidates"] if candidate["table_safe"]]
+    handover_span = None
     experiment = adapter is not None and adapter["model"] in PROFILES and not raw_candidates
     if experiment:
         from .experiment_policy import rank_native
@@ -353,6 +354,9 @@ def generate_graspgenx_candidates(proposal_cloud, T_base_camera, args, out_dir, 
         environment = None
         if clear:
             environment = np.load(folder / "adapter_environment_base.npy", allow_pickle=False)
+        elif getattr(args, "handover_tiebreak", None) is not None:
+            from .handover_preference import visible_span
+            handover_span = visible_span(target_base)
         rank_native(native, target_base, plane.to_list(), T_base_camera, environment,
                     T_canonical_tcp, args)
         (folder / "experiment_rank.json").write_text(json.dumps([
@@ -420,6 +424,8 @@ def generate_graspgenx_candidates(proposal_cloud, T_base_camera, args, out_dir, 
         if "experiment_priority" in candidate:
             rows[-1].update(experiment_priority=candidate["experiment_priority"],
                             priority=candidate["experiment_priority"])
+            if handover_span is not None:
+                rows[-1]["_handover_span"] = handover_span
         if table_first:
             rows[-1]["genx_sampler_pass"] = int(candidate["sampler_pass"])
     if not rows:
