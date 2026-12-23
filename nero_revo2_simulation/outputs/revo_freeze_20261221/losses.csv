@@ -1,0 +1,7 @@
+scene,model,mode,idx,shift_close_mm,rotation_close_deg,thumb_N,thumb_end_ms,opposite_end_ms,last_opposed_ms,tcp_at_loss_mm,relative_shift_mm,rotation_deg,lift_peak_mm,free_opposed_ms,lift_end_mm,tcp_end_mm,neighbor_contact
+box,expanded,vertical,26,15.7,31.02,19.827,106.0,108.0,106.0,1.63,7.19,17.34,8.78,12.0,-7.82,79.98,False
+tomato,expanded,legacy,54,18.09,27.56,26.438,178.0,190.0,176.0,3.6,7.23,14.22,5.21,0.0,-9.68,79.98,False
+cucumber,pilot,vertical,17,7.83,19.18,19.437,20.0,24.0,20.0,-0.26,0.43,6.18,0.84,0.0,-7.1,79.98,False
+potato,pilot,legacy,34,18.66,27.74,26.256,396.0,398.0,396.0,11.88,8.36,22.22,7.36,4.0,0.14,79.98,False
+potato,pilot,vertical,31,16.23,15.64,29.513,1564.0,1566.0,1564.0,66.15,13.42,31.36,63.19,1536.0,0.27,79.98,False
+potato,expanded,vertical,7,20.49,33.84,24.617,22.0,24.0,22.0,1.87,2.05,4.47,1.85,0.0,-0.03,79.98,False

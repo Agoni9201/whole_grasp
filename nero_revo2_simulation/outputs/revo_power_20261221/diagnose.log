@@ -1,0 +1,25 @@
+[active][initial] global wrist localization
+[active][center] moving to overhead wrist observation
+CONTACT {('table', 'side_bottle'), ('table', 'target')} TRACK [-9.43841916e-05 -2.39798363e-05 -7.75610316e-05  2.40077982e-06
+ -8.66133035e-06  7.48134901e-06  2.96183674e-06]
+[ActiveNBV][shape] elongation=1.208 bilateral_confidence=0.000 policy=continuous_1.4_to_1.7
+[active][gate] use_multi_view: nearest_obstacle_to_target=21.9mm near_count=2845 weighted_near=4542.6 threshold=55.0mm min_points=80 mode=mask_non_target kept=17048 target_removed=0 table_removed=0
+[sim][gate] nearby_obstacle, near=2845/80, contact_unknown=0.33, corridor_unknown=0.10
+[active][spherical] azimuth=247.5 tilt=45.0
+CONTACT {('side_bottle', 'table'), ('side_bottle', 'right_index_distal_link'), ('table', 'target')} TRACK [ 0.01490221 -0.03599994  0.0073345  -0.02563828 -0.00228239 -0.00015495
+ -0.0011621 ]
+Traceback (most recent call last):
+  File "/home/yxdw/project/nero_revo2_simulation/outputs/revo_power_20261221/check_view.py", line 20, in <module>
+    f=fuse(e)
+      ^^^^^^^
+  File "/home/yxdw/project/nero_revo2_simulation/sim_pipeline/fusion_nbv.py", line 306, in fuse
+    arm.move_joints(options[0]["q"])
+  File "/home/yxdw/project/nero_revo2_simulation/outputs/revo_power_20261221/check_view.py", line 12, in log
+    return move(self,joints,**kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yxdw/project/nero_revo2_simulation/sim_backend/arm.py", line 79, in move_joints
+    return self.move_joint_waypoints([joints], **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yxdw/project/nero_revo2_simulation/sim_backend/arm.py", line 155, in move_joint_waypoints
+    raise RuntimeError("Arm could not track commanded waypoint")
+RuntimeError: Arm could not track commanded waypoint

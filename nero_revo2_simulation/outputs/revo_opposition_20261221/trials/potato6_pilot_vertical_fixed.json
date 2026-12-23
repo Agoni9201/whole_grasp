@@ -1,0 +1,14 @@
+{
+  "name": "potato6",
+  "model": "pilot",
+  "mode": "vertical",
+  "policy": "fixed",
+  "history": [
+    [
+      48,
+      "ik_unreachable"
+    ]
+  ],
+  "selected": null,
+  "held": false
+}

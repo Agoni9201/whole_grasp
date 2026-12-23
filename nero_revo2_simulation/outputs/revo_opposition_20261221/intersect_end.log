@@ -1,0 +1,4 @@
+RESULT new7 pilot legacy intersect None False None [[39, 'preflight']]
+RESULT new7 pilot vertical intersect None False None [[39, 'preflight']]
+RESULT new7 expanded legacy intersect None False None [[47, 'ik_unreachable']]
+RESULT new7 expanded vertical intersect None False None [[47, 'preflight']]

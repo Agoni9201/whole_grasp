@@ -1,0 +1,88 @@
+{
+  "open": {
+    "right_thumb_metacarpal_joint": 1.57,
+    "right_thumb_proximal_joint": 0.1,
+    "right_index_proximal_joint": 0.1,
+    "right_middle_proximal_joint": 0.1,
+    "right_ring_proximal_joint": 0.1,
+    "right_pinky_proximal_joint": 0.1
+  },
+  "close": {
+    "right_thumb_metacarpal_joint": 1.57,
+    "right_thumb_proximal_joint": 1.03,
+    "right_index_proximal_joint": 1.41,
+    "right_middle_proximal_joint": 1.41,
+    "right_ring_proximal_joint": 1.41,
+    "right_pinky_proximal_joint": 1.41
+  },
+  "fingertip": [
+    0.0,
+    0.0,
+    0.15412819354677487
+  ],
+  "sweep_volume": {
+    "extents": [
+      0.068,
+      0.065,
+      0.05
+    ],
+    "offset": [
+      0.0,
+      0.0,
+      0.092
+    ],
+    "extents2": [
+      0.036,
+      0.05,
+      0.034
+    ],
+    "offset2": [
+      -0.012,
+      0.0,
+      0.082
+    ]
+  },
+  "links": [
+    "world",
+    "right_hand_base_link",
+    "right_thumb_metacarpal_link",
+    "right_thumb_proximal_link",
+    "right_thumb_distal_link",
+    "right_thumb_tip_link",
+    "right_thumb_touch_link",
+    "right_index_proximal_link",
+    "right_index_distal_link",
+    "right_index_tip_link",
+    "right_index_touch_link",
+    "right_middle_proximal_link",
+    "right_middle_distal_link",
+    "right_middle_tip_link",
+    "right_middle_touch_link",
+    "right_ring_proximal_link",
+    "right_ring_distal_link",
+    "right_ring_tip_link",
+    "right_ring_touch_link",
+    "right_pinky_proximal_link",
+    "right_pinky_distal_link",
+    "right_pinky_tip_link",
+    "right_pinky_touch_link"
+  ],
+  "standoff": [
+    0.0,
+    0.005
+  ],
+  "bbox": [
+    [
+      -0.0779789609760046,
+      -0.04259959950669577,
+      -2.0816681711721685e-17
+    ],
+    [
+      0.03727886716693433,
+      0.03501859968320766,
+      0.15395568280142266
+    ]
+  ],
+  "symmetric": false,
+  "type": "revolute_3f"
+}

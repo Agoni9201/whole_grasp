@@ -1,0 +1,50 @@
+{
+  "name": "cup6",
+  "model": "expanded",
+  "mode": "legacy",
+  "policy": "opposition",
+  "history": [
+    [
+      30,
+      "preflight"
+    ],
+    [
+      42,
+      "preflight"
+    ],
+    [
+      61,
+      "ik_unreachable"
+    ],
+    [
+      32,
+      "preflight"
+    ],
+    [
+      18,
+      "preflight"
+    ],
+    [
+      44,
+      "preflight"
+    ],
+    [
+      52,
+      "preflight"
+    ],
+    [
+      41,
+      "ik_unreachable"
+    ],
+    [
+      20,
+      "preflight"
+    ],
+    [
+      35,
+      "preflight"
+    ]
+  ],
+  "selected": null,
+  "held": false
+}

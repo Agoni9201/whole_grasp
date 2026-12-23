@@ -1,0 +1,13 @@
+[active][initial] global wrist localization
+[active][center] moving to overhead wrist observation
+[ActiveNBV][shape] elongation=1.196 bilateral_confidence=0.000 policy=continuous_1.4_to_1.7
+[active][gate] use_multi_view: nearest_obstacle_to_target=23.7mm near_count=2842 weighted_near=4523.7 threshold=55.0mm min_points=80 mode=mask_non_target kept=17067 target_removed=0 table_removed=0
+[sim][gate] nearby_obstacle, near=2842/80, contact_unknown=0.32, corridor_unknown=0.10
+[active][spherical] azimuth=225.0 tilt=30.0
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 0.000 N，六轴反馈 [1.57  0.88  0.8   0.801 0.8   0.8  ]，拇指对握=False
+[4/4][中止] close: missing_target_contact
+sim-03bcfb1e757d403a838294b950f2d0b0 E2 Y_phys False wall_s 174.976

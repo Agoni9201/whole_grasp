@@ -1,0 +1,9 @@
+{
+  "name": "cup6",
+  "model": "expanded",
+  "mode": "legacy",
+  "policy": "fixed",
+  "history": [],
+  "selected": null,
+  "held": false
+}

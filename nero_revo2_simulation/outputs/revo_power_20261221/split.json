@@ -1,0 +1,112 @@
+[
+  {
+    "scene": "../revo_review_20261221/compact/sim-2872c6015762461ea22257d8e4e437d8",
+    "demo": "../revo_review_20261221/demos/sim-2872c6015762461ea22257d8e4e437d8.json",
+    "split": "train"
+  },
+  {
+    "scene": "../revo_review_20261221/compact/sim-4c93782b119a498195c778e32319d4f1",
+    "demo": "../revo_review_20261221/demos/sim-4c93782b119a498195c778e32319d4f1.json",
+    "split": "train"
+  },
+  {
+    "scene": "../revo_review_20261221/compact/sim-6f6e6cba409a46c5b3b4ab3d07bca8bd",
+    "demo": "../revo_review_20261221/demos/sim-6f6e6cba409a46c5b3b4ab3d07bca8bd.json",
+    "split": "train"
+  },
+  {
+    "scene": "../revo_review_20261221/compact/sim-bbeb67b0320f43ff9b3c5c515c3dfad0",
+    "demo": "../revo_review_20261221/demos/sim-bbeb67b0320f43ff9b3c5c515c3dfad0.json",
+    "split": "val"
+  },
+  {
+    "scene": "../revo_review_20261221/compact/sim-cab02dcac0c843eb98826ba3cd0f4de2",
+    "demo": "../revo_review_20261221/demos/sim-cab02dcac0c843eb98826ba3cd0f4de2.json",
+    "split": "val"
+  },
+  {
+    "scene": "../revo_review_20261221/compact/sim-cba8d7e05df2455aa8bf56cd48fc7352",
+    "demo": "../revo_review_20261221/demos/sim-cba8d7e05df2455aa8bf56cd48fc7352.json",
+    "split": "val"
+  },
+  {
+    "scene": "compact/sim-1bb18af7ee9e4615b62cf135acc01bfc",
+    "demo": "demos/sim-1bb18af7ee9e4615b62cf135acc01bfc.json",
+    "split": "val"
+  },
+  {
+    "scene": "compact/sim-2bee769b19254c19b750e924e96e592f",
+    "demo": "demos/sim-2bee769b19254c19b750e924e96e592f.json",
+    "split": "train"
+  },
+  {
+    "scene": "compact/sim-360a37339fb743eb9b56d79bc9520c71",
+    "demo": "demos/sim-360a37339fb743eb9b56d79bc9520c71.json",
+    "split": "train"
+  },
+  {
+    "scene": "compact/sim-364327666ac14426bad6c37d6dbf503f",
+    "demo": "demos/sim-364327666ac14426bad6c37d6dbf503f.json",
+    "split": "train"
+  },
+  {
+    "scene": "compact/sim-5510938c9a8040289ebefda447f77d2b",
+    "demo": "demos/sim-5510938c9a8040289ebefda447f77d2b.json",
+    "split": "train"
+  },
+  {
+    "scene": "compact/sim-5c52c3714a0a40d88d47e0ac80f11378",
+    "demo": "demos/sim-5c52c3714a0a40d88d47e0ac80f11378.json",
+    "split": "val"
+  },
+  {
+    "scene": "compact/sim-5cd668c1e23c471d99e8088c8df16b49",
+    "demo": "demos/sim-5cd668c1e23c471d99e8088c8df16b49.json",
+    "split": "val"
+  },
+  {
+    "scene": "compact/sim-65f40b86ff274ec584e418522854c1e3",
+    "demo": "demos/sim-65f40b86ff274ec584e418522854c1e3.json",
+    "split": "val"
+  },
+  {
+    "scene": "compact/sim-80ca125fee894c7bafd7c82d09ae8792",
+    "demo": "demos/sim-80ca125fee894c7bafd7c82d09ae8792.json",
+    "split": "train"
+  },
+  {
+    "scene": "compact/sim-908583d8e7f34f71ae1b5c20c946295f",
+    "demo": "demos/sim-908583d8e7f34f71ae1b5c20c946295f.json",
+    "split": "train"
+  },
+  {
+    "scene": "compact/sim-90931128ec504d908eadebe73ea5ff75",
+    "demo": "demos/sim-90931128ec504d908eadebe73ea5ff75.json",
+    "split": "train"
+  },
+  {
+    "scene": "compact/sim-95a64e8a132c49ab9c06818d944dfea2",
+    "demo": "demos/sim-95a64e8a132c49ab9c06818d944dfea2.json",
+    "split": "val"
+  },
+  {
+    "scene": "compact/sim-9d67cd3d83e6491bba1dd0bcbc7268c2",
+    "demo": "demos/sim-9d67cd3d83e6491bba1dd0bcbc7268c2.json",
+    "split": "val"
+  },
+  {
+    "scene": "compact/sim-ac3dc64d35254b788e058ec028e824c3",
+    "demo": "demos/sim-ac3dc64d35254b788e058ec028e824c3.json",
+    "split": "val"
+  },
+  {
+    "scene": "compact/sim-d6c87293e1474252918ff9b85944384a",
+    "demo": "demos/sim-d6c87293e1474252918ff9b85944384a.json",
+    "split": "train"
+  },
+  {
+    "scene": "compact/sim-d9b72c276d494570a8aa947b7cf00064",
+    "demo": "demos/sim-d9b72c276d494570a8aa947b7cf00064.json",
+    "split": "val"
+  }
+]

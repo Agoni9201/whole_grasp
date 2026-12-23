@@ -1,0 +1,7 @@
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 0.000 N，六轴反馈 [1.57 0.88 0.8  0.8  0.8  0.8 ]，拇指对握=False
+[4/4][中止] close: missing_target_contact
+RECHECK new5_pilot_vertical.json [{'index': 1, 'scan': {'thumb': 4, 'opposite': 370, 'shared': 14, 'open_cells': 0, 'first_step': [8, 3], 'bilateral': True}, 'passed': True, 'reason': None}] False

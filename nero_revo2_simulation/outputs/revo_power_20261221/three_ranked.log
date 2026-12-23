@@ -1,0 +1,8 @@
+[GraspModel] mode=adapter_guided (generator=adapter) | ckpt=outputs/revo_power_20261221/expanded/best.pt | residual_strength=0.5 | guidance_scale=3.0 | sampling={'count': 32, 'passes': 2, 'topk': 16, 'seed': 110, 'residual_s_min': 0} | center_view_first=False
+[single_clear      s=8] status=ABORTED    SR=0 views=0 clears=0 arbiter=1 vlm_api=0 fast=2 wall=10.20s
+
+=== Three-Layer Benchmark Summary ===
+| Scenario | SR | Avg Side Views | Avg Clears | Unnec. Clear | VLM API calls | Total Wall (s) |
+|---|---:|---:|---:|---:|---:|---:|
+| single_clear | 0.0% | 0.00 | 0.00 | 0.0% | 0 | 10.20 |
+| **OVERALL** | **0.0%** | **0.00** | **0.00** | **0.0%** | **0** | **10.20** |

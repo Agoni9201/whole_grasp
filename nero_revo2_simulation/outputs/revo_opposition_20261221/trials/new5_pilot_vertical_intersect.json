@@ -1,0 +1,49 @@
+{
+  "name": "new5",
+  "model": "pilot",
+  "mode": "vertical",
+  "policy": "intersect",
+  "history": [
+    [
+      49,
+      "preflight"
+    ],
+    [
+      6,
+      "ik_unreachable"
+    ],
+    [
+      44,
+      "preflight"
+    ],
+    [
+      51,
+      "preflight"
+    ],
+    [
+      42,
+      "joint_jump"
+    ],
+    [
+      45,
+      "joint_jump"
+    ],
+    [
+      7,
+      "ik_unreachable"
+    ]
+  ],
+  "selected": null,
+  "held": false,
+  "profile_scan": {
+    "thumb": 0,
+    "opposite": 121,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      4
+    ],
+    "bilateral": false
+  }
+}

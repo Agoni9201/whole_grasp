@@ -1,0 +1,32 @@
+[GraspModel] mode=adapter_guided (generator=adapter) | ckpt=outputs/revo_power_20261221/expanded/best.pt | residual_strength=0.5 | guidance_scale=3.0 | sampling={'count': 32, 'passes': 2, 'topk': 16, 'seed': 110, 'residual_s_min': 0} | center_view_first=False
+Traceback (most recent call last):
+  File "/home/yxdw/project/nero_revo2_simulation/scripts/run_three_layer_benchmark.py", line 215, in <module>
+    main()
+  File "/home/yxdw/project/nero_revo2_simulation/scripts/run_three_layer_benchmark.py", line 152, in main
+    res = run_three_layer_episode(
+          ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yxdw/project/nero_revo2_simulation/sim_framework/state_machine.py", line 605, in run_three_layer_episode
+    res = controller.run_episode(scenario=scenario, scene_seed=scene_seed)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yxdw/project/nero_revo2_simulation/sim_framework/state_machine.py", line 416, in run_episode
+    fb, cand = self.bridge.acquire_and_select(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yxdw/project/nero_revo2_simulation/sim_framework/active_bridge.py", line 1302, in acquire_and_select
+    q_start, q_view, trace = self._select_view(observation, result, mode)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yxdw/project/nero_revo2_simulation/sim_framework/active_bridge.py", line 1172, in _select_view
+    center, options = self._view_ranking(observation, round_result, mode)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yxdw/project/nero_revo2_simulation/sim_framework/active_bridge.py", line 964, in _view_ranking
+    unified = self._score_pool_probabilistic_nbv(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yxdw/project/nero_revo2_simulation/sim_framework/active_bridge.py", line 897, in _score_pool_probabilistic_nbv
+    _build_probabilistic_grasp_region(voxel_map, getattr(round_result, "rows", ()), self.config.approach_mode)
+  File "/home/yxdw/project/nero_revo2_simulation/sim_framework/active_bridge.py", line 139, in _build_probabilistic_grasp_region
+    mapped = sum(
+             ^^^^
+  File "/home/yxdw/project/nero_revo2_simulation/sim_framework/active_bridge.py", line 140, in <genexpr>
+    _map_candidate(voxel_map, c, geometry, 0.01, above_table, (potential, *masks))
+  File "/home/yxdw/project/whole_grasp_latest/real_nero_grasp/probabilistic_nbv/grasp_region_mapping.py", line 135, in _map_candidate
+    raise ValueError(f"candidate {candidate.candidate_index}: pregrasp must retreat along the TCP approach axis")
+ValueError: candidate 0: pregrasp must retreat along the TCP approach axis

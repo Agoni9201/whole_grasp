@@ -1,0 +1,24 @@
+# Revo 2 适配场景 4：苹果 + 侧方高盒与后方方块遮挡（间距 ~8-10 cm）
+table: tilted
+target:
+  object: apple
+  xy_m: [0.39, -0.06]
+  roll_deg: 0
+  pitch_deg: 0
+  yaw_deg: 0
+obstacles:
+  - name: obs_tall_box
+    type: box
+    size_m: [0.06, 0.05, 0.12]
+    mass_kg: 0.10
+    rgba: [0.88, 0.80, 0.62, 1.0]
+    xy_m: [0.33, 0.04]
+    roll_deg: 0
+    pitch_deg: 0
+    yaw_deg: 10
+  - name: obs_cube
+    object: red_cube
+    xy_m: [0.47, 0.03]
+    roll_deg: 0
+    pitch_deg: 0
+    yaw_deg: 25

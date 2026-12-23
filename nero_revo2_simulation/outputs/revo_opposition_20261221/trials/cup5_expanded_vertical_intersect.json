@@ -1,0 +1,49 @@
+{
+  "name": "cup5",
+  "model": "expanded",
+  "mode": "vertical",
+  "policy": "intersect",
+  "history": [
+    [
+      32,
+      "preflight"
+    ],
+    [
+      42,
+      "ik_unreachable"
+    ],
+    [
+      52,
+      "preflight"
+    ],
+    [
+      28,
+      "preflight"
+    ],
+    [
+      10,
+      "ik_unreachable"
+    ],
+    [
+      59,
+      "preflight"
+    ],
+    [
+      44,
+      "preflight"
+    ]
+  ],
+  "selected": null,
+  "held": false,
+  "profile_scan": {
+    "thumb": 0,
+    "opposite": 40,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      6
+    ],
+    "bilateral": false
+  }
+}

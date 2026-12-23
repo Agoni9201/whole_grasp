@@ -1,0 +1,21 @@
+# Revo 2 适配场景 2：立瓶目标 + 纸巾盒与方块双侧遮挡（适合五指包络抓）
+table: tilted
+target:
+  object: bottle
+  xy_m: [0.40, -0.05]
+  roll_deg: 0
+  pitch_deg: 0
+  yaw_deg: 0
+obstacles:
+  - name: obs_tissue
+    object: tissue
+    xy_m: [0.48, 0.05]
+    roll_deg: 0
+    pitch_deg: 0
+    yaw_deg: 20
+  - name: obs_cube
+    object: red_cube
+    xy_m: [0.33, -0.14]
+    roll_deg: 0
+    pitch_deg: 0
+    yaw_deg: -10

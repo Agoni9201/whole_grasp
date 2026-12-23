@@ -1,0 +1,7 @@
+scene,object,scene_seed,model,approach,shots,status,before,after,rejected,rescanned,newly_bilateral,plan,candidate,executed,result,held
+new5,cup,16,pilot,legacy,1,plan_recovered,2442,3254,3,3,1,1,3,1,missing_target_contact,0
+new5,cup,16,pilot,vertical,1,previous_recovered,2442,3219,2,2,1,1,1,1,missing_target_contact,0
+new7,box,18,pilot,legacy,1,plan_recovered,803,1372,2,2,0,1,54,1,missing_target_contact,0
+new7,box,18,pilot,vertical,1,exhausted,803,1372,3,3,0,0,,0,no_plan,0
+new7,box,18,expanded,legacy,1,previous_recovered,803,1372,5,5,1,1,30,1,missing_target_contact,0
+new7,box,18,expanded,vertical,1,exhausted,803,1372,3,3,0,0,,0,no_plan,0

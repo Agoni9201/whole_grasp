@@ -1,0 +1,16 @@
+
+==================================== ERRORS ====================================
+__________________ ERROR collecting tests/test_simulation.py ___________________
+ImportError while importing test module '/home/yxdw/project/nero_revo2_simulation/tests/test_simulation.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+../genx_adapter/.venv-m0/lib/python3.11/importlib/__init__.py:126: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_simulation.py:14: in <module>
+    from sim_pipeline.closed_loop import run_trial,plan
+E   ImportError: cannot import name 'plan' from 'sim_pipeline.closed_loop' (/home/yxdw/project/nero_revo2_simulation/sim_pipeline/closed_loop.py)
+=========================== short test summary info ============================
+ERROR tests/test_simulation.py
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+1 error in 0.46s

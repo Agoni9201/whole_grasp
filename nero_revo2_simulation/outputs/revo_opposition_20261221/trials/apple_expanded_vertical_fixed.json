@@ -1,0 +1,14 @@
+{
+  "name": "apple",
+  "model": "expanded",
+  "mode": "vertical",
+  "policy": "fixed",
+  "history": [
+    [
+      37,
+      "ik_unreachable"
+    ]
+  ],
+  "selected": null,
+  "held": false
+}

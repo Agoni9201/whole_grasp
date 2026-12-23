@@ -1,0 +1,750 @@
+[
+  {
+    "fold": "train",
+    "key": "T_base_genx",
+    "scene": "mujoco:single_clear:bottle:tilted:0",
+    "scan": {
+      "thumb": 127,
+      "opposite": 249,
+      "shared": 0,
+      "open_cells": 142,
+      "first_step": [
+        3,
+        0
+      ],
+      "bilateral": true
+    },
+    "score": 0.8698630136986302
+  },
+  {
+    "fold": "train",
+    "key": "measured_T_base_genx",
+    "scene": "mujoco:single_clear:bottle:tilted:0",
+    "scan": {
+      "thumb": 138,
+      "opposite": 221,
+      "shared": 4,
+      "open_cells": 105,
+      "first_step": [
+        3,
+        0
+      ],
+      "bilateral": true
+    },
+    "score": 1.2660550458715596
+  },
+  {
+    "fold": "train",
+    "key": "T_base_genx",
+    "scene": "mujoco:single_clear:apple:tilted:0",
+    "scan": {
+      "thumb": 49,
+      "opposite": 212,
+      "shared": 110,
+      "open_cells": 0,
+      "first_step": [
+        5,
+        5
+      ],
+      "bilateral": true
+    },
+    "score": 49.0
+  },
+  {
+    "fold": "train",
+    "key": "measured_T_base_genx",
+    "scene": "mujoco:single_clear:apple:tilted:0",
+    "scan": {
+      "thumb": 50,
+      "opposite": 211,
+      "shared": 109,
+      "open_cells": 0,
+      "first_step": [
+        5,
+        5
+      ],
+      "bilateral": true
+    },
+    "score": 50.0
+  },
+  {
+    "fold": "train",
+    "key": "T_base_genx",
+    "scene": "mujoco:single_clear:box:tilted:0",
+    "scan": {
+      "thumb": 28,
+      "opposite": 80,
+      "shared": 82,
+      "open_cells": 0,
+      "first_step": [
+        6,
+        7
+      ],
+      "bilateral": true
+    },
+    "score": 14.0
+  },
+  {
+    "fold": "train",
+    "key": "measured_T_base_genx",
+    "scene": "mujoco:single_clear:box:tilted:0",
+    "scan": {
+      "thumb": 28,
+      "opposite": 80,
+      "shared": 82,
+      "open_cells": 0,
+      "first_step": [
+        6,
+        7
+      ],
+      "bilateral": true
+    },
+    "score": 14.0
+  },
+  {
+    "fold": "val",
+    "key": "T_base_genx",
+    "scene": "mujoco:single_clear:box:tilted:1",
+    "scan": {
+      "thumb": 22,
+      "opposite": 90,
+      "shared": 83,
+      "open_cells": 0,
+      "first_step": [
+        6,
+        7
+      ],
+      "bilateral": true
+    },
+    "score": 11.0
+  },
+  {
+    "fold": "val",
+    "key": "measured_T_base_genx",
+    "scene": "mujoco:single_clear:box:tilted:1",
+    "scan": {
+      "thumb": 22,
+      "opposite": 92,
+      "shared": 83,
+      "open_cells": 0,
+      "first_step": [
+        6,
+        7
+      ],
+      "bilateral": true
+    },
+    "score": 11.0
+  },
+  {
+    "fold": "val",
+    "key": "T_base_genx",
+    "scene": "mujoco:single_clear:bottle:tilted:1",
+    "scan": {
+      "thumb": 135,
+      "opposite": 267,
+      "shared": 1,
+      "open_cells": 152,
+      "first_step": [
+        3,
+        0
+      ],
+      "bilateral": true
+    },
+    "score": 0.8653846153846154
+  },
+  {
+    "fold": "val",
+    "key": "measured_T_base_genx",
+    "scene": "mujoco:single_clear:bottle:tilted:1",
+    "scan": {
+      "thumb": 149,
+      "opposite": 242,
+      "shared": 3,
+      "open_cells": 118,
+      "first_step": [
+        3,
+        0
+      ],
+      "bilateral": true
+    },
+    "score": 1.221311475409836
+  },
+  {
+    "fold": "val",
+    "key": "T_base_genx",
+    "scene": "mujoco:single_clear:apple:tilted:1",
+    "scan": {
+      "thumb": 55,
+      "opposite": 225,
+      "shared": 98,
+      "open_cells": 0,
+      "first_step": [
+        5,
+        5
+      ],
+      "bilateral": true
+    },
+    "score": 55.0
+  },
+  {
+    "fold": "val",
+    "key": "measured_T_base_genx",
+    "scene": "mujoco:single_clear:apple:tilted:1",
+    "scan": {
+      "thumb": 55,
+      "opposite": 224,
+      "shared": 97,
+      "open_cells": 0,
+      "first_step": [
+        5,
+        5
+      ],
+      "bilateral": true
+    },
+    "score": 55.0
+  },
+  {
+    "fold": "val",
+    "key": "T_base_genx",
+    "scene": "mujoco:single_clear:bottle:tilted:6",
+    "scan": {
+      "thumb": 135,
+      "opposite": 252,
+      "shared": 0,
+      "open_cells": 141,
+      "first_step": [
+        3,
+        0
+      ],
+      "bilateral": true
+    },
+    "score": 0.9310344827586207
+  },
+  {
+    "fold": "val",
+    "key": "measured_T_base_genx",
+    "scene": "mujoco:single_clear:bottle:tilted:6",
+    "scan": {
+      "thumb": 144,
+      "opposite": 220,
+      "shared": 4,
+      "open_cells": 105,
+      "first_step": [
+        3,
+        0
+      ],
+      "bilateral": true
+    },
+    "score": 1.3211009174311927
+  },
+  {
+    "fold": "train",
+    "key": "T_base_genx",
+    "scene": "mujoco:single_clear:box:tilted:5",
+    "scan": {
+      "thumb": 26,
+      "opposite": 81,
+      "shared": 83,
+      "open_cells": 0,
+      "first_step": [
+        6,
+        7
+      ],
+      "bilateral": true
+    },
+    "score": 13.0
+  },
+  {
+    "fold": "train",
+    "key": "measured_T_base_genx",
+    "scene": "mujoco:single_clear:box:tilted:5",
+    "scan": {
+      "thumb": 26,
+      "opposite": 81,
+      "shared": 82,
+      "open_cells": 0,
+      "first_step": [
+        6,
+        7
+      ],
+      "bilateral": true
+    },
+    "score": 13.0
+  },
+  {
+    "fold": "train",
+    "key": "T_base_genx",
+    "scene": "mujoco:single_side_occluded:bottle:tilted:5",
+    "scan": {
+      "thumb": 207,
+      "opposite": 432,
+      "shared": 26,
+      "open_cells": 161,
+      "first_step": [
+        4,
+        0
+      ],
+      "bilateral": true
+    },
+    "score": 1.2469879518072289
+  },
+  {
+    "fold": "train",
+    "key": "measured_T_base_genx",
+    "scene": "mujoco:single_side_occluded:bottle:tilted:5",
+    "scan": {
+      "thumb": 207,
+      "opposite": 342,
+      "shared": 20,
+      "open_cells": 105,
+      "first_step": [
+        3,
+        0
+      ],
+      "bilateral": true
+    },
+    "score": 1.8990825688073394
+  },
+  {
+    "fold": "train",
+    "key": "T_base_genx",
+    "scene": "mujoco:single_side_occluded:box:tilted:5",
+    "scan": {
+      "thumb": 47,
+      "opposite": 272,
+      "shared": 100,
+      "open_cells": 0,
+      "first_step": [
+        5,
+        5
+      ],
+      "bilateral": true
+    },
+    "score": 47.0
+  },
+  {
+    "fold": "train",
+    "key": "measured_T_base_genx",
+    "scene": "mujoco:single_side_occluded:box:tilted:5",
+    "scan": {
+      "thumb": 47,
+      "opposite": 269,
+      "shared": 103,
+      "open_cells": 0,
+      "first_step": [
+        5,
+        5
+      ],
+      "bilateral": true
+    },
+    "score": 47.0
+  },
+  {
+    "fold": "train",
+    "key": "T_base_genx",
+    "scene": "mujoco:single_clear:bottle:tilted:5",
+    "scan": {
+      "thumb": 128,
+      "opposite": 248,
+      "shared": 0,
+      "open_cells": 141,
+      "first_step": [
+        3,
+        0
+      ],
+      "bilateral": true
+    },
+    "score": 0.8827586206896552
+  },
+  {
+    "fold": "train",
+    "key": "measured_T_base_genx",
+    "scene": "mujoco:single_clear:bottle:tilted:5",
+    "scan": {
+      "thumb": 132,
+      "opposite": 228,
+      "shared": 2,
+      "open_cells": 114,
+      "first_step": [
+        3,
+        0
+      ],
+      "bilateral": true
+    },
+    "score": 1.11864406779661
+  },
+  {
+    "fold": "val",
+    "key": "T_base_genx",
+    "scene": "mujoco:single_clear:box:tilted:6",
+    "scan": {
+      "thumb": 22,
+      "opposite": 84,
+      "shared": 86,
+      "open_cells": 0,
+      "first_step": [
+        6,
+        7
+      ],
+      "bilateral": true
+    },
+    "score": 11.0
+  },
+  {
+    "fold": "val",
+    "key": "measured_T_base_genx",
+    "scene": "mujoco:single_clear:box:tilted:6",
+    "scan": {
+      "thumb": 22,
+      "opposite": 84,
+      "shared": 86,
+      "open_cells": 0,
+      "first_step": [
+        6,
+        7
+      ],
+      "bilateral": true
+    },
+    "score": 11.0
+  },
+  {
+    "fold": "val",
+    "key": "T_base_genx",
+    "scene": "mujoco:single_side_occluded:box:tilted:6",
+    "scan": {
+      "thumb": 42,
+      "opposite": 301,
+      "shared": 102,
+      "open_cells": 0,
+      "first_step": [
+        6,
+        5
+      ],
+      "bilateral": true
+    },
+    "score": 21.0
+  },
+  {
+    "fold": "val",
+    "key": "measured_T_base_genx",
+    "scene": "mujoco:single_side_occluded:box:tilted:6",
+    "scan": {
+      "thumb": 43,
+      "opposite": 304,
+      "shared": 103,
+      "open_cells": 0,
+      "first_step": [
+        6,
+        5
+      ],
+      "bilateral": true
+    },
+    "score": 21.5
+  },
+  {
+    "fold": "val",
+    "key": "T_base_genx",
+    "scene": "mujoco:single_clear:apple:tilted:6",
+    "scan": {
+      "thumb": 57,
+      "opposite": 223,
+      "shared": 104,
+      "open_cells": 0,
+      "first_step": [
+        5,
+        5
+      ],
+      "bilateral": true
+    },
+    "score": 57.0
+  },
+  {
+    "fold": "val",
+    "key": "measured_T_base_genx",
+    "scene": "mujoco:single_clear:apple:tilted:6",
+    "scan": {
+      "thumb": 57,
+      "opposite": 222,
+      "shared": 105,
+      "open_cells": 0,
+      "first_step": [
+        5,
+        5
+      ],
+      "bilateral": true
+    },
+    "score": 57.0
+  },
+  {
+    "fold": "train",
+    "key": "T_base_genx",
+    "scene": "mujoco:single_clear:cup:tilted:5",
+    "scan": {
+      "thumb": 72,
+      "opposite": 376,
+      "shared": 31,
+      "open_cells": 0,
+      "first_step": [
+        4,
+        2
+      ],
+      "bilateral": true
+    },
+    "score": 24.0
+  },
+  {
+    "fold": "train",
+    "key": "measured_T_base_genx",
+    "scene": "mujoco:single_clear:cup:tilted:5",
+    "scan": {
+      "thumb": 74,
+      "opposite": 373,
+      "shared": 31,
+      "open_cells": 0,
+      "first_step": [
+        4,
+        2
+      ],
+      "bilateral": true
+    },
+    "score": 24.666666666666668
+  },
+  {
+    "fold": "train",
+    "key": "T_base_genx",
+    "scene": "mujoco:single_clear:potato:tilted:5",
+    "scan": {
+      "thumb": 54,
+      "opposite": 214,
+      "shared": 82,
+      "open_cells": 0,
+      "first_step": [
+        5,
+        4
+      ],
+      "bilateral": true
+    },
+    "score": 27.0
+  },
+  {
+    "fold": "train",
+    "key": "measured_T_base_genx",
+    "scene": "mujoco:single_clear:potato:tilted:5",
+    "scan": {
+      "thumb": 54,
+      "opposite": 213,
+      "shared": 80,
+      "open_cells": 0,
+      "first_step": [
+        5,
+        4
+      ],
+      "bilateral": true
+    },
+    "score": 27.0
+  },
+  {
+    "fold": "train",
+    "key": "T_base_genx",
+    "scene": "mujoco:single_side_occluded:apple:tilted:5",
+    "scan": {
+      "thumb": 57,
+      "opposite": 233,
+      "shared": 99,
+      "open_cells": 0,
+      "first_step": [
+        5,
+        5
+      ],
+      "bilateral": true
+    },
+    "score": 57.0
+  },
+  {
+    "fold": "train",
+    "key": "measured_T_base_genx",
+    "scene": "mujoco:single_side_occluded:apple:tilted:5",
+    "scan": {
+      "thumb": 57,
+      "opposite": 234,
+      "shared": 101,
+      "open_cells": 0,
+      "first_step": [
+        5,
+        5
+      ],
+      "bilateral": true
+    },
+    "score": 57.0
+  },
+  {
+    "fold": "val",
+    "key": "T_base_genx",
+    "scene": "mujoco:single_side_occluded:bottle:tilted:6",
+    "scan": {
+      "thumb": 202,
+      "opposite": 372,
+      "shared": 26,
+      "open_cells": 144,
+      "first_step": [
+        4,
+        0
+      ],
+      "bilateral": true
+    },
+    "score": 1.3557046979865772
+  },
+  {
+    "fold": "val",
+    "key": "measured_T_base_genx",
+    "scene": "mujoco:single_side_occluded:bottle:tilted:6",
+    "scan": {
+      "thumb": 202,
+      "opposite": 324,
+      "shared": 21,
+      "open_cells": 110,
+      "first_step": [
+        3,
+        0
+      ],
+      "bilateral": true
+    },
+    "score": 1.7719298245614035
+  },
+  {
+    "fold": "val",
+    "key": "T_base_genx",
+    "scene": "mujoco:single_clear:potato:tilted:6",
+    "scan": {
+      "thumb": 61,
+      "opposite": 229,
+      "shared": 74,
+      "open_cells": 0,
+      "first_step": [
+        5,
+        4
+      ],
+      "bilateral": true
+    },
+    "score": 30.5
+  },
+  {
+    "fold": "val",
+    "key": "measured_T_base_genx",
+    "scene": "mujoco:single_clear:potato:tilted:6",
+    "scan": {
+      "thumb": 61,
+      "opposite": 232,
+      "shared": 75,
+      "open_cells": 0,
+      "first_step": [
+        5,
+        4
+      ],
+      "bilateral": true
+    },
+    "score": 30.5
+  },
+  {
+    "fold": "val",
+    "key": "T_base_genx",
+    "scene": "mujoco:single_clear:cup:tilted:6",
+    "scan": {
+      "thumb": 86,
+      "opposite": 383,
+      "shared": 32,
+      "open_cells": 0,
+      "first_step": [
+        4,
+        2
+      ],
+      "bilateral": true
+    },
+    "score": 28.666666666666668
+  },
+  {
+    "fold": "val",
+    "key": "measured_T_base_genx",
+    "scene": "mujoco:single_clear:cup:tilted:6",
+    "scan": {
+      "thumb": 87,
+      "opposite": 381,
+      "shared": 33,
+      "open_cells": 0,
+      "first_step": [
+        4,
+        2
+      ],
+      "bilateral": true
+    },
+    "score": 29.0
+  },
+  {
+    "fold": "train",
+    "key": "T_base_genx",
+    "scene": "mujoco:single_clear:apple:tilted:5",
+    "scan": {
+      "thumb": 50,
+      "opposite": 212,
+      "shared": 101,
+      "open_cells": 0,
+      "first_step": [
+        5,
+        5
+      ],
+      "bilateral": true
+    },
+    "score": 50.0
+  },
+  {
+    "fold": "train",
+    "key": "measured_T_base_genx",
+    "scene": "mujoco:single_clear:apple:tilted:5",
+    "scan": {
+      "thumb": 51,
+      "opposite": 211,
+      "shared": 100,
+      "open_cells": 0,
+      "first_step": [
+        5,
+        5
+      ],
+      "bilateral": true
+    },
+    "score": 51.0
+  },
+  {
+    "fold": "val",
+    "key": "T_base_genx",
+    "scene": "mujoco:single_side_occluded:apple:tilted:6",
+    "scan": {
+      "thumb": 57,
+      "opposite": 240,
+      "shared": 100,
+      "open_cells": 0,
+      "first_step": [
+        5,
+        5
+      ],
+      "bilateral": true
+    },
+    "score": 57.0
+  },
+  {
+    "fold": "val",
+    "key": "measured_T_base_genx",
+    "scene": "mujoco:single_side_occluded:apple:tilted:6",
+    "scan": {
+      "thumb": 56,
+      "opposite": 240,
+      "shared": 101,
+      "open_cells": 0,
+      "first_step": [
+        5,
+        5
+      ],
+      "bilateral": true
+    },
+    "score": 56.0
+  }
+]

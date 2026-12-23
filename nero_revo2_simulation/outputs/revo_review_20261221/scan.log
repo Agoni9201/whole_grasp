@@ -1,0 +1,181 @@
+center [-0.39305369  0.06544806  0.0269727 ]
+single_clear power 50 0 4 -7 102 OK80.41
+single_clear power 50 0 4 -7 110 OK85.12
+single_clear power 50 0 4 0 102 OK83.55
+single_clear power 50 0 4 0 110 OK85.67
+single_clear power 50 0 10 -7 102 OK85.69
+single_clear power 50 0 10 -7 110 OK87.83
+single_clear power 50 0 10 0 102 OK83.03
+single_clear power 50 0 10 0 110 OK86.7
+single_clear power 50 0 -2 -7 102 OK82.76
+single_clear power 50 0 -2 -7 110 OK82.78
+single_clear power 50 0 -2 0 102 OK82.24
+single_clear power 50 0 -2 0 110 OK82.54
+single_clear power 50 180 4 -7 102 No in-limit solution for tcp at [-0.3996
+single_clear power 50 180 4 -7 110 No in-limit solution for tcp at [-0.4058
+single_clear power 50 180 4 0 102 No in-limit solution for tcp at [-0.3996
+single_clear power 50 180 4 0 110 No in-limit solution for tcp at [-0.4058
+single_clear power 50 180 10 -7 102 No in-limit solution for tcp at [-0.3958
+single_clear power 50 180 10 -7 110 No in-limit solution for tcp at [-0.4019
+single_clear power 50 180 10 0 102 No in-limit solution for tcp at [-0.3958
+single_clear power 50 180 10 0 110 No in-limit solution for tcp at [-0.4019
+single_clear power 50 180 -2 -7 102 No in-limit solution for tcp at [-0.4035
+single_clear power 50 180 -2 -7 110 No in-limit solution for tcp at [-0.4096
+single_clear power 50 180 -2 0 102 No in-limit solution for tcp at [-0.4035
+single_clear power 50 180 -2 0 110 No in-limit solution for tcp at [-0.4096
+single_clear power 50 -90 4 -7 102 No in-limit solution for tcp at [-0.4000
+single_clear power 50 -90 4 -7 110 No in-limit solution for tcp at [-0.4000
+single_clear power 50 -90 4 0 102 No in-limit solution for tcp at [-0.3930
+single_clear power 50 -90 4 0 110 No in-limit solution for tcp at [-0.3930
+single_clear power 50 -90 10 -7 102 No in-limit solution for tcp at [-0.4000
+single_clear power 50 -90 10 -7 110 No in-limit solution for tcp at [-0.4000
+single_clear power 50 -90 10 0 102 No in-limit solution for tcp at [-0.3930
+single_clear power 50 -90 10 0 110 No in-limit solution for tcp at [-0.3930
+single_clear power 50 -90 -2 -7 102 No in-limit solution for tcp at [-0.4000
+single_clear power 50 -90 -2 -7 110 No in-limit solution for tcp at [-0.4000
+single_clear power 50 -90 -2 0 102 No in-limit solution for tcp at [-0.3930
+single_clear power 50 -90 -2 0 110 No in-limit solution for tcp at [-0.3930
+single_clear power 55 0 4 -7 102 OK78.18
+single_clear power 55 0 4 -7 110 OK81.41
+single_clear power 55 0 4 0 102 OK80.59
+single_clear power 55 0 4 0 110 OK82.54
+single_clear power 55 0 10 -7 102 OK85.27
+single_clear power 55 0 10 -7 110 OK87.01
+single_clear power 55 0 10 0 102 OK82.78
+single_clear power 55 0 10 0 110 OK85.84
+single_clear power 55 0 -2 -7 102 OK82.41
+single_clear power 55 0 -2 -7 110 OK80.11
+single_clear power 55 0 -2 0 102 OK80.42
+single_clear power 55 0 -2 0 110 OK78.43
+single_clear power 55 180 4 -7 102 No in-limit solution for tcp at [-0.4005
+single_clear power 55 180 4 -7 110 No in-limit solution for tcp at [-0.4071
+single_clear power 55 180 4 0 102 No in-limit solution for tcp at [-0.4005
+single_clear power 55 180 4 0 110 No in-limit solution for tcp at [-0.4071
+single_clear power 55 180 10 -7 102 No in-limit solution for tcp at [-0.3971
+single_clear power 55 180 10 -7 110 No in-limit solution for tcp at [-0.4037
+single_clear power 55 180 10 0 102 No in-limit solution for tcp at [-0.3971
+single_clear power 55 180 10 0 110 No in-limit solution for tcp at [-0.4037
+single_clear power 55 180 -2 -7 102 No in-limit solution for tcp at [-0.4040
+single_clear power 55 180 -2 -7 110 No in-limit solution for tcp at [-0.4105
+single_clear power 55 180 -2 0 102 No in-limit solution for tcp at [-0.4040
+single_clear power 55 180 -2 0 110 No in-limit solution for tcp at [-0.4105
+single_clear power 55 -90 4 -7 102 No in-limit solution for tcp at [-0.4000
+single_clear power 55 -90 4 -7 110 No in-limit solution for tcp at [-0.4000
+single_clear power 55 -90 4 0 102 No in-limit solution for tcp at [-0.3930
+single_clear power 55 -90 4 0 110 No in-limit solution for tcp at [-0.3930
+single_clear power 55 -90 10 -7 102 No in-limit solution for tcp at [-0.4000
+single_clear power 55 -90 10 -7 110 No in-limit solution for tcp at [-0.4000
+single_clear power 55 -90 10 0 102 No in-limit solution for tcp at [-0.3930
+single_clear power 55 -90 10 0 110 No in-limit solution for tcp at [-0.3930
+single_clear power 55 -90 -2 -7 102 OK82.99
+single_clear power 55 -90 -2 -7 110 No in-limit solution for tcp at [-0.4000
+single_clear power 55 -90 -2 0 102 OK81.34
+single_clear power 55 -90 -2 0 110 OK81.89
+single_clear power 60 0 4 -7 102 OK78.51
+single_clear power 60 0 4 -7 110 OK80.42
+single_clear power 60 0 4 0 102 OK81.15
+single_clear power 60 0 4 0 110 OK79.64
+single_clear power 60 0 10 -7 102 OK81.06
+single_clear power 60 0 10 -7 110 OK81.3
+single_clear power 60 0 10 0 102 OK81.85
+single_clear power 60 0 10 0 110 OK83.88
+single_clear power 60 0 -2 -7 102 OK82.28
+single_clear power 60 0 -2 -7 110 OK79.31
+single_clear power 60 0 -2 0 102 OK79.21
+single_clear power 60 0 -2 0 110 OK76.44
+single_clear power 60 180 4 -7 102 No in-limit solution for tcp at [-0.4014
+single_clear power 60 180 4 -7 110 No in-limit solution for tcp at [-0.4083
+single_clear power 60 180 4 0 102 No in-limit solution for tcp at [-0.4014
+single_clear power 60 180 4 0 110 No in-limit solution for tcp at [-0.4083
+single_clear power 60 180 10 -7 102 No in-limit solution for tcp at [-0.3984
+single_clear power 60 180 10 -7 110 No in-limit solution for tcp at [-0.4053
+single_clear power 60 180 10 0 102 No in-limit solution for tcp at [-0.3984
+single_clear power 60 180 10 0 110 No in-limit solution for tcp at [-0.4053
+single_clear power 60 180 -2 -7 102 No in-limit solution for tcp at [-0.4044
+single_clear power 60 180 -2 -7 110 No in-limit solution for tcp at [-0.4113
+single_clear power 60 180 -2 0 102 No in-limit solution for tcp at [-0.4044
+single_clear power 60 180 -2 0 110 No in-limit solution for tcp at [-0.4113
+single_clear power 60 -90 4 -7 102 OK81.6
+single_clear power 60 -90 4 -7 110 No in-limit solution for tcp at [-0.4000
+single_clear power 60 -90 4 0 102 OK80.82
+single_clear power 60 -90 4 0 110 OK81.19
+single_clear power 60 -90 10 -7 102 No in-limit solution for tcp at [-0.4000
+single_clear power 60 -90 10 -7 110 No in-limit solution for tcp at [-0.4000
+single_clear power 60 -90 10 0 102 No in-limit solution for tcp at [-0.3930
+single_clear power 60 -90 10 0 110 No in-limit solution for tcp at [-0.3930
+single_clear power 60 -90 -2 -7 102 OK82.19
+single_clear power 60 -90 -2 -7 110 OK82.23
+single_clear power 60 -90 -2 0 102 OK80.73
+single_clear power 60 -90 -2 0 110 OK81.16
+single_clear power 65 0 4 -7 102 OK81.11
+single_clear power 65 0 4 -7 110 OK78.59
+single_clear power 65 0 4 0 102 OK80.2
+single_clear power 65 0 4 0 110 OK80.12
+single_clear power 65 0 10 -7 102 OK79.74
+single_clear power 65 0 10 -7 110 OK79.61
+single_clear power 65 0 10 0 102 OK79.23
+single_clear power 65 0 10 0 110 OK80.88
+single_clear power 65 0 -2 -7 102 OK81.25
+single_clear power 65 0 -2 -7 110 OK81.09
+single_clear power 65 0 -2 0 102 OK79.39
+single_clear power 65 0 -2 0 110 OK79.83
+single_clear power 65 180 4 -7 102 No in-limit solution for tcp at [-0.4022
+single_clear power 65 180 4 -7 110 No in-limit solution for tcp at [-0.4094
+single_clear power 65 180 4 0 102 No in-limit solution for tcp at [-0.4022
+single_clear power 65 180 4 0 110 No in-limit solution for tcp at [-0.4094
+single_clear power 65 180 10 -7 102 No in-limit solution for tcp at [-0.3997
+single_clear power 65 180 10 -7 110 No in-limit solution for tcp at [-0.4069
+single_clear power 65 180 10 0 102 No in-limit solution for tcp at [-0.3997
+single_clear power 65 180 10 0 110 No in-limit solution for tcp at [-0.4069
+single_clear power 65 180 -2 -7 102 No in-limit solution for tcp at [-0.4047
+single_clear power 65 180 -2 -7 110 No in-limit solution for tcp at [-0.4120
+single_clear power 65 180 -2 0 102 No in-limit solution for tcp at [-0.4047
+single_clear power 65 180 -2 0 110 No in-limit solution for tcp at [-0.4120
+single_clear power 65 -90 4 -7 102 OK82.15
+single_clear power 65 -90 4 -7 110 OK78.14
+single_clear power 65 -90 4 0 102 OK80.56
+single_clear power 65 -90 4 0 110 OK78.9
+single_clear power 65 -90 10 -7 102 OK80.35
+single_clear power 65 -90 10 -7 110 No in-limit solution for tcp at [-0.4000
+single_clear power 65 -90 10 0 102 OK79.67
+single_clear power 65 -90 10 0 110 OK81.27
+single_clear power 65 -90 -2 -7 102 OK81.55
+single_clear power 65 -90 -2 -7 110 OK81.02
+single_clear power 65 -90 -2 0 102 OK81.28
+single_clear power 65 -90 -2 0 110 OK79.81
+single_clear power 45 0 4 -7 102 OK86.99
+single_clear power 45 0 4 -7 110 OK86.94
+single_clear power 45 0 4 0 102 OK84.86
+single_clear power 45 0 4 0 110 OK86.12
+single_clear power 45 0 10 -7 102 OK86.27
+single_clear power 45 0 10 -7 110 OK86.97
+single_clear power 45 0 10 0 102 OK86.98
+single_clear power 45 0 10 0 110 OK86.87
+single_clear power 45 0 -2 -7 102 OK83.38
+single_clear power 45 0 -2 -7 110 OK86.79
+single_clear power 45 0 -2 0 102 OK81.72
+single_clear power 45 0 -2 0 110 OK86.25
+single_clear power 45 180 4 -7 102 No in-limit solution for tcp at [-0.3987
+single_clear power 45 180 4 -7 110 No in-limit solution for tcp at [-0.4043
+single_clear power 45 180 4 0 102 No in-limit solution for tcp at [-0.3987
+single_clear power 45 180 4 0 110 No in-limit solution for tcp at [-0.4043
+single_clear power 45 180 10 -7 102 No in-limit solution for tcp at [-0.3944
+single_clear power 45 180 10 -7 110 No in-limit solution for tcp at [-0.4001
+single_clear power 45 180 10 0 102 No in-limit solution for tcp at [-0.3944
+single_clear power 45 180 10 0 110 No in-limit solution for tcp at [-0.4001
+single_clear power 45 180 -2 -7 102 No in-limit solution for tcp at [-0.4029
+single_clear power 45 180 -2 -7 110 No in-limit solution for tcp at [-0.4086
+single_clear power 45 180 -2 0 102 No in-limit solution for tcp at [-0.4029
+single_clear power 45 180 -2 0 110 No in-limit solution for tcp at [-0.4086
+single_clear power 45 -90 4 -7 102 No in-limit solution for tcp at [-0.4000
+single_clear power 45 -90 4 -7 110 No in-limit solution for tcp at [-0.4000
+single_clear power 45 -90 4 0 102 No in-limit solution for tcp at [-0.3930
+single_clear power 45 -90 4 0 110 No in-limit solution for tcp at [-0.3930
+single_clear power 45 -90 10 -7 102 No in-limit solution for tcp at [-0.4000
+single_clear power 45 -90 10 -7 110 No in-limit solution for tcp at [-0.4000
+single_clear power 45 -90 10 0 102 No in-limit solution for tcp at [-0.3930
+single_clear power 45 -90 10 0 110 No in-limit solution for tcp at [-0.3930
+single_clear power 45 -90 -2 -7 102 No in-limit solution for tcp at [-0.4000
+single_clear power 45 -90 -2 -7 110 No in-limit solution for tcp at [-0.4000
+single_clear power 45 -90 -2 0 102 No in-limit solution for tcp at [-0.3930
+single_clear power 45 -90 -2 0 110 No in-limit solution for tcp at [-0.3930

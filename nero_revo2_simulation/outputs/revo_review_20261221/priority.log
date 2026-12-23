@@ -1,0 +1,123 @@
+[active][initial] global wrist localization
+[active][center] moving to overhead wrist observation
+[ActiveNBV][shape] elongation=1.206 bilateral_confidence=0.000 policy=continuous_1.4_to_1.7
+[active][gate] use_single_view: no non-target obstacle points after target/table filtering mode=unknown
+[sim][gate] insufficient_nearby_obstacle_points, near=0/80, contact_unknown=0.39, corridor_unknown=0.03
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 0.000 N，六轴反馈 [1.57 0.88 0.8  0.8  0.8  0.8 ]，拇指对握=False
+[4/4][中止] close: missing_target_contact
+CHECK apple_j15 False
+[active][initial] global wrist localization
+[active][center] moving to overhead wrist observation
+[ActiveNBV][shape] elongation=1.206 bilateral_confidence=0.000 policy=continuous_1.4_to_1.7
+[active][gate] use_single_view: no non-target obstacle points after target/table filtering mode=unknown
+[sim][gate] insufficient_nearby_obstacle_points, near=0/80, contact_unknown=0.39, corridor_unknown=0.03
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 84.654 N，六轴反馈 [1.535 0.318 0.657 0.575 0.604 0.8  ]，拇指对握=True
+[4/4][5/7] 垂直抬升 8 cm
+[4/4][6/7] 运动至真机持物位
+[4/4][7/7] 保持 1.0 s
+[4/4][完成] 持物验证通过
+CHECK apple_revo True
+[active][initial] global wrist localization
+[active][center] moving to overhead wrist observation
+[ActiveNBV][shape] elongation=1.206 bilateral_confidence=0.000 policy=continuous_1.4_to_1.7
+[active][gate] use_single_view: no non-target obstacle points after target/table filtering mode=unknown
+[sim][gate] insufficient_nearby_obstacle_points, near=0/80, contact_unknown=0.39, corridor_unknown=0.03
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 49.248 N，六轴反馈 [1.529 0.57  0.8   0.42  0.794 0.8  ]，拇指对握=True
+[4/4][5/7] 垂直抬升 8 cm
+[4/4][6/7] 运动至真机持物位
+[4/4][7/7] 保持 1.0 s
+[4/4][中止] hold: lost_payload
+CHECK apple_transfer False
+[active][initial] global wrist localization
+[active][center] moving to overhead wrist observation
+[ActiveNBV][shape] elongation=1.335 bilateral_confidence=0.000 policy=continuous_1.4_to_1.7
+[active][gate] use_single_view: no non-target obstacle points after target/table filtering mode=unknown
+[sim][gate] insufficient_nearby_obstacle_points, near=0/80, contact_unknown=0.69, corridor_unknown=0.06
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 55.551 N，六轴反馈 [1.451 0.452 0.661 0.574 0.8   0.8  ]，拇指对握=True
+[4/4][5/7] 垂直抬升 8 cm
+[4/4][中止] lift: lost_payload
+CHECK bottle_j15 False
+[active][initial] global wrist localization
+[active][center] moving to overhead wrist observation
+[ActiveNBV][shape] elongation=1.335 bilateral_confidence=0.000 policy=continuous_1.4_to_1.7
+[active][gate] use_single_view: no non-target obstacle points after target/table filtering mode=unknown
+[sim][gate] insufficient_nearby_obstacle_points, near=0/80, contact_unknown=0.69, corridor_unknown=0.06
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 75.936 N，六轴反馈 [1.468 0.355 0.698 0.559 0.608 0.8  ]，拇指对握=True
+[4/4][5/7] 垂直抬升 8 cm
+[4/4][6/7] 运动至真机持物位
+[4/4][7/7] 保持 1.0 s
+[4/4][完成] 持物验证通过
+CHECK bottle_revo True
+[active][initial] global wrist localization
+[active][center] moving to overhead wrist observation
+[ActiveNBV][shape] elongation=1.335 bilateral_confidence=0.000 policy=continuous_1.4_to_1.7
+[active][gate] use_single_view: no non-target obstacle points after target/table filtering mode=unknown
+[sim][gate] insufficient_nearby_obstacle_points, near=0/80, contact_unknown=0.69, corridor_unknown=0.06
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 0.000 N，六轴反馈 [1.57 0.88 0.8  0.8  0.8  0.8 ]，拇指对握=False
+[4/4][中止] close: missing_target_contact
+CHECK bottle_transfer False
+[active][initial] global wrist localization
+[active][center] moving to overhead wrist observation
+[ActiveNBV][shape] elongation=1.053 bilateral_confidence=0.000 policy=continuous_1.4_to_1.7
+[active][gate] use_single_view: no non-target obstacle points after target/table filtering mode=unknown
+[sim][gate] insufficient_nearby_obstacle_points, near=0/80, contact_unknown=0.64, corridor_unknown=0.06
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 34.055 N，六轴反馈 [1.466 0.697 0.8   0.653 0.715 0.8  ]，拇指对握=True
+[4/4][5/7] 垂直抬升 8 cm
+[4/4][中止] lift: lost_payload
+CHECK box_j15 False
+[active][initial] global wrist localization
+[active][center] moving to overhead wrist observation
+[ActiveNBV][shape] elongation=1.053 bilateral_confidence=0.000 policy=continuous_1.4_to_1.7
+[active][gate] use_single_view: no non-target obstacle points after target/table filtering mode=unknown
+[sim][gate] insufficient_nearby_obstacle_points, near=0/80, contact_unknown=0.64, corridor_unknown=0.06
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 97.547 N，六轴反馈 [1.404 0.416 0.707 0.616 0.645 0.716]，拇指对握=True
+[4/4][5/7] 垂直抬升 8 cm
+[4/4][6/7] 运动至真机持物位
+[4/4][7/7] 保持 1.0 s
+[4/4][完成] 持物验证通过
+CHECK box_revo True
+[active][initial] global wrist localization
+[active][center] moving to overhead wrist observation
+[ActiveNBV][shape] elongation=1.053 bilateral_confidence=0.000 policy=continuous_1.4_to_1.7
+[active][gate] use_single_view: no non-target obstacle points after target/table filtering mode=unknown
+[sim][gate] insufficient_nearby_obstacle_points, near=0/80, contact_unknown=0.64, corridor_unknown=0.06
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][接触停稳] TCP 距指令 1.44 mm
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 0.000 N，六轴反馈 [1.57 0.88 0.8  0.8  0.8  0.8 ]，拇指对握=False
+[4/4][中止] close: missing_target_contact
+CHECK box_transfer False

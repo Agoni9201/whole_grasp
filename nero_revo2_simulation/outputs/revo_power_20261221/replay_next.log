@@ -1,0 +1,35 @@
+[active][initial] global wrist localization
+[active][center] moving to overhead wrist observation
+[ActiveNBV][shape] elongation=1.060 bilateral_confidence=0.000 policy=continuous_1.4_to_1.7
+[active][gate] use_multi_view: nearest_obstacle_to_target=22.2mm near_count=810 weighted_near=1431.9 threshold=55.0mm min_points=80 mode=mask_non_target kept=11559 target_removed=0 table_removed=398
+[sim][gate] nearby_obstacle, near=810/80, contact_unknown=0.65, corridor_unknown=0.16
+[active][spherical] azimuth=225.0 tilt=30.0
+DEMO sim-5cd668c1e23c471d99e8088c8df16b49 mujoco:single_side_occluded:box:tilted:6 True
+[active][initial] global wrist localization
+[active][center] moving to overhead wrist observation
+[ActiveNBV][shape] elongation=1.196 bilateral_confidence=0.000 policy=continuous_1.4_to_1.7
+[active][gate] use_multi_view: nearest_obstacle_to_target=29.9mm near_count=1573 weighted_near=2440.4 threshold=55.0mm min_points=80 mode=mask_non_target kept=16117 target_removed=0 table_removed=230
+[sim][gate] nearby_obstacle, near=1573/80, contact_unknown=0.40, corridor_unknown=0.04
+[active][spherical] azimuth=45.0 tilt=30.0
+DEMO sim-90931128ec504d908eadebe73ea5ff75 mujoco:single_side_occluded:apple:tilted:5 True
+[active][initial] global wrist localization
+[active][center] moving to overhead wrist observation
+[ActiveNBV][shape] elongation=1.196 bilateral_confidence=0.000 policy=continuous_1.4_to_1.7
+[active][gate] use_multi_view: nearest_obstacle_to_target=32.9mm near_count=1550 weighted_near=2360.9 threshold=55.0mm min_points=80 mode=mask_non_target kept=16691 target_removed=0 table_removed=243
+[sim][gate] nearby_obstacle, near=1550/80, contact_unknown=0.39, corridor_unknown=0.04
+[active][spherical] azimuth=45.0 tilt=30.0
+DEMO sim-d9b72c276d494570a8aa947b7cf00064 mujoco:single_side_occluded:apple:tilted:6 True
+[active][initial] global wrist localization
+[active][center] moving to overhead wrist observation
+[ActiveNBV][shape] elongation=1.344 bilateral_confidence=0.000 policy=continuous_1.4_to_1.7
+[active][gate] use_multi_view: nearest_obstacle_to_target=22.4mm near_count=1762 weighted_near=3076.7 threshold=55.0mm min_points=80 mode=mask_non_target kept=7584 target_removed=0 table_removed=893
+[sim][gate] nearby_obstacle, near=1762/80, contact_unknown=0.72, corridor_unknown=0.15
+[active][spherical] azimuth=315.0 tilt=30.0
+DEMO sim-360a37339fb743eb9b56d79bc9520c71 mujoco:single_side_occluded:bottle:tilted:5 True
+[active][initial] global wrist localization
+[active][center] moving to overhead wrist observation
+[ActiveNBV][shape] elongation=1.340 bilateral_confidence=0.000 policy=continuous_1.4_to_1.7
+[active][gate] use_multi_view: nearest_obstacle_to_target=25.0mm near_count=1549 weighted_near=2610.6 threshold=55.0mm min_points=80 mode=mask_non_target kept=7730 target_removed=0 table_removed=962
+[sim][gate] nearby_obstacle, near=1549/80, contact_unknown=0.69, corridor_unknown=0.15
+[active][spherical] azimuth=315.0 tilt=30.0
+DEMO sim-95a64e8a132c49ab9c06818d944dfea2 mujoco:single_side_occluded:bottle:tilted:6 True

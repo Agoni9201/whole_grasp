@@ -1,0 +1,61 @@
+[active][initial] global wrist localization
+[active][center] moving to overhead wrist observation
+[ActiveNBV][shape] elongation=1.301 bilateral_confidence=0.000 policy=continuous_1.4_to_1.7
+[active][gate] use_multi_view: nearest_obstacle_to_target=19.1mm near_count=1421 weighted_near=2404.6 threshold=55.0mm min_points=80 mode=mask_non_target kept=15428 target_removed=0 table_removed=115
+[sim][gate] nearby_obstacle, near=1421/80, contact_unknown=0.43, corridor_unknown=0.09
+[active][spherical] azimuth=225.0 tilt=30.0
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 90.838 N，六轴反馈 [1.466 0.283 0.745 0.578 0.55  0.8  ]，拇指对握=True
+[4/4][5/7] 垂直抬升 8 cm
+[4/4][6/7] 运动至真机持物位
+[4/4][7/7] 保持 1.0 s
+[4/4][完成] 持物验证通过
+RESULT single_side_occluded potato 5 pilot True True None
+[active][initial] global wrist localization
+[active][center] moving to overhead wrist observation
+[ActiveNBV][shape] elongation=1.301 bilateral_confidence=0.000 policy=continuous_1.4_to_1.7
+[active][gate] use_multi_view: nearest_obstacle_to_target=19.1mm near_count=1421 weighted_near=2404.6 threshold=55.0mm min_points=80 mode=mask_non_target kept=15428 target_removed=0 table_removed=115
+[sim][gate] nearby_obstacle, near=1421/80, contact_unknown=0.43, corridor_unknown=0.09
+[active][spherical] azimuth=225.0 tilt=30.0
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 8.218 N，六轴反馈 [1.57  0.88  0.8   0.835 0.821 0.8  ]，拇指对握=False
+[4/4][中止] close: missing_target_contact
+RESULT single_side_occluded potato 5 expanded True False missing_target_contact
+[active][initial] global wrist localization
+[active][center] moving to overhead wrist observation
+[ActiveNBV][shape] elongation=1.322 bilateral_confidence=0.000 policy=continuous_1.4_to_1.7
+[active][gate] use_multi_view: nearest_obstacle_to_target=21.8mm near_count=1429 weighted_near=2395.6 threshold=55.0mm min_points=80 mode=mask_non_target kept=16013 target_removed=0 table_removed=132
+[sim][gate] nearby_obstacle, near=1429/80, contact_unknown=0.44, corridor_unknown=0.08
+[active][spherical] azimuth=225.0 tilt=30.0
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 50.073 N，六轴反馈 [1.562 0.598 0.8   0.408 0.8   0.8  ]，拇指对握=True
+[4/4][5/7] 垂直抬升 8 cm
+[4/4][6/7] 运动至真机持物位
+[4/4][7/7] 保持 1.0 s
+[4/4][完成] 持物验证通过
+RESULT single_side_occluded potato 6 pilot True True None
+[active][initial] global wrist localization
+[active][center] moving to overhead wrist observation
+[ActiveNBV][shape] elongation=1.322 bilateral_confidence=0.000 policy=continuous_1.4_to_1.7
+[active][gate] use_multi_view: nearest_obstacle_to_target=21.8mm near_count=1429 weighted_near=2395.6 threshold=55.0mm min_points=80 mode=mask_non_target kept=16013 target_removed=0 table_removed=132
+[sim][gate] nearby_obstacle, near=1429/80, contact_unknown=0.44, corridor_unknown=0.08
+[active][spherical] azimuth=225.0 tilt=30.0
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 68.847 N，六轴反馈 [1.447 0.429 0.8   0.557 0.562 0.8  ]，拇指对握=True
+[4/4][5/7] 垂直抬升 8 cm
+[4/4][6/7] 运动至真机持物位
+[4/4][7/7] 保持 1.0 s
+[4/4][完成] 持物验证通过
+RESULT single_side_occluded potato 6 expanded True True None

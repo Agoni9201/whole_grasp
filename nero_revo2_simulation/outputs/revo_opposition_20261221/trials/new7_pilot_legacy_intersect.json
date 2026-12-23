@@ -1,0 +1,29 @@
+{
+  "name": "new7",
+  "model": "pilot",
+  "mode": "legacy",
+  "policy": "intersect",
+  "history": [
+    [
+      61,
+      "table_collision"
+    ],
+    [
+      39,
+      "preflight"
+    ]
+  ],
+  "selected": null,
+  "held": false,
+  "profile_scan": {
+    "thumb": 0,
+    "opposite": 433,
+    "shared": 24,
+    "open_cells": 0,
+    "first_step": [
+      9,
+      1
+    ],
+    "bilateral": false
+  }
+}

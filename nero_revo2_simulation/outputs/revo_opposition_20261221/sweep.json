@@ -1,0 +1,7682 @@
+[
+  {
+    "name": "box",
+    "model": "pilot",
+    "index": 0,
+    "score": 0.5228606462478638,
+    "thumb": 0,
+    "opposite": 150,
+    "shared": 19,
+    "open_cells": 0,
+    "first_step": [
+      8,
+      4
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "box",
+    "model": "pilot",
+    "index": 2,
+    "score": 0.6213570833206177,
+    "thumb": 0,
+    "opposite": 118,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      4
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "box",
+    "model": "pilot",
+    "index": 3,
+    "score": 0.5609168410301208,
+    "thumb": 0,
+    "opposite": 153,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      7
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "box",
+    "model": "pilot",
+    "index": 4,
+    "score": 0.5901390910148621,
+    "thumb": 0,
+    "opposite": 61,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      6
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "box",
+    "model": "pilot",
+    "index": 7,
+    "score": 0.6401573419570923,
+    "thumb": 0,
+    "opposite": 64,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      6
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "box",
+    "model": "pilot",
+    "index": 8,
+    "score": 0.6144343018531799,
+    "thumb": 6,
+    "opposite": 174,
+    "shared": 7,
+    "open_cells": 0,
+    "first_step": [
+      7,
+      4
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "box",
+    "model": "pilot",
+    "index": 12,
+    "score": 0.4892151951789856,
+    "thumb": 0,
+    "opposite": 159,
+    "shared": 42,
+    "open_cells": 0,
+    "first_step": [
+      9,
+      6
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "box",
+    "model": "pilot",
+    "index": 14,
+    "score": 0.6411339640617371,
+    "thumb": 53,
+    "opposite": 60,
+    "shared": 64,
+    "open_cells": 0,
+    "first_step": [
+      4,
+      7
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "box",
+    "model": "pilot",
+    "index": 18,
+    "score": 0.4715600311756134,
+    "thumb": 64,
+    "opposite": 68,
+    "shared": 21,
+    "open_cells": 0,
+    "first_step": [
+      4,
+      8
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "box",
+    "model": "pilot",
+    "index": 22,
+    "score": 0.41732916235923767,
+    "thumb": 0,
+    "opposite": 28,
+    "shared": 6,
+    "open_cells": 0,
+    "first_step": [
+      10,
+      9
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "box",
+    "model": "pilot",
+    "index": 23,
+    "score": 0.5749708414077759,
+    "thumb": 0,
+    "opposite": 208,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      2
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "box",
+    "model": "pilot",
+    "index": 25,
+    "score": 0.5222824811935425,
+    "thumb": 0,
+    "opposite": 130,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      5
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "box",
+    "model": "pilot",
+    "index": 26,
+    "score": 0.5519976615905762,
+    "thumb": 0,
+    "opposite": 83,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      4
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "box",
+    "model": "pilot",
+    "index": 27,
+    "score": 0.6819173097610474,
+    "thumb": 2,
+    "opposite": 59,
+    "shared": 56,
+    "open_cells": 0,
+    "first_step": [
+      8,
+      6
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "box",
+    "model": "pilot",
+    "index": 28,
+    "score": 0.5593248009681702,
+    "thumb": 31,
+    "opposite": 63,
+    "shared": 67,
+    "open_cells": 0,
+    "first_step": [
+      5,
+      6
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "box",
+    "model": "pilot",
+    "index": 29,
+    "score": 0.562304675579071,
+    "thumb": 37,
+    "opposite": 56,
+    "shared": 26,
+    "open_cells": 0,
+    "first_step": [
+      5,
+      7
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "box",
+    "model": "pilot",
+    "index": 33,
+    "score": 0.5364736914634705,
+    "thumb": 0,
+    "opposite": 122,
+    "shared": 14,
+    "open_cells": 0,
+    "first_step": [
+      11,
+      5
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "box",
+    "model": "pilot",
+    "index": 36,
+    "score": 0.5196832418441772,
+    "thumb": 0,
+    "opposite": 94,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      4
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "box",
+    "model": "pilot",
+    "index": 37,
+    "score": 0.5300726294517517,
+    "thumb": 2,
+    "opposite": 156,
+    "shared": 5,
+    "open_cells": 0,
+    "first_step": [
+      9,
+      7
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "box",
+    "model": "pilot",
+    "index": 39,
+    "score": 0.6005664467811584,
+    "thumb": 0,
+    "opposite": 67,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      6
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "box",
+    "model": "pilot",
+    "index": 41,
+    "score": 0.5200976133346558,
+    "thumb": 0,
+    "opposite": 35,
+    "shared": 28,
+    "open_cells": 0,
+    "first_step": [
+      9,
+      8
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "box",
+    "model": "pilot",
+    "index": 42,
+    "score": 0.5876803398132324,
+    "thumb": 0,
+    "opposite": 71,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      6
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "box",
+    "model": "pilot",
+    "index": 44,
+    "score": 0.5398868322372437,
+    "thumb": 0,
+    "opposite": 99,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      5
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "box",
+    "model": "pilot",
+    "index": 49,
+    "score": 0.53763747215271,
+    "thumb": 31,
+    "opposite": 117,
+    "shared": 31,
+    "open_cells": 0,
+    "first_step": [
+      6,
+      6
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "box",
+    "model": "pilot",
+    "index": 50,
+    "score": 0.5044656991958618,
+    "thumb": 1,
+    "opposite": 60,
+    "shared": 2,
+    "open_cells": 0,
+    "first_step": [
+      8,
+      6
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "box",
+    "model": "pilot",
+    "index": 52,
+    "score": 0.5201575756072998,
+    "thumb": 3,
+    "opposite": 124,
+    "shared": 8,
+    "open_cells": 0,
+    "first_step": [
+      8,
+      4
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "box",
+    "model": "pilot",
+    "index": 54,
+    "score": 0.5740123987197876,
+    "thumb": 0,
+    "opposite": 63,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      7
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "box",
+    "model": "pilot",
+    "index": 56,
+    "score": 0.5378504991531372,
+    "thumb": 0,
+    "opposite": 61,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      6
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "box",
+    "model": "pilot",
+    "index": 57,
+    "score": 0.5108270049095154,
+    "thumb": 0,
+    "opposite": 155,
+    "shared": 0,
+    "open_cells": 9,
+    "first_step": [
+      null,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "box",
+    "model": "pilot",
+    "index": 59,
+    "score": 0.6470074653625488,
+    "thumb": 0,
+    "opposite": 99,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      6
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "box",
+    "model": "pilot",
+    "index": 60,
+    "score": 0.5900057554244995,
+    "thumb": 34,
+    "opposite": 102,
+    "shared": 20,
+    "open_cells": 0,
+    "first_step": [
+      5,
+      7
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "box",
+    "model": "pilot",
+    "index": 61,
+    "score": 0.4960560202598572,
+    "thumb": 0,
+    "opposite": 82,
+    "shared": 9,
+    "open_cells": 0,
+    "first_step": [
+      10,
+      8
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "box",
+    "model": "expanded",
+    "index": 2,
+    "score": 0.6150100231170654,
+    "thumb": 0,
+    "opposite": 111,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      4
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "box",
+    "model": "expanded",
+    "index": 3,
+    "score": 0.5390822887420654,
+    "thumb": 0,
+    "opposite": 135,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      7
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "box",
+    "model": "expanded",
+    "index": 4,
+    "score": 0.5758922100067139,
+    "thumb": 0,
+    "opposite": 107,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      5
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "box",
+    "model": "expanded",
+    "index": 5,
+    "score": 0.46466508507728577,
+    "thumb": 27,
+    "opposite": 124,
+    "shared": 9,
+    "open_cells": 0,
+    "first_step": [
+      6,
+      6
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "box",
+    "model": "expanded",
+    "index": 6,
+    "score": 0.4752465784549713,
+    "thumb": 55,
+    "opposite": 39,
+    "shared": 65,
+    "open_cells": 0,
+    "first_step": [
+      7,
+      8
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "box",
+    "model": "expanded",
+    "index": 7,
+    "score": 0.5905832052230835,
+    "thumb": 0,
+    "opposite": 58,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      7
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "box",
+    "model": "expanded",
+    "index": 8,
+    "score": 0.617537796497345,
+    "thumb": 13,
+    "opposite": 158,
+    "shared": 6,
+    "open_cells": 0,
+    "first_step": [
+      7,
+      4
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "box",
+    "model": "expanded",
+    "index": 9,
+    "score": 0.4317800998687744,
+    "thumb": 0,
+    "opposite": 28,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      7
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "box",
+    "model": "expanded",
+    "index": 21,
+    "score": 0.5117387771606445,
+    "thumb": 24,
+    "opposite": 133,
+    "shared": 3,
+    "open_cells": 0,
+    "first_step": [
+      6,
+      6
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "box",
+    "model": "expanded",
+    "index": 23,
+    "score": 0.5002028346061707,
+    "thumb": 10,
+    "opposite": 156,
+    "shared": 6,
+    "open_cells": 0,
+    "first_step": [
+      7,
+      5
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "box",
+    "model": "expanded",
+    "index": 25,
+    "score": 0.4862566590309143,
+    "thumb": 0,
+    "opposite": 101,
+    "shared": 6,
+    "open_cells": 0,
+    "first_step": [
+      9,
+      5
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "box",
+    "model": "expanded",
+    "index": 26,
+    "score": 0.5487545728683472,
+    "thumb": 0,
+    "opposite": 63,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      5
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "box",
+    "model": "expanded",
+    "index": 27,
+    "score": 0.44118544459342957,
+    "thumb": 28,
+    "opposite": 76,
+    "shared": 4,
+    "open_cells": 0,
+    "first_step": [
+      6,
+      7
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "box",
+    "model": "expanded",
+    "index": 28,
+    "score": 0.6257341504096985,
+    "thumb": 24,
+    "opposite": 67,
+    "shared": 67,
+    "open_cells": 0,
+    "first_step": [
+      5,
+      5
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "box",
+    "model": "expanded",
+    "index": 30,
+    "score": 0.527696430683136,
+    "thumb": 0,
+    "opposite": 93,
+    "shared": 1,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      7
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "box",
+    "model": "expanded",
+    "index": 31,
+    "score": 0.43311607837677,
+    "thumb": 0,
+    "opposite": 55,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      8
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "box",
+    "model": "expanded",
+    "index": 33,
+    "score": 0.5221299529075623,
+    "thumb": 7,
+    "opposite": 81,
+    "shared": 63,
+    "open_cells": 0,
+    "first_step": [
+      9,
+      6
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "box",
+    "model": "expanded",
+    "index": 36,
+    "score": 0.5956816077232361,
+    "thumb": 0,
+    "opposite": 124,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      3
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "box",
+    "model": "expanded",
+    "index": 39,
+    "score": 0.5259714722633362,
+    "thumb": 0,
+    "opposite": 92,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      5
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "box",
+    "model": "expanded",
+    "index": 40,
+    "score": 0.47161704301834106,
+    "thumb": 0,
+    "opposite": 198,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      5
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "box",
+    "model": "expanded",
+    "index": 41,
+    "score": 0.5181447267532349,
+    "thumb": 0,
+    "opposite": 41,
+    "shared": 24,
+    "open_cells": 0,
+    "first_step": [
+      9,
+      9
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "box",
+    "model": "expanded",
+    "index": 42,
+    "score": 0.5544700026512146,
+    "thumb": 0,
+    "opposite": 72,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      6
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "box",
+    "model": "expanded",
+    "index": 44,
+    "score": 0.5109567642211914,
+    "thumb": 0,
+    "opposite": 88,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      5
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "box",
+    "model": "expanded",
+    "index": 52,
+    "score": 0.5123830437660217,
+    "thumb": 9,
+    "opposite": 94,
+    "shared": 4,
+    "open_cells": 0,
+    "first_step": [
+      7,
+      5
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "box",
+    "model": "expanded",
+    "index": 53,
+    "score": 0.5107124447822571,
+    "thumb": 26,
+    "opposite": 72,
+    "shared": 89,
+    "open_cells": 0,
+    "first_step": [
+      7,
+      9
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "box",
+    "model": "expanded",
+    "index": 54,
+    "score": 0.4657581150531769,
+    "thumb": 0,
+    "opposite": 61,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      7
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "box",
+    "model": "expanded",
+    "index": 55,
+    "score": 0.5207453966140747,
+    "thumb": 0,
+    "opposite": 84,
+    "shared": 5,
+    "open_cells": 0,
+    "first_step": [
+      10,
+      6
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "box",
+    "model": "expanded",
+    "index": 56,
+    "score": 0.467001348733902,
+    "thumb": 0,
+    "opposite": 43,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      6
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "box",
+    "model": "expanded",
+    "index": 57,
+    "score": 0.5227311253547668,
+    "thumb": 0,
+    "opposite": 137,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      1
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "box",
+    "model": "expanded",
+    "index": 59,
+    "score": 0.643770694732666,
+    "thumb": 0,
+    "opposite": 76,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      7
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "box",
+    "model": "expanded",
+    "index": 61,
+    "score": 0.5977650284767151,
+    "thumb": 7,
+    "opposite": 22,
+    "shared": 44,
+    "open_cells": 0,
+    "first_step": [
+      8,
+      10
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "box",
+    "model": "expanded",
+    "index": 63,
+    "score": 0.4592374861240387,
+    "thumb": 0,
+    "opposite": 57,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      7
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "apple",
+    "model": "pilot",
+    "index": 3,
+    "score": 0.7396889328956604,
+    "thumb": 0,
+    "opposite": 230,
+    "shared": 32,
+    "open_cells": 0,
+    "first_step": [
+      9,
+      4
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "apple",
+    "model": "pilot",
+    "index": 5,
+    "score": 0.7034159302711487,
+    "thumb": 0,
+    "opposite": 148,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      3
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "apple",
+    "model": "pilot",
+    "index": 8,
+    "score": 0.5547543168067932,
+    "thumb": 16,
+    "opposite": 208,
+    "shared": 24,
+    "open_cells": 0,
+    "first_step": [
+      7,
+      4
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "apple",
+    "model": "pilot",
+    "index": 12,
+    "score": 0.7576571106910706,
+    "thumb": 2,
+    "opposite": 266,
+    "shared": 14,
+    "open_cells": 0,
+    "first_step": [
+      9,
+      2
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "apple",
+    "model": "pilot",
+    "index": 16,
+    "score": 0.7263358235359192,
+    "thumb": 8,
+    "opposite": 254,
+    "shared": 57,
+    "open_cells": 0,
+    "first_step": [
+      7,
+      3
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "apple",
+    "model": "pilot",
+    "index": 17,
+    "score": 0.6487674117088318,
+    "thumb": 3,
+    "opposite": 221,
+    "shared": 40,
+    "open_cells": 0,
+    "first_step": [
+      8,
+      3
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "apple",
+    "model": "pilot",
+    "index": 18,
+    "score": 0.7506023049354553,
+    "thumb": 115,
+    "opposite": 98,
+    "shared": 71,
+    "open_cells": 0,
+    "first_step": [
+      5,
+      7
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "apple",
+    "model": "pilot",
+    "index": 21,
+    "score": 0.7108830213546753,
+    "thumb": 0,
+    "opposite": 287,
+    "shared": 13,
+    "open_cells": 0,
+    "first_step": [
+      9,
+      3
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "apple",
+    "model": "pilot",
+    "index": 23,
+    "score": 0.5492216944694519,
+    "thumb": 0,
+    "opposite": 252,
+    "shared": 1,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      3
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "apple",
+    "model": "pilot",
+    "index": 24,
+    "score": 0.6148627996444702,
+    "thumb": 27,
+    "opposite": 185,
+    "shared": 37,
+    "open_cells": 0,
+    "first_step": [
+      6,
+      5
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "apple",
+    "model": "pilot",
+    "index": 25,
+    "score": 0.5945802330970764,
+    "thumb": 4,
+    "opposite": 185,
+    "shared": 6,
+    "open_cells": 0,
+    "first_step": [
+      8,
+      4
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "apple",
+    "model": "pilot",
+    "index": 27,
+    "score": 0.6408571004867554,
+    "thumb": 0,
+    "opposite": 201,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      4
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "apple",
+    "model": "pilot",
+    "index": 28,
+    "score": 0.6969099640846252,
+    "thumb": 24,
+    "opposite": 197,
+    "shared": 63,
+    "open_cells": 0,
+    "first_step": [
+      6,
+      4
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "apple",
+    "model": "pilot",
+    "index": 29,
+    "score": 0.8391713500022888,
+    "thumb": 13,
+    "opposite": 212,
+    "shared": 84,
+    "open_cells": 0,
+    "first_step": [
+      7,
+      5
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "apple",
+    "model": "pilot",
+    "index": 30,
+    "score": 0.6682201027870178,
+    "thumb": 0,
+    "opposite": 230,
+    "shared": 1,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      4
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "apple",
+    "model": "pilot",
+    "index": 31,
+    "score": 0.6369413733482361,
+    "thumb": 0,
+    "opposite": 120,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      5
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "apple",
+    "model": "pilot",
+    "index": 34,
+    "score": 0.8272957801818848,
+    "thumb": 6,
+    "opposite": 225,
+    "shared": 63,
+    "open_cells": 0,
+    "first_step": [
+      7,
+      4
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "apple",
+    "model": "pilot",
+    "index": 36,
+    "score": 0.5895031690597534,
+    "thumb": 0,
+    "opposite": 207,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      1
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "apple",
+    "model": "pilot",
+    "index": 37,
+    "score": 0.7015447020530701,
+    "thumb": 19,
+    "opposite": 262,
+    "shared": 93,
+    "open_cells": 0,
+    "first_step": [
+      7,
+      3
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "apple",
+    "model": "pilot",
+    "index": 38,
+    "score": 0.6971274018287659,
+    "thumb": 0,
+    "opposite": 339,
+    "shared": 2,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      1
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "apple",
+    "model": "pilot",
+    "index": 39,
+    "score": 0.6326395869255066,
+    "thumb": 0,
+    "opposite": 201,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      3
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "apple",
+    "model": "pilot",
+    "index": 41,
+    "score": 0.7549241781234741,
+    "thumb": 0,
+    "opposite": 144,
+    "shared": 39,
+    "open_cells": 0,
+    "first_step": [
+      9,
+      4
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "apple",
+    "model": "pilot",
+    "index": 42,
+    "score": 0.568474531173706,
+    "thumb": 0,
+    "opposite": 172,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      2
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "apple",
+    "model": "pilot",
+    "index": 48,
+    "score": 0.7507201433181763,
+    "thumb": 61,
+    "opposite": 190,
+    "shared": 83,
+    "open_cells": 0,
+    "first_step": [
+      5,
+      6
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "apple",
+    "model": "pilot",
+    "index": 49,
+    "score": 0.6955697536468506,
+    "thumb": 37,
+    "opposite": 181,
+    "shared": 47,
+    "open_cells": 0,
+    "first_step": [
+      6,
+      4
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "apple",
+    "model": "pilot",
+    "index": 52,
+    "score": 0.6941942572593689,
+    "thumb": 3,
+    "opposite": 258,
+    "shared": 26,
+    "open_cells": 0,
+    "first_step": [
+      8,
+      3
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "apple",
+    "model": "pilot",
+    "index": 53,
+    "score": 0.6857452392578125,
+    "thumb": 0,
+    "opposite": 296,
+    "shared": 31,
+    "open_cells": 0,
+    "first_step": [
+      10,
+      2
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "apple",
+    "model": "pilot",
+    "index": 55,
+    "score": 0.6071487665176392,
+    "thumb": 13,
+    "opposite": 184,
+    "shared": 30,
+    "open_cells": 0,
+    "first_step": [
+      7,
+      5
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "apple",
+    "model": "pilot",
+    "index": 58,
+    "score": 0.8212041854858398,
+    "thumb": 8,
+    "opposite": 244,
+    "shared": 100,
+    "open_cells": 0,
+    "first_step": [
+      7,
+      5
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "apple",
+    "model": "pilot",
+    "index": 60,
+    "score": 0.6919824481010437,
+    "thumb": 22,
+    "opposite": 221,
+    "shared": 66,
+    "open_cells": 0,
+    "first_step": [
+      6,
+      4
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "apple",
+    "model": "pilot",
+    "index": 61,
+    "score": 0.630107045173645,
+    "thumb": 0,
+    "opposite": 206,
+    "shared": 40,
+    "open_cells": 0,
+    "first_step": [
+      9,
+      5
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "apple",
+    "model": "pilot",
+    "index": 63,
+    "score": 0.5717065334320068,
+    "thumb": 0,
+    "opposite": 176,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      3
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "apple",
+    "model": "expanded",
+    "index": 3,
+    "score": 0.6870280504226685,
+    "thumb": 14,
+    "opposite": 199,
+    "shared": 62,
+    "open_cells": 0,
+    "first_step": [
+      7,
+      4
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "apple",
+    "model": "expanded",
+    "index": 4,
+    "score": 0.6710069179534912,
+    "thumb": 0,
+    "opposite": 175,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      2
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "apple",
+    "model": "expanded",
+    "index": 5,
+    "score": 0.7212830781936646,
+    "thumb": 0,
+    "opposite": 217,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      2
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "apple",
+    "model": "expanded",
+    "index": 10,
+    "score": 0.7659509181976318,
+    "thumb": 0,
+    "opposite": 161,
+    "shared": 12,
+    "open_cells": 0,
+    "first_step": [
+      9,
+      4
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "apple",
+    "model": "expanded",
+    "index": 12,
+    "score": 0.6528040766716003,
+    "thumb": 6,
+    "opposite": 219,
+    "shared": 18,
+    "open_cells": 0,
+    "first_step": [
+      8,
+      3
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "apple",
+    "model": "expanded",
+    "index": 16,
+    "score": 0.6693429946899414,
+    "thumb": 16,
+    "opposite": 214,
+    "shared": 47,
+    "open_cells": 0,
+    "first_step": [
+      7,
+      4
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "apple",
+    "model": "expanded",
+    "index": 17,
+    "score": 0.5603384971618652,
+    "thumb": 36,
+    "opposite": 213,
+    "shared": 48,
+    "open_cells": 0,
+    "first_step": [
+      6,
+      5
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "apple",
+    "model": "expanded",
+    "index": 18,
+    "score": 0.662345290184021,
+    "thumb": 138,
+    "opposite": 62,
+    "shared": 48,
+    "open_cells": 0,
+    "first_step": [
+      4,
+      9
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "apple",
+    "model": "expanded",
+    "index": 22,
+    "score": 0.753104031085968,
+    "thumb": 0,
+    "opposite": 174,
+    "shared": 18,
+    "open_cells": 0,
+    "first_step": [
+      9,
+      4
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "apple",
+    "model": "expanded",
+    "index": 24,
+    "score": 0.6295351982116699,
+    "thumb": 28,
+    "opposite": 169,
+    "shared": 24,
+    "open_cells": 0,
+    "first_step": [
+      6,
+      5
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "apple",
+    "model": "expanded",
+    "index": 25,
+    "score": 0.5749151706695557,
+    "thumb": 6,
+    "opposite": 167,
+    "shared": 2,
+    "open_cells": 0,
+    "first_step": [
+      8,
+      5
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "apple",
+    "model": "expanded",
+    "index": 27,
+    "score": 0.6757872700691223,
+    "thumb": 0,
+    "opposite": 199,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      3
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "apple",
+    "model": "expanded",
+    "index": 28,
+    "score": 0.6025300025939941,
+    "thumb": 27,
+    "opposite": 194,
+    "shared": 58,
+    "open_cells": 0,
+    "first_step": [
+      6,
+      4
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "apple",
+    "model": "expanded",
+    "index": 29,
+    "score": 0.6677692532539368,
+    "thumb": 27,
+    "opposite": 176,
+    "shared": 64,
+    "open_cells": 0,
+    "first_step": [
+      6,
+      5
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "apple",
+    "model": "expanded",
+    "index": 30,
+    "score": 0.7595052719116211,
+    "thumb": 0,
+    "opposite": 229,
+    "shared": 15,
+    "open_cells": 0,
+    "first_step": [
+      10,
+      4
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "apple",
+    "model": "expanded",
+    "index": 31,
+    "score": 0.6809893846511841,
+    "thumb": 0,
+    "opposite": 107,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      4
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "apple",
+    "model": "expanded",
+    "index": 33,
+    "score": 0.8447657823562622,
+    "thumb": 17,
+    "opposite": 139,
+    "shared": 89,
+    "open_cells": 0,
+    "first_step": [
+      7,
+      4
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "apple",
+    "model": "expanded",
+    "index": 34,
+    "score": 0.5738418102264404,
+    "thumb": 39,
+    "opposite": 196,
+    "shared": 81,
+    "open_cells": 0,
+    "first_step": [
+      5,
+      5
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "apple",
+    "model": "expanded",
+    "index": 36,
+    "score": 0.5734105110168457,
+    "thumb": 0,
+    "opposite": 238,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      1
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "apple",
+    "model": "expanded",
+    "index": 37,
+    "score": 0.5589104890823364,
+    "thumb": 54,
+    "opposite": 190,
+    "shared": 82,
+    "open_cells": 0,
+    "first_step": [
+      5,
+      5
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "apple",
+    "model": "expanded",
+    "index": 38,
+    "score": 0.7352200150489807,
+    "thumb": 1,
+    "opposite": 266,
+    "shared": 39,
+    "open_cells": 0,
+    "first_step": [
+      8,
+      3
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "apple",
+    "model": "expanded",
+    "index": 39,
+    "score": 0.6254779100418091,
+    "thumb": 0,
+    "opposite": 248,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      3
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "apple",
+    "model": "expanded",
+    "index": 41,
+    "score": 0.6913557052612305,
+    "thumb": 8,
+    "opposite": 128,
+    "shared": 81,
+    "open_cells": 0,
+    "first_step": [
+      7,
+      4
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "apple",
+    "model": "expanded",
+    "index": 42,
+    "score": 0.6160767078399658,
+    "thumb": 0,
+    "opposite": 178,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      3
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "apple",
+    "model": "expanded",
+    "index": 48,
+    "score": 0.6838035583496094,
+    "thumb": 66,
+    "opposite": 171,
+    "shared": 80,
+    "open_cells": 0,
+    "first_step": [
+      4,
+      6
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "apple",
+    "model": "expanded",
+    "index": 49,
+    "score": 0.7235718965530396,
+    "thumb": 32,
+    "opposite": 207,
+    "shared": 46,
+    "open_cells": 0,
+    "first_step": [
+      6,
+      4
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "apple",
+    "model": "expanded",
+    "index": 53,
+    "score": 0.7122253775596619,
+    "thumb": 0,
+    "opposite": 254,
+    "shared": 42,
+    "open_cells": 0,
+    "first_step": [
+      9,
+      3
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "apple",
+    "model": "expanded",
+    "index": 55,
+    "score": 0.6391309499740601,
+    "thumb": 35,
+    "opposite": 161,
+    "shared": 51,
+    "open_cells": 0,
+    "first_step": [
+      6,
+      5
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "apple",
+    "model": "expanded",
+    "index": 58,
+    "score": 0.7264763712882996,
+    "thumb": 32,
+    "opposite": 209,
+    "shared": 96,
+    "open_cells": 0,
+    "first_step": [
+      6,
+      5
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "apple",
+    "model": "expanded",
+    "index": 60,
+    "score": 0.5392875671386719,
+    "thumb": 57,
+    "opposite": 151,
+    "shared": 70,
+    "open_cells": 0,
+    "first_step": [
+      5,
+      6
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "apple",
+    "model": "expanded",
+    "index": 61,
+    "score": 0.617411732673645,
+    "thumb": 12,
+    "opposite": 136,
+    "shared": 64,
+    "open_cells": 0,
+    "first_step": [
+      7,
+      5
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "apple",
+    "model": "expanded",
+    "index": 63,
+    "score": 0.702456533908844,
+    "thumb": 0,
+    "opposite": 183,
+    "shared": 6,
+    "open_cells": 0,
+    "first_step": [
+      10,
+      4
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "bottle",
+    "model": "pilot",
+    "index": 0,
+    "score": 0.4571441411972046,
+    "thumb": 38,
+    "opposite": 221,
+    "shared": 48,
+    "open_cells": 0,
+    "first_step": [
+      5,
+      5
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "bottle",
+    "model": "pilot",
+    "index": 2,
+    "score": 0.5276615023612976,
+    "thumb": 0,
+    "opposite": 228,
+    "shared": 13,
+    "open_cells": 0,
+    "first_step": [
+      9,
+      4
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "bottle",
+    "model": "pilot",
+    "index": 4,
+    "score": 0.3926560878753662,
+    "thumb": 3,
+    "opposite": 180,
+    "shared": 68,
+    "open_cells": 0,
+    "first_step": [
+      8,
+      5
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "bottle",
+    "model": "pilot",
+    "index": 6,
+    "score": 0.4981461465358734,
+    "thumb": 122,
+    "opposite": 171,
+    "shared": 27,
+    "open_cells": 0,
+    "first_step": [
+      6,
+      5
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "bottle",
+    "model": "pilot",
+    "index": 7,
+    "score": 0.32596346735954285,
+    "thumb": 77,
+    "opposite": 149,
+    "shared": 51,
+    "open_cells": 0,
+    "first_step": [
+      5,
+      4
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "bottle",
+    "model": "pilot",
+    "index": 9,
+    "score": 0.4555146396160126,
+    "thumb": 0,
+    "opposite": 105,
+    "shared": 42,
+    "open_cells": 0,
+    "first_step": [
+      10,
+      5
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "bottle",
+    "model": "pilot",
+    "index": 10,
+    "score": 0.28869518637657166,
+    "thumb": 41,
+    "opposite": 135,
+    "shared": 69,
+    "open_cells": 0,
+    "first_step": [
+      6,
+      5
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "bottle",
+    "model": "pilot",
+    "index": 14,
+    "score": 0.38068124651908875,
+    "thumb": 63,
+    "opposite": 176,
+    "shared": 65,
+    "open_cells": 0,
+    "first_step": [
+      5,
+      3
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "bottle",
+    "model": "pilot",
+    "index": 16,
+    "score": 0.4686433970928192,
+    "thumb": 19,
+    "opposite": 117,
+    "shared": 45,
+    "open_cells": 8,
+    "first_step": [
+      9,
+      0
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "bottle",
+    "model": "pilot",
+    "index": 17,
+    "score": 0.45149922370910645,
+    "thumb": 40,
+    "opposite": 204,
+    "shared": 67,
+    "open_cells": 0,
+    "first_step": [
+      5,
+      6
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "bottle",
+    "model": "pilot",
+    "index": 18,
+    "score": 0.4199638366699219,
+    "thumb": 135,
+    "opposite": 116,
+    "shared": 8,
+    "open_cells": 0,
+    "first_step": [
+      3,
+      4
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "bottle",
+    "model": "pilot",
+    "index": 23,
+    "score": 0.285004198551178,
+    "thumb": 6,
+    "opposite": 249,
+    "shared": 63,
+    "open_cells": 0,
+    "first_step": [
+      8,
+      4
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "bottle",
+    "model": "pilot",
+    "index": 26,
+    "score": 0.4902987778186798,
+    "thumb": 0,
+    "opposite": 96,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      4
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "bottle",
+    "model": "pilot",
+    "index": 28,
+    "score": 0.3655853569507599,
+    "thumb": 27,
+    "opposite": 195,
+    "shared": 36,
+    "open_cells": 0,
+    "first_step": [
+      7,
+      2
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "bottle",
+    "model": "pilot",
+    "index": 30,
+    "score": 0.5366829037666321,
+    "thumb": 126,
+    "opposite": 56,
+    "shared": 23,
+    "open_cells": 0,
+    "first_step": [
+      4,
+      7
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "bottle",
+    "model": "pilot",
+    "index": 31,
+    "score": 0.2795827388763428,
+    "thumb": 58,
+    "opposite": 87,
+    "shared": 59,
+    "open_cells": 0,
+    "first_step": [
+      7,
+      5
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "bottle",
+    "model": "pilot",
+    "index": 32,
+    "score": 0.33258235454559326,
+    "thumb": 0,
+    "opposite": 252,
+    "shared": 0,
+    "open_cells": 10,
+    "first_step": [
+      null,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "bottle",
+    "model": "pilot",
+    "index": 33,
+    "score": 0.32241493463516235,
+    "thumb": 90,
+    "opposite": 120,
+    "shared": 45,
+    "open_cells": 0,
+    "first_step": [
+      5,
+      6
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "bottle",
+    "model": "pilot",
+    "index": 36,
+    "score": 0.43351736664772034,
+    "thumb": 7,
+    "opposite": 341,
+    "shared": 66,
+    "open_cells": 0,
+    "first_step": [
+      7,
+      2
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "bottle",
+    "model": "pilot",
+    "index": 37,
+    "score": 0.3828217089176178,
+    "thumb": 109,
+    "opposite": 147,
+    "shared": 50,
+    "open_cells": 78,
+    "first_step": [
+      8,
+      0
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "bottle",
+    "model": "pilot",
+    "index": 38,
+    "score": 0.5015837550163269,
+    "thumb": 67,
+    "opposite": 139,
+    "shared": 91,
+    "open_cells": 0,
+    "first_step": [
+      5,
+      6
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "bottle",
+    "model": "pilot",
+    "index": 39,
+    "score": 0.398263156414032,
+    "thumb": 58,
+    "opposite": 128,
+    "shared": 41,
+    "open_cells": 0,
+    "first_step": [
+      5,
+      7
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "bottle",
+    "model": "pilot",
+    "index": 40,
+    "score": 0.36500319838523865,
+    "thumb": 1,
+    "opposite": 301,
+    "shared": 43,
+    "open_cells": 0,
+    "first_step": [
+      8,
+      1
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "bottle",
+    "model": "pilot",
+    "index": 41,
+    "score": 0.28441736102104187,
+    "thumb": 46,
+    "opposite": 156,
+    "shared": 70,
+    "open_cells": 0,
+    "first_step": [
+      6,
+      6
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "bottle",
+    "model": "pilot",
+    "index": 42,
+    "score": 0.34011679887771606,
+    "thumb": 47,
+    "opposite": 153,
+    "shared": 44,
+    "open_cells": 0,
+    "first_step": [
+      5,
+      7
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "bottle",
+    "model": "pilot",
+    "index": 47,
+    "score": 0.2814909517765045,
+    "thumb": 1,
+    "opposite": 168,
+    "shared": 29,
+    "open_cells": 33,
+    "first_step": [
+      8,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "bottle",
+    "model": "pilot",
+    "index": 51,
+    "score": 0.5833380222320557,
+    "thumb": 0,
+    "opposite": 118,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      1
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "bottle",
+    "model": "pilot",
+    "index": 52,
+    "score": 0.46468597650527954,
+    "thumb": 34,
+    "opposite": 237,
+    "shared": 49,
+    "open_cells": 0,
+    "first_step": [
+      6,
+      4
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "bottle",
+    "model": "pilot",
+    "index": 53,
+    "score": 0.3510013222694397,
+    "thumb": 125,
+    "opposite": 95,
+    "shared": 25,
+    "open_cells": 0,
+    "first_step": [
+      4,
+      4
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "bottle",
+    "model": "pilot",
+    "index": 56,
+    "score": 0.26574572920799255,
+    "thumb": 0,
+    "opposite": 14,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      8
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "bottle",
+    "model": "pilot",
+    "index": 58,
+    "score": 0.4118949770927429,
+    "thumb": 134,
+    "opposite": 95,
+    "shared": 43,
+    "open_cells": 0,
+    "first_step": [
+      3,
+      8
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "bottle",
+    "model": "pilot",
+    "index": 61,
+    "score": 0.3515259027481079,
+    "thumb": 56,
+    "opposite": 119,
+    "shared": 48,
+    "open_cells": 0,
+    "first_step": [
+      5,
+      6
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "bottle",
+    "model": "expanded",
+    "index": 0,
+    "score": 0.38711676001548767,
+    "thumb": 37,
+    "opposite": 217,
+    "shared": 44,
+    "open_cells": 0,
+    "first_step": [
+      5,
+      6
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "bottle",
+    "model": "expanded",
+    "index": 2,
+    "score": 0.433167964220047,
+    "thumb": 4,
+    "opposite": 241,
+    "shared": 37,
+    "open_cells": 0,
+    "first_step": [
+      8,
+      4
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "bottle",
+    "model": "expanded",
+    "index": 3,
+    "score": 0.2805967628955841,
+    "thumb": 81,
+    "opposite": 75,
+    "shared": 58,
+    "open_cells": 0,
+    "first_step": [
+      1,
+      8
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "bottle",
+    "model": "expanded",
+    "index": 4,
+    "score": 0.44773849844932556,
+    "thumb": 1,
+    "opposite": 217,
+    "shared": 72,
+    "open_cells": 0,
+    "first_step": [
+      8,
+      4
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "bottle",
+    "model": "expanded",
+    "index": 6,
+    "score": 0.4457379877567291,
+    "thumb": 143,
+    "opposite": 147,
+    "shared": 25,
+    "open_cells": 0,
+    "first_step": [
+      5,
+      6
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "bottle",
+    "model": "expanded",
+    "index": 7,
+    "score": 0.24407270550727844,
+    "thumb": 102,
+    "opposite": 130,
+    "shared": 51,
+    "open_cells": 0,
+    "first_step": [
+      5,
+      5
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "bottle",
+    "model": "expanded",
+    "index": 9,
+    "score": 0.45879843831062317,
+    "thumb": 0,
+    "opposite": 111,
+    "shared": 44,
+    "open_cells": 0,
+    "first_step": [
+      9,
+      4
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "bottle",
+    "model": "expanded",
+    "index": 10,
+    "score": 0.3063229024410248,
+    "thumb": 58,
+    "opposite": 145,
+    "shared": 62,
+    "open_cells": 0,
+    "first_step": [
+      5,
+      5
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "bottle",
+    "model": "expanded",
+    "index": 14,
+    "score": 0.26818180084228516,
+    "thumb": 83,
+    "opposite": 153,
+    "shared": 63,
+    "open_cells": 0,
+    "first_step": [
+      4,
+      2
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "bottle",
+    "model": "expanded",
+    "index": 16,
+    "score": 0.37773397564888,
+    "thumb": 54,
+    "opposite": 242,
+    "shared": 43,
+    "open_cells": 0,
+    "first_step": [
+      6,
+      6
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "bottle",
+    "model": "expanded",
+    "index": 17,
+    "score": 0.3870099186897278,
+    "thumb": 58,
+    "opposite": 178,
+    "shared": 57,
+    "open_cells": 0,
+    "first_step": [
+      5,
+      7
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "bottle",
+    "model": "expanded",
+    "index": 23,
+    "score": 0.3256120979785919,
+    "thumb": 4,
+    "opposite": 207,
+    "shared": 67,
+    "open_cells": 0,
+    "first_step": [
+      8,
+      4
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "bottle",
+    "model": "expanded",
+    "index": 25,
+    "score": 0.2841651737689972,
+    "thumb": 0,
+    "opposite": 322,
+    "shared": 15,
+    "open_cells": 0,
+    "first_step": [
+      10,
+      3
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "bottle",
+    "model": "expanded",
+    "index": 26,
+    "score": 0.38341784477233887,
+    "thumb": 0,
+    "opposite": 118,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      3
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "bottle",
+    "model": "expanded",
+    "index": 30,
+    "score": 0.43605926632881165,
+    "thumb": 144,
+    "opposite": 54,
+    "shared": 22,
+    "open_cells": 1,
+    "first_step": [
+      4,
+      8
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "bottle",
+    "model": "expanded",
+    "index": 31,
+    "score": 0.255155473947525,
+    "thumb": 113,
+    "opposite": 122,
+    "shared": 40,
+    "open_cells": 0,
+    "first_step": [
+      6,
+      5
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "bottle",
+    "model": "expanded",
+    "index": 32,
+    "score": 0.34353598952293396,
+    "thumb": 0,
+    "opposite": 316,
+    "shared": 0,
+    "open_cells": 14,
+    "first_step": [
+      null,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "bottle",
+    "model": "expanded",
+    "index": 33,
+    "score": 0.28859564661979675,
+    "thumb": 109,
+    "opposite": 157,
+    "shared": 10,
+    "open_cells": 3,
+    "first_step": [
+      5,
+      0
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "bottle",
+    "model": "expanded",
+    "index": 36,
+    "score": 0.37706685066223145,
+    "thumb": 18,
+    "opposite": 323,
+    "shared": 66,
+    "open_cells": 0,
+    "first_step": [
+      7,
+      3
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "bottle",
+    "model": "expanded",
+    "index": 38,
+    "score": 0.4353281557559967,
+    "thumb": 40,
+    "opposite": 165,
+    "shared": 64,
+    "open_cells": 0,
+    "first_step": [
+      5,
+      6
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "bottle",
+    "model": "expanded",
+    "index": 39,
+    "score": 0.4357025921344757,
+    "thumb": 37,
+    "opposite": 144,
+    "shared": 46,
+    "open_cells": 0,
+    "first_step": [
+      5,
+      7
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "bottle",
+    "model": "expanded",
+    "index": 40,
+    "score": 0.3102470636367798,
+    "thumb": 2,
+    "opposite": 268,
+    "shared": 77,
+    "open_cells": 1,
+    "first_step": [
+      8,
+      1
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "bottle",
+    "model": "expanded",
+    "index": 41,
+    "score": 0.2549082636833191,
+    "thumb": 62,
+    "opposite": 132,
+    "shared": 62,
+    "open_cells": 0,
+    "first_step": [
+      5,
+      6
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "bottle",
+    "model": "expanded",
+    "index": 42,
+    "score": 0.3736197054386139,
+    "thumb": 56,
+    "opposite": 151,
+    "shared": 46,
+    "open_cells": 0,
+    "first_step": [
+      5,
+      7
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "bottle",
+    "model": "expanded",
+    "index": 43,
+    "score": 0.2548983097076416,
+    "thumb": 63,
+    "opposite": 61,
+    "shared": 66,
+    "open_cells": 0,
+    "first_step": [
+      6,
+      7
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "bottle",
+    "model": "expanded",
+    "index": 45,
+    "score": 0.2528129518032074,
+    "thumb": 0,
+    "opposite": 187,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      2
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "bottle",
+    "model": "expanded",
+    "index": 47,
+    "score": 0.31358444690704346,
+    "thumb": 1,
+    "opposite": 214,
+    "shared": 38,
+    "open_cells": 69,
+    "first_step": [
+      8,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "bottle",
+    "model": "expanded",
+    "index": 51,
+    "score": 0.5767571926116943,
+    "thumb": 0,
+    "opposite": 145,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      2
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "bottle",
+    "model": "expanded",
+    "index": 52,
+    "score": 0.4167598783969879,
+    "thumb": 40,
+    "opposite": 223,
+    "shared": 55,
+    "open_cells": 0,
+    "first_step": [
+      5,
+      4
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "bottle",
+    "model": "expanded",
+    "index": 58,
+    "score": 0.3723525404930115,
+    "thumb": 108,
+    "opposite": 85,
+    "shared": 63,
+    "open_cells": 0,
+    "first_step": [
+      3,
+      8
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "bottle",
+    "model": "expanded",
+    "index": 61,
+    "score": 0.3080506920814514,
+    "thumb": 55,
+    "opposite": 115,
+    "shared": 33,
+    "open_cells": 0,
+    "first_step": [
+      5,
+      7
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "bottle",
+    "model": "expanded",
+    "index": 63,
+    "score": 0.2920050024986267,
+    "thumb": 59,
+    "opposite": 235,
+    "shared": 24,
+    "open_cells": 45,
+    "first_step": [
+      7,
+      0
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "tomato",
+    "model": "pilot",
+    "index": 3,
+    "score": 0.7408017516136169,
+    "thumb": 0,
+    "opposite": 288,
+    "shared": 21,
+    "open_cells": 0,
+    "first_step": [
+      9,
+      3
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "tomato",
+    "model": "pilot",
+    "index": 5,
+    "score": 0.7619534134864807,
+    "thumb": 0,
+    "opposite": 163,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      3
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "tomato",
+    "model": "pilot",
+    "index": 8,
+    "score": 0.8272676467895508,
+    "thumb": 6,
+    "opposite": 300,
+    "shared": 16,
+    "open_cells": 0,
+    "first_step": [
+      8,
+      3
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "tomato",
+    "model": "pilot",
+    "index": 10,
+    "score": 0.7756314873695374,
+    "thumb": 0,
+    "opposite": 169,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      4
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "tomato",
+    "model": "pilot",
+    "index": 12,
+    "score": 0.7943366169929504,
+    "thumb": 0,
+    "opposite": 360,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      1
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "tomato",
+    "model": "pilot",
+    "index": 14,
+    "score": 0.8177354335784912,
+    "thumb": 0,
+    "opposite": 267,
+    "shared": 20,
+    "open_cells": 0,
+    "first_step": [
+      9,
+      3
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "tomato",
+    "model": "pilot",
+    "index": 16,
+    "score": 0.8537974953651428,
+    "thumb": 14,
+    "opposite": 313,
+    "shared": 51,
+    "open_cells": 0,
+    "first_step": [
+      7,
+      2
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "tomato",
+    "model": "pilot",
+    "index": 17,
+    "score": 0.7864218950271606,
+    "thumb": 3,
+    "opposite": 259,
+    "shared": 24,
+    "open_cells": 0,
+    "first_step": [
+      8,
+      3
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "tomato",
+    "model": "pilot",
+    "index": 18,
+    "score": 0.8424884676933289,
+    "thumb": 102,
+    "opposite": 89,
+    "shared": 80,
+    "open_cells": 0,
+    "first_step": [
+      4,
+      7
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "tomato",
+    "model": "pilot",
+    "index": 21,
+    "score": 0.8004431128501892,
+    "thumb": 0,
+    "opposite": 359,
+    "shared": 0,
+    "open_cells": 1,
+    "first_step": [
+      null,
+      1
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "tomato",
+    "model": "pilot",
+    "index": 22,
+    "score": 0.7481168508529663,
+    "thumb": 0,
+    "opposite": 159,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      5
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "tomato",
+    "model": "pilot",
+    "index": 23,
+    "score": 0.7918042540550232,
+    "thumb": 0,
+    "opposite": 337,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      1
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "tomato",
+    "model": "pilot",
+    "index": 25,
+    "score": 0.7438565492630005,
+    "thumb": 3,
+    "opposite": 240,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      8,
+      3
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "tomato",
+    "model": "pilot",
+    "index": 27,
+    "score": 0.8296394944190979,
+    "thumb": 0,
+    "opposite": 231,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      3
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "tomato",
+    "model": "pilot",
+    "index": 28,
+    "score": 0.825395405292511,
+    "thumb": 34,
+    "opposite": 205,
+    "shared": 60,
+    "open_cells": 0,
+    "first_step": [
+      6,
+      4
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "tomato",
+    "model": "pilot",
+    "index": 29,
+    "score": 0.8709849119186401,
+    "thumb": 8,
+    "opposite": 222,
+    "shared": 92,
+    "open_cells": 0,
+    "first_step": [
+      8,
+      5
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "tomato",
+    "model": "pilot",
+    "index": 33,
+    "score": 0.7373707890510559,
+    "thumb": 2,
+    "opposite": 88,
+    "shared": 68,
+    "open_cells": 0,
+    "first_step": [
+      8,
+      6
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "tomato",
+    "model": "pilot",
+    "index": 34,
+    "score": 0.8747300505638123,
+    "thumb": 6,
+    "opposite": 246,
+    "shared": 84,
+    "open_cells": 0,
+    "first_step": [
+      8,
+      2
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "tomato",
+    "model": "pilot",
+    "index": 36,
+    "score": 0.7431735992431641,
+    "thumb": 0,
+    "opposite": 217,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      1
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "tomato",
+    "model": "pilot",
+    "index": 37,
+    "score": 0.8318356871604919,
+    "thumb": 21,
+    "opposite": 301,
+    "shared": 65,
+    "open_cells": 0,
+    "first_step": [
+      7,
+      3
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "tomato",
+    "model": "pilot",
+    "index": 39,
+    "score": 0.697307288646698,
+    "thumb": 0,
+    "opposite": 256,
+    "shared": 0,
+    "open_cells": 2,
+    "first_step": [
+      null,
+      1
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "tomato",
+    "model": "pilot",
+    "index": 41,
+    "score": 0.8166311383247375,
+    "thumb": 0,
+    "opposite": 126,
+    "shared": 9,
+    "open_cells": 0,
+    "first_step": [
+      10,
+      6
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "tomato",
+    "model": "pilot",
+    "index": 42,
+    "score": 0.7450395822525024,
+    "thumb": 0,
+    "opposite": 221,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      1
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "tomato",
+    "model": "pilot",
+    "index": 48,
+    "score": 0.7781695127487183,
+    "thumb": 76,
+    "opposite": 241,
+    "shared": 84,
+    "open_cells": 0,
+    "first_step": [
+      4,
+      5
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "tomato",
+    "model": "pilot",
+    "index": 49,
+    "score": 0.7250848412513733,
+    "thumb": 46,
+    "opposite": 207,
+    "shared": 46,
+    "open_cells": 0,
+    "first_step": [
+      5,
+      4
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "tomato",
+    "model": "pilot",
+    "index": 52,
+    "score": 0.7530157566070557,
+    "thumb": 7,
+    "opposite": 295,
+    "shared": 24,
+    "open_cells": 0,
+    "first_step": [
+      8,
+      2
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "tomato",
+    "model": "pilot",
+    "index": 55,
+    "score": 0.8413380980491638,
+    "thumb": 0,
+    "opposite": 236,
+    "shared": 1,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      2
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "tomato",
+    "model": "pilot",
+    "index": 58,
+    "score": 0.7354534268379211,
+    "thumb": 5,
+    "opposite": 216,
+    "shared": 97,
+    "open_cells": 0,
+    "first_step": [
+      8,
+      3
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "tomato",
+    "model": "pilot",
+    "index": 60,
+    "score": 0.8051196932792664,
+    "thumb": 30,
+    "opposite": 265,
+    "shared": 53,
+    "open_cells": 0,
+    "first_step": [
+      6,
+      3
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "tomato",
+    "model": "pilot",
+    "index": 61,
+    "score": 0.7738500237464905,
+    "thumb": 0,
+    "opposite": 243,
+    "shared": 23,
+    "open_cells": 0,
+    "first_step": [
+      9,
+      4
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "tomato",
+    "model": "pilot",
+    "index": 62,
+    "score": 0.7345975637435913,
+    "thumb": 35,
+    "opposite": 213,
+    "shared": 28,
+    "open_cells": 0,
+    "first_step": [
+      6,
+      4
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "tomato",
+    "model": "pilot",
+    "index": 63,
+    "score": 0.709063708782196,
+    "thumb": 0,
+    "opposite": 172,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      3
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "tomato",
+    "model": "expanded",
+    "index": 2,
+    "score": 0.6831389665603638,
+    "thumb": 0,
+    "opposite": 188,
+    "shared": 0,
+    "open_cells": 1,
+    "first_step": [
+      null,
+      1
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "tomato",
+    "model": "expanded",
+    "index": 5,
+    "score": 0.7872093319892883,
+    "thumb": 0,
+    "opposite": 223,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      1
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "tomato",
+    "model": "expanded",
+    "index": 8,
+    "score": 0.8072521686553955,
+    "thumb": 2,
+    "opposite": 291,
+    "shared": 2,
+    "open_cells": 0,
+    "first_step": [
+      9,
+      2
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "tomato",
+    "model": "expanded",
+    "index": 10,
+    "score": 0.7855249047279358,
+    "thumb": 0,
+    "opposite": 146,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      5
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "tomato",
+    "model": "expanded",
+    "index": 12,
+    "score": 0.7945556044578552,
+    "thumb": 0,
+    "opposite": 340,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      2
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "tomato",
+    "model": "expanded",
+    "index": 16,
+    "score": 0.833012044429779,
+    "thumb": 16,
+    "opposite": 247,
+    "shared": 36,
+    "open_cells": 0,
+    "first_step": [
+      7,
+      3
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "tomato",
+    "model": "expanded",
+    "index": 17,
+    "score": 0.7683013677597046,
+    "thumb": 19,
+    "opposite": 223,
+    "shared": 29,
+    "open_cells": 0,
+    "first_step": [
+      7,
+      4
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "tomato",
+    "model": "expanded",
+    "index": 21,
+    "score": 0.7260128259658813,
+    "thumb": 0,
+    "opposite": 345,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      1
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "tomato",
+    "model": "expanded",
+    "index": 22,
+    "score": 0.8155794143676758,
+    "thumb": 0,
+    "opposite": 161,
+    "shared": 1,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      4
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "tomato",
+    "model": "expanded",
+    "index": 24,
+    "score": 0.730359673500061,
+    "thumb": 25,
+    "opposite": 222,
+    "shared": 29,
+    "open_cells": 0,
+    "first_step": [
+      6,
+      4
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "tomato",
+    "model": "expanded",
+    "index": 25,
+    "score": 0.7223730683326721,
+    "thumb": 1,
+    "opposite": 219,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      3
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "tomato",
+    "model": "expanded",
+    "index": 27,
+    "score": 0.8219937086105347,
+    "thumb": 0,
+    "opposite": 265,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      2
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "tomato",
+    "model": "expanded",
+    "index": 28,
+    "score": 0.8323439359664917,
+    "thumb": 23,
+    "opposite": 222,
+    "shared": 40,
+    "open_cells": 0,
+    "first_step": [
+      7,
+      4
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "tomato",
+    "model": "expanded",
+    "index": 29,
+    "score": 0.8604598641395569,
+    "thumb": 12,
+    "opposite": 223,
+    "shared": 84,
+    "open_cells": 0,
+    "first_step": [
+      7,
+      4
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "tomato",
+    "model": "expanded",
+    "index": 30,
+    "score": 0.7371368408203125,
+    "thumb": 0,
+    "opposite": 218,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      3
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "tomato",
+    "model": "expanded",
+    "index": 31,
+    "score": 0.7050175070762634,
+    "thumb": 0,
+    "opposite": 93,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      6
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "tomato",
+    "model": "expanded",
+    "index": 33,
+    "score": 0.8479604125022888,
+    "thumb": 32,
+    "opposite": 129,
+    "shared": 76,
+    "open_cells": 0,
+    "first_step": [
+      7,
+      5
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "tomato",
+    "model": "expanded",
+    "index": 34,
+    "score": 0.813107430934906,
+    "thumb": 23,
+    "opposite": 239,
+    "shared": 86,
+    "open_cells": 0,
+    "first_step": [
+      6,
+      3
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "tomato",
+    "model": "expanded",
+    "index": 37,
+    "score": 0.7850245833396912,
+    "thumb": 74,
+    "opposite": 206,
+    "shared": 77,
+    "open_cells": 0,
+    "first_step": [
+      4,
+      5
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "tomato",
+    "model": "expanded",
+    "index": 38,
+    "score": 0.7926068902015686,
+    "thumb": 0,
+    "opposite": 367,
+    "shared": 7,
+    "open_cells": 0,
+    "first_step": [
+      10,
+      1
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "tomato",
+    "model": "expanded",
+    "index": 39,
+    "score": 0.7883151173591614,
+    "thumb": 0,
+    "opposite": 286,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      1
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "tomato",
+    "model": "expanded",
+    "index": 41,
+    "score": 0.7714956998825073,
+    "thumb": 0,
+    "opposite": 118,
+    "shared": 38,
+    "open_cells": 0,
+    "first_step": [
+      9,
+      5
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "tomato",
+    "model": "expanded",
+    "index": 42,
+    "score": 0.7298360466957092,
+    "thumb": 0,
+    "opposite": 243,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      1
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "tomato",
+    "model": "expanded",
+    "index": 48,
+    "score": 0.710864245891571,
+    "thumb": 67,
+    "opposite": 224,
+    "shared": 81,
+    "open_cells": 0,
+    "first_step": [
+      4,
+      5
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "tomato",
+    "model": "expanded",
+    "index": 49,
+    "score": 0.7647109627723694,
+    "thumb": 63,
+    "opposite": 200,
+    "shared": 49,
+    "open_cells": 0,
+    "first_step": [
+      4,
+      5
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "tomato",
+    "model": "expanded",
+    "index": 52,
+    "score": 0.7093580961227417,
+    "thumb": 0,
+    "opposite": 257,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      2
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "tomato",
+    "model": "expanded",
+    "index": 53,
+    "score": 0.7759805917739868,
+    "thumb": 0,
+    "opposite": 296,
+    "shared": 33,
+    "open_cells": 0,
+    "first_step": [
+      9,
+      3
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "tomato",
+    "model": "expanded",
+    "index": 55,
+    "score": 0.8339315056800842,
+    "thumb": 0,
+    "opposite": 262,
+    "shared": 2,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      2
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "tomato",
+    "model": "expanded",
+    "index": 58,
+    "score": 0.8147876262664795,
+    "thumb": 19,
+    "opposite": 239,
+    "shared": 95,
+    "open_cells": 0,
+    "first_step": [
+      7,
+      3
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "tomato",
+    "model": "expanded",
+    "index": 60,
+    "score": 0.7395586967468262,
+    "thumb": 53,
+    "opposite": 193,
+    "shared": 46,
+    "open_cells": 0,
+    "first_step": [
+      5,
+      4
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "tomato",
+    "model": "expanded",
+    "index": 61,
+    "score": 0.7773147225379944,
+    "thumb": 3,
+    "opposite": 176,
+    "shared": 53,
+    "open_cells": 0,
+    "first_step": [
+      8,
+      5
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "tomato",
+    "model": "expanded",
+    "index": 63,
+    "score": 0.8452686071395874,
+    "thumb": 0,
+    "opposite": 186,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      4
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato5",
+    "model": "pilot",
+    "index": 1,
+    "score": 0.8882626891136169,
+    "thumb": 5,
+    "opposite": 197,
+    "shared": 81,
+    "open_cells": 0,
+    "first_step": [
+      8,
+      5
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "potato5",
+    "model": "pilot",
+    "index": 2,
+    "score": 0.6311367154121399,
+    "thumb": 0,
+    "opposite": 310,
+    "shared": 0,
+    "open_cells": 29,
+    "first_step": [
+      null,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato5",
+    "model": "pilot",
+    "index": 3,
+    "score": 0.5314520001411438,
+    "thumb": 7,
+    "opposite": 259,
+    "shared": 97,
+    "open_cells": 0,
+    "first_step": [
+      8,
+      2
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "potato5",
+    "model": "pilot",
+    "index": 6,
+    "score": 0.6755720376968384,
+    "thumb": 0,
+    "opposite": 108,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      3
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato5",
+    "model": "pilot",
+    "index": 8,
+    "score": 0.7707269191741943,
+    "thumb": 0,
+    "opposite": 252,
+    "shared": 1,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      2
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato5",
+    "model": "pilot",
+    "index": 9,
+    "score": 0.579796314239502,
+    "thumb": 0,
+    "opposite": 185,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      1
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato5",
+    "model": "pilot",
+    "index": 12,
+    "score": 0.6964492797851562,
+    "thumb": 0,
+    "opposite": 259,
+    "shared": 0,
+    "open_cells": 4,
+    "first_step": [
+      null,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato5",
+    "model": "pilot",
+    "index": 13,
+    "score": 0.5143755674362183,
+    "thumb": 78,
+    "opposite": 243,
+    "shared": 72,
+    "open_cells": 0,
+    "first_step": [
+      4,
+      4
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "potato5",
+    "model": "pilot",
+    "index": 14,
+    "score": 0.5132205486297607,
+    "thumb": 0,
+    "opposite": 302,
+    "shared": 0,
+    "open_cells": 71,
+    "first_step": [
+      null,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato5",
+    "model": "pilot",
+    "index": 15,
+    "score": 0.6942587494850159,
+    "thumb": 0,
+    "opposite": 238,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      2
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato5",
+    "model": "pilot",
+    "index": 22,
+    "score": 0.6404943466186523,
+    "thumb": 2,
+    "opposite": 289,
+    "shared": 83,
+    "open_cells": 0,
+    "first_step": [
+      8,
+      2
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato5",
+    "model": "pilot",
+    "index": 23,
+    "score": 0.5656257271766663,
+    "thumb": 5,
+    "opposite": 318,
+    "shared": 12,
+    "open_cells": 0,
+    "first_step": [
+      8,
+      1
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "potato5",
+    "model": "pilot",
+    "index": 24,
+    "score": 0.6323747634887695,
+    "thumb": 0,
+    "opposite": 261,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      4
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato5",
+    "model": "pilot",
+    "index": 28,
+    "score": 0.6927791833877563,
+    "thumb": 0,
+    "opposite": 196,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      2
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato5",
+    "model": "pilot",
+    "index": 30,
+    "score": 0.7784724831581116,
+    "thumb": 0,
+    "opposite": 199,
+    "shared": 46,
+    "open_cells": 0,
+    "first_step": [
+      8,
+      4
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato5",
+    "model": "pilot",
+    "index": 31,
+    "score": 0.597095787525177,
+    "thumb": 81,
+    "opposite": 90,
+    "shared": 32,
+    "open_cells": 0,
+    "first_step": [
+      4,
+      7
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "potato5",
+    "model": "pilot",
+    "index": 33,
+    "score": 0.6882649660110474,
+    "thumb": 0,
+    "opposite": 218,
+    "shared": 3,
+    "open_cells": 0,
+    "first_step": [
+      11,
+      3
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato5",
+    "model": "pilot",
+    "index": 35,
+    "score": 0.6260313391685486,
+    "thumb": 0,
+    "opposite": 315,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      2
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato5",
+    "model": "pilot",
+    "index": 39,
+    "score": 0.5959471464157104,
+    "thumb": 0,
+    "opposite": 230,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      1
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato5",
+    "model": "pilot",
+    "index": 40,
+    "score": 0.6820474863052368,
+    "thumb": 4,
+    "opposite": 240,
+    "shared": 22,
+    "open_cells": 0,
+    "first_step": [
+      8,
+      4
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "potato5",
+    "model": "pilot",
+    "index": 41,
+    "score": 0.7323833107948303,
+    "thumb": 0,
+    "opposite": 238,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      2
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato5",
+    "model": "pilot",
+    "index": 42,
+    "score": 0.7635960578918457,
+    "thumb": 0,
+    "opposite": 212,
+    "shared": 6,
+    "open_cells": 0,
+    "first_step": [
+      9,
+      5
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato5",
+    "model": "pilot",
+    "index": 46,
+    "score": 0.6140713095664978,
+    "thumb": 0,
+    "opposite": 346,
+    "shared": 0,
+    "open_cells": 60,
+    "first_step": [
+      null,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato5",
+    "model": "pilot",
+    "index": 48,
+    "score": 0.7349110841751099,
+    "thumb": 10,
+    "opposite": 246,
+    "shared": 14,
+    "open_cells": 0,
+    "first_step": [
+      7,
+      4
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "potato5",
+    "model": "pilot",
+    "index": 50,
+    "score": 0.6940169930458069,
+    "thumb": 0,
+    "opposite": 205,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      1
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato5",
+    "model": "pilot",
+    "index": 51,
+    "score": 0.6009177565574646,
+    "thumb": 41,
+    "opposite": 218,
+    "shared": 31,
+    "open_cells": 0,
+    "first_step": [
+      5,
+      4
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "potato5",
+    "model": "pilot",
+    "index": 52,
+    "score": 0.6573665142059326,
+    "thumb": 0,
+    "opposite": 372,
+    "shared": 0,
+    "open_cells": 30,
+    "first_step": [
+      null,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato5",
+    "model": "pilot",
+    "index": 54,
+    "score": 0.654580295085907,
+    "thumb": 0,
+    "opposite": 319,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      1
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato5",
+    "model": "pilot",
+    "index": 56,
+    "score": 0.6064937710762024,
+    "thumb": 0,
+    "opposite": 358,
+    "shared": 0,
+    "open_cells": 22,
+    "first_step": [
+      null,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato5",
+    "model": "pilot",
+    "index": 57,
+    "score": 0.8044482469558716,
+    "thumb": 3,
+    "opposite": 160,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      8,
+      5
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "potato5",
+    "model": "pilot",
+    "index": 61,
+    "score": 0.6877807378768921,
+    "thumb": 7,
+    "opposite": 74,
+    "shared": 71,
+    "open_cells": 0,
+    "first_step": [
+      7,
+      7
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "potato5",
+    "model": "pilot",
+    "index": 62,
+    "score": 0.7330412268638611,
+    "thumb": 20,
+    "opposite": 264,
+    "shared": 41,
+    "open_cells": 0,
+    "first_step": [
+      7,
+      3
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "potato5",
+    "model": "expanded",
+    "index": 1,
+    "score": 0.8234067559242249,
+    "thumb": 0,
+    "opposite": 229,
+    "shared": 48,
+    "open_cells": 0,
+    "first_step": [
+      8,
+      4
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato5",
+    "model": "expanded",
+    "index": 2,
+    "score": 0.6729370355606079,
+    "thumb": 0,
+    "opposite": 284,
+    "shared": 0,
+    "open_cells": 7,
+    "first_step": [
+      null,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato5",
+    "model": "expanded",
+    "index": 6,
+    "score": 0.645236611366272,
+    "thumb": 0,
+    "opposite": 120,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      3
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato5",
+    "model": "expanded",
+    "index": 7,
+    "score": 0.5675033926963806,
+    "thumb": 0,
+    "opposite": 146,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      4
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato5",
+    "model": "expanded",
+    "index": 8,
+    "score": 0.6534239053726196,
+    "thumb": 1,
+    "opposite": 246,
+    "shared": 2,
+    "open_cells": 0,
+    "first_step": [
+      9,
+      3
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato5",
+    "model": "expanded",
+    "index": 9,
+    "score": 0.603322446346283,
+    "thumb": 0,
+    "opposite": 168,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      1
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato5",
+    "model": "expanded",
+    "index": 12,
+    "score": 0.6931775212287903,
+    "thumb": 0,
+    "opposite": 231,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      1
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato5",
+    "model": "expanded",
+    "index": 15,
+    "score": 0.7446662783622742,
+    "thumb": 0,
+    "opposite": 265,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      3
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato5",
+    "model": "expanded",
+    "index": 16,
+    "score": 0.536538302898407,
+    "thumb": 0,
+    "opposite": 148,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      1
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato5",
+    "model": "expanded",
+    "index": 17,
+    "score": 0.508576512336731,
+    "thumb": 0,
+    "opposite": 399,
+    "shared": 9,
+    "open_cells": 7,
+    "first_step": [
+      10,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato5",
+    "model": "expanded",
+    "index": 21,
+    "score": 0.5660712122917175,
+    "thumb": 0,
+    "opposite": 341,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      1
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato5",
+    "model": "expanded",
+    "index": 22,
+    "score": 0.7518185973167419,
+    "thumb": 0,
+    "opposite": 303,
+    "shared": 67,
+    "open_cells": 0,
+    "first_step": [
+      8,
+      3
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato5",
+    "model": "expanded",
+    "index": 23,
+    "score": 0.6032091975212097,
+    "thumb": 26,
+    "opposite": 229,
+    "shared": 9,
+    "open_cells": 0,
+    "first_step": [
+      6,
+      4
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "potato5",
+    "model": "expanded",
+    "index": 24,
+    "score": 0.8204013705253601,
+    "thumb": 12,
+    "opposite": 209,
+    "shared": 29,
+    "open_cells": 0,
+    "first_step": [
+      7,
+      5
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "potato5",
+    "model": "expanded",
+    "index": 28,
+    "score": 0.6887031197547913,
+    "thumb": 0,
+    "opposite": 255,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      2
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato5",
+    "model": "expanded",
+    "index": 30,
+    "score": 0.6459589004516602,
+    "thumb": 13,
+    "opposite": 186,
+    "shared": 56,
+    "open_cells": 0,
+    "first_step": [
+      7,
+      4
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "potato5",
+    "model": "expanded",
+    "index": 33,
+    "score": 0.7622678279876709,
+    "thumb": 0,
+    "opposite": 223,
+    "shared": 8,
+    "open_cells": 0,
+    "first_step": [
+      9,
+      4
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato5",
+    "model": "expanded",
+    "index": 34,
+    "score": 0.6654444932937622,
+    "thumb": 19,
+    "opposite": 249,
+    "shared": 16,
+    "open_cells": 0,
+    "first_step": [
+      7,
+      3
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "potato5",
+    "model": "expanded",
+    "index": 35,
+    "score": 0.5780842900276184,
+    "thumb": 0,
+    "opposite": 353,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      1
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato5",
+    "model": "expanded",
+    "index": 38,
+    "score": 0.6788748502731323,
+    "thumb": 0,
+    "opposite": 236,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      4
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato5",
+    "model": "expanded",
+    "index": 39,
+    "score": 0.6481994390487671,
+    "thumb": 0,
+    "opposite": 185,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      1
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato5",
+    "model": "expanded",
+    "index": 40,
+    "score": 0.6218593716621399,
+    "thumb": 10,
+    "opposite": 230,
+    "shared": 24,
+    "open_cells": 0,
+    "first_step": [
+      7,
+      3
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "potato5",
+    "model": "expanded",
+    "index": 41,
+    "score": 0.6872331500053406,
+    "thumb": 0,
+    "opposite": 245,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      2
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato5",
+    "model": "expanded",
+    "index": 42,
+    "score": 0.710483193397522,
+    "thumb": 4,
+    "opposite": 208,
+    "shared": 9,
+    "open_cells": 0,
+    "first_step": [
+      8,
+      4
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "potato5",
+    "model": "expanded",
+    "index": 45,
+    "score": 0.5943145751953125,
+    "thumb": 0,
+    "opposite": 259,
+    "shared": 3,
+    "open_cells": 6,
+    "first_step": [
+      11,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato5",
+    "model": "expanded",
+    "index": 46,
+    "score": 0.6500096321105957,
+    "thumb": 0,
+    "opposite": 322,
+    "shared": 3,
+    "open_cells": 9,
+    "first_step": [
+      10,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato5",
+    "model": "expanded",
+    "index": 50,
+    "score": 0.7135829329490662,
+    "thumb": 0,
+    "opposite": 219,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      1
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato5",
+    "model": "expanded",
+    "index": 52,
+    "score": 0.6777977347373962,
+    "thumb": 0,
+    "opposite": 317,
+    "shared": 0,
+    "open_cells": 9,
+    "first_step": [
+      null,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato5",
+    "model": "expanded",
+    "index": 56,
+    "score": 0.6596311926841736,
+    "thumb": 0,
+    "opposite": 335,
+    "shared": 0,
+    "open_cells": 2,
+    "first_step": [
+      null,
+      1
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato5",
+    "model": "expanded",
+    "index": 58,
+    "score": 0.565835177898407,
+    "thumb": 18,
+    "opposite": 288,
+    "shared": 40,
+    "open_cells": 0,
+    "first_step": [
+      7,
+      2
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "potato5",
+    "model": "expanded",
+    "index": 61,
+    "score": 0.7192564010620117,
+    "thumb": 8,
+    "opposite": 34,
+    "shared": 41,
+    "open_cells": 0,
+    "first_step": [
+      7,
+      7
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "potato5",
+    "model": "expanded",
+    "index": 63,
+    "score": 0.5917688012123108,
+    "thumb": 0,
+    "opposite": 289,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      1
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato6",
+    "model": "pilot",
+    "index": 1,
+    "score": 0.8754744529724121,
+    "thumb": 13,
+    "opposite": 196,
+    "shared": 88,
+    "open_cells": 0,
+    "first_step": [
+      7,
+      5
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "potato6",
+    "model": "pilot",
+    "index": 2,
+    "score": 0.5891315937042236,
+    "thumb": 0,
+    "opposite": 323,
+    "shared": 0,
+    "open_cells": 48,
+    "first_step": [
+      null,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato6",
+    "model": "pilot",
+    "index": 6,
+    "score": 0.5672067403793335,
+    "thumb": 0,
+    "opposite": 87,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      3
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato6",
+    "model": "pilot",
+    "index": 8,
+    "score": 0.7846423983573914,
+    "thumb": 0,
+    "opposite": 235,
+    "shared": 1,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      2
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato6",
+    "model": "pilot",
+    "index": 9,
+    "score": 0.5497034192085266,
+    "thumb": 0,
+    "opposite": 196,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      1
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato6",
+    "model": "pilot",
+    "index": 10,
+    "score": 0.5805182456970215,
+    "thumb": 0,
+    "opposite": 83,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      7
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato6",
+    "model": "pilot",
+    "index": 12,
+    "score": 0.6857048869132996,
+    "thumb": 0,
+    "opposite": 274,
+    "shared": 0,
+    "open_cells": 10,
+    "first_step": [
+      null,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato6",
+    "model": "pilot",
+    "index": 14,
+    "score": 0.5530219078063965,
+    "thumb": 0,
+    "opposite": 271,
+    "shared": 0,
+    "open_cells": 61,
+    "first_step": [
+      null,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato6",
+    "model": "pilot",
+    "index": 15,
+    "score": 0.6910626888275146,
+    "thumb": 0,
+    "opposite": 214,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      2
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato6",
+    "model": "pilot",
+    "index": 21,
+    "score": 0.5321304202079773,
+    "thumb": 0,
+    "opposite": 345,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      1
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato6",
+    "model": "pilot",
+    "index": 22,
+    "score": 0.5913202166557312,
+    "thumb": 7,
+    "opposite": 286,
+    "shared": 95,
+    "open_cells": 0,
+    "first_step": [
+      8,
+      2
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "potato6",
+    "model": "pilot",
+    "index": 23,
+    "score": 0.6306805610656738,
+    "thumb": 4,
+    "opposite": 322,
+    "shared": 11,
+    "open_cells": 0,
+    "first_step": [
+      8,
+      1
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "potato6",
+    "model": "pilot",
+    "index": 24,
+    "score": 0.5794012546539307,
+    "thumb": 0,
+    "opposite": 242,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      3
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato6",
+    "model": "pilot",
+    "index": 28,
+    "score": 0.6010904312133789,
+    "thumb": 0,
+    "opposite": 205,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      1
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato6",
+    "model": "pilot",
+    "index": 30,
+    "score": 0.7679916024208069,
+    "thumb": 3,
+    "opposite": 201,
+    "shared": 56,
+    "open_cells": 0,
+    "first_step": [
+      8,
+      4
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "potato6",
+    "model": "pilot",
+    "index": 31,
+    "score": 0.6251784563064575,
+    "thumb": 62,
+    "opposite": 143,
+    "shared": 31,
+    "open_cells": 0,
+    "first_step": [
+      5,
+      6
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "potato6",
+    "model": "pilot",
+    "index": 32,
+    "score": 0.6699188351631165,
+    "thumb": 13,
+    "opposite": 184,
+    "shared": 7,
+    "open_cells": 0,
+    "first_step": [
+      7,
+      4
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "potato6",
+    "model": "pilot",
+    "index": 33,
+    "score": 0.6329764723777771,
+    "thumb": 0,
+    "opposite": 229,
+    "shared": 2,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      3
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato6",
+    "model": "pilot",
+    "index": 35,
+    "score": 0.6099978685379028,
+    "thumb": 0,
+    "opposite": 309,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      1
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato6",
+    "model": "pilot",
+    "index": 38,
+    "score": 0.5970834493637085,
+    "thumb": 0,
+    "opposite": 254,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      3
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato6",
+    "model": "pilot",
+    "index": 39,
+    "score": 0.6161502599716187,
+    "thumb": 0,
+    "opposite": 206,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      1
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato6",
+    "model": "pilot",
+    "index": 40,
+    "score": 0.7430805563926697,
+    "thumb": 1,
+    "opposite": 252,
+    "shared": 12,
+    "open_cells": 0,
+    "first_step": [
+      9,
+      3
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato6",
+    "model": "pilot",
+    "index": 41,
+    "score": 0.7931442856788635,
+    "thumb": 0,
+    "opposite": 233,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      2
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato6",
+    "model": "pilot",
+    "index": 42,
+    "score": 0.713331401348114,
+    "thumb": 0,
+    "opposite": 204,
+    "shared": 2,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      5
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato6",
+    "model": "pilot",
+    "index": 48,
+    "score": 0.5901250243186951,
+    "thumb": 61,
+    "opposite": 156,
+    "shared": 33,
+    "open_cells": 0,
+    "first_step": [
+      5,
+      6
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "potato6",
+    "model": "pilot",
+    "index": 50,
+    "score": 0.6141467094421387,
+    "thumb": 0,
+    "opposite": 210,
+    "shared": 0,
+    "open_cells": 2,
+    "first_step": [
+      null,
+      1
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato6",
+    "model": "pilot",
+    "index": 51,
+    "score": 0.6871721148490906,
+    "thumb": 40,
+    "opposite": 186,
+    "shared": 28,
+    "open_cells": 0,
+    "first_step": [
+      5,
+      4
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "potato6",
+    "model": "pilot",
+    "index": 52,
+    "score": 0.6154547333717346,
+    "thumb": 0,
+    "opposite": 336,
+    "shared": 0,
+    "open_cells": 24,
+    "first_step": [
+      null,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato6",
+    "model": "pilot",
+    "index": 54,
+    "score": 0.6831037402153015,
+    "thumb": 0,
+    "opposite": 298,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      1
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato6",
+    "model": "pilot",
+    "index": 57,
+    "score": 0.8094075918197632,
+    "thumb": 9,
+    "opposite": 151,
+    "shared": 3,
+    "open_cells": 0,
+    "first_step": [
+      7,
+      5
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "potato6",
+    "model": "pilot",
+    "index": 61,
+    "score": 0.6680657863616943,
+    "thumb": 8,
+    "opposite": 89,
+    "shared": 68,
+    "open_cells": 0,
+    "first_step": [
+      7,
+      7
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "potato6",
+    "model": "pilot",
+    "index": 62,
+    "score": 0.6810142993927002,
+    "thumb": 39,
+    "opposite": 208,
+    "shared": 43,
+    "open_cells": 0,
+    "first_step": [
+      6,
+      4
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "potato6",
+    "model": "expanded",
+    "index": 0,
+    "score": 0.4822961091995239,
+    "thumb": 179,
+    "opposite": 70,
+    "shared": 70,
+    "open_cells": 0,
+    "first_step": [
+      3,
+      8
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "potato6",
+    "model": "expanded",
+    "index": 1,
+    "score": 0.870195209980011,
+    "thumb": 6,
+    "opposite": 208,
+    "shared": 67,
+    "open_cells": 0,
+    "first_step": [
+      8,
+      5
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "potato6",
+    "model": "expanded",
+    "index": 2,
+    "score": 0.6433526277542114,
+    "thumb": 0,
+    "opposite": 281,
+    "shared": 0,
+    "open_cells": 13,
+    "first_step": [
+      null,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato6",
+    "model": "expanded",
+    "index": 6,
+    "score": 0.6485329866409302,
+    "thumb": 0,
+    "opposite": 122,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      3
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato6",
+    "model": "expanded",
+    "index": 8,
+    "score": 0.6652541756629944,
+    "thumb": 7,
+    "opposite": 243,
+    "shared": 5,
+    "open_cells": 0,
+    "first_step": [
+      7,
+      3
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "potato6",
+    "model": "expanded",
+    "index": 9,
+    "score": 0.567994236946106,
+    "thumb": 0,
+    "opposite": 176,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      1
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato6",
+    "model": "expanded",
+    "index": 12,
+    "score": 0.6888291239738464,
+    "thumb": 0,
+    "opposite": 245,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      1
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato6",
+    "model": "expanded",
+    "index": 15,
+    "score": 0.7565664649009705,
+    "thumb": 0,
+    "opposite": 243,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      3
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato6",
+    "model": "expanded",
+    "index": 16,
+    "score": 0.5143546462059021,
+    "thumb": 0,
+    "opposite": 163,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      1
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato6",
+    "model": "expanded",
+    "index": 21,
+    "score": 0.6858717799186707,
+    "thumb": 0,
+    "opposite": 303,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      2
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato6",
+    "model": "expanded",
+    "index": 22,
+    "score": 0.6992813944816589,
+    "thumb": 3,
+    "opposite": 296,
+    "shared": 76,
+    "open_cells": 0,
+    "first_step": [
+      8,
+      2
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "potato6",
+    "model": "expanded",
+    "index": 23,
+    "score": 0.6173491477966309,
+    "thumb": 18,
+    "opposite": 215,
+    "shared": 3,
+    "open_cells": 0,
+    "first_step": [
+      7,
+      4
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "potato6",
+    "model": "expanded",
+    "index": 24,
+    "score": 0.77079838514328,
+    "thumb": 19,
+    "opposite": 207,
+    "shared": 34,
+    "open_cells": 0,
+    "first_step": [
+      7,
+      5
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "potato6",
+    "model": "expanded",
+    "index": 27,
+    "score": 0.5069806575775146,
+    "thumb": 40,
+    "opposite": 263,
+    "shared": 49,
+    "open_cells": 0,
+    "first_step": [
+      5,
+      3
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "potato6",
+    "model": "expanded",
+    "index": 28,
+    "score": 0.5856893062591553,
+    "thumb": 0,
+    "opposite": 319,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      1
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato6",
+    "model": "expanded",
+    "index": 30,
+    "score": 0.5986272692680359,
+    "thumb": 3,
+    "opposite": 179,
+    "shared": 37,
+    "open_cells": 0,
+    "first_step": [
+      8,
+      4
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "potato6",
+    "model": "expanded",
+    "index": 33,
+    "score": 0.7433865070343018,
+    "thumb": 0,
+    "opposite": 228,
+    "shared": 8,
+    "open_cells": 0,
+    "first_step": [
+      9,
+      4
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato6",
+    "model": "expanded",
+    "index": 34,
+    "score": 0.5773848295211792,
+    "thumb": 2,
+    "opposite": 323,
+    "shared": 3,
+    "open_cells": 0,
+    "first_step": [
+      9,
+      1
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato6",
+    "model": "expanded",
+    "index": 38,
+    "score": 0.6168428659439087,
+    "thumb": 0,
+    "opposite": 205,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      4
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato6",
+    "model": "expanded",
+    "index": 39,
+    "score": 0.6213384866714478,
+    "thumb": 0,
+    "opposite": 204,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      1
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato6",
+    "model": "expanded",
+    "index": 40,
+    "score": 0.6265471577644348,
+    "thumb": 13,
+    "opposite": 215,
+    "shared": 25,
+    "open_cells": 0,
+    "first_step": [
+      7,
+      4
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "potato6",
+    "model": "expanded",
+    "index": 41,
+    "score": 0.7548956274986267,
+    "thumb": 0,
+    "opposite": 239,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      2
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato6",
+    "model": "expanded",
+    "index": 42,
+    "score": 0.7492766976356506,
+    "thumb": 36,
+    "opposite": 158,
+    "shared": 37,
+    "open_cells": 0,
+    "first_step": [
+      6,
+      6
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "potato6",
+    "model": "expanded",
+    "index": 46,
+    "score": 0.5773906111717224,
+    "thumb": 0,
+    "opposite": 331,
+    "shared": 6,
+    "open_cells": 11,
+    "first_step": [
+      10,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato6",
+    "model": "expanded",
+    "index": 50,
+    "score": 0.7219616174697876,
+    "thumb": 0,
+    "opposite": 223,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      1
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato6",
+    "model": "expanded",
+    "index": 51,
+    "score": 0.6237954497337341,
+    "thumb": 51,
+    "opposite": 172,
+    "shared": 25,
+    "open_cells": 0,
+    "first_step": [
+      5,
+      4
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "potato6",
+    "model": "expanded",
+    "index": 52,
+    "score": 0.6751127243041992,
+    "thumb": 0,
+    "opposite": 302,
+    "shared": 0,
+    "open_cells": 19,
+    "first_step": [
+      null,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato6",
+    "model": "expanded",
+    "index": 56,
+    "score": 0.6308251023292542,
+    "thumb": 0,
+    "opposite": 325,
+    "shared": 0,
+    "open_cells": 2,
+    "first_step": [
+      null,
+      1
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "potato6",
+    "model": "expanded",
+    "index": 58,
+    "score": 0.5841308832168579,
+    "thumb": 32,
+    "opposite": 260,
+    "shared": 45,
+    "open_cells": 0,
+    "first_step": [
+      6,
+      3
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "potato6",
+    "model": "expanded",
+    "index": 61,
+    "score": 0.6663594245910645,
+    "thumb": 4,
+    "opposite": 39,
+    "shared": 41,
+    "open_cells": 0,
+    "first_step": [
+      7,
+      7
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "potato6",
+    "model": "expanded",
+    "index": 62,
+    "score": 0.6326858997344971,
+    "thumb": 23,
+    "opposite": 236,
+    "shared": 34,
+    "open_cells": 0,
+    "first_step": [
+      7,
+      3
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "potato6",
+    "model": "expanded",
+    "index": 63,
+    "score": 0.6235038042068481,
+    "thumb": 0,
+    "opposite": 301,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      1
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup5",
+    "model": "pilot",
+    "index": 1,
+    "score": 0.41151168942451477,
+    "thumb": 0,
+    "opposite": 191,
+    "shared": 21,
+    "open_cells": 0,
+    "first_step": [
+      9,
+      4
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup5",
+    "model": "pilot",
+    "index": 2,
+    "score": 0.503717303276062,
+    "thumb": 0,
+    "opposite": 563,
+    "shared": 0,
+    "open_cells": 154,
+    "first_step": [
+      null,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup5",
+    "model": "pilot",
+    "index": 4,
+    "score": 0.5063530206680298,
+    "thumb": 0,
+    "opposite": 698,
+    "shared": 7,
+    "open_cells": 308,
+    "first_step": [
+      12,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup5",
+    "model": "pilot",
+    "index": 5,
+    "score": 0.45762068033218384,
+    "thumb": 2,
+    "opposite": 1038,
+    "shared": 35,
+    "open_cells": 524,
+    "first_step": [
+      11,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup5",
+    "model": "pilot",
+    "index": 8,
+    "score": 0.4006185233592987,
+    "thumb": 0,
+    "opposite": 768,
+    "shared": 7,
+    "open_cells": 389,
+    "first_step": [
+      11,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup5",
+    "model": "pilot",
+    "index": 9,
+    "score": 0.7293781638145447,
+    "thumb": 0,
+    "opposite": 310,
+    "shared": 0,
+    "open_cells": 96,
+    "first_step": [
+      null,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup5",
+    "model": "pilot",
+    "index": 10,
+    "score": 0.45587611198425293,
+    "thumb": 0,
+    "opposite": 147,
+    "shared": 16,
+    "open_cells": 0,
+    "first_step": [
+      9,
+      2
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup5",
+    "model": "pilot",
+    "index": 11,
+    "score": 0.39221447706222534,
+    "thumb": 0,
+    "opposite": 30,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      5
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup5",
+    "model": "pilot",
+    "index": 12,
+    "score": 0.5913474559783936,
+    "thumb": 0,
+    "opposite": 564,
+    "shared": 0,
+    "open_cells": 174,
+    "first_step": [
+      null,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup5",
+    "model": "pilot",
+    "index": 14,
+    "score": 0.6199929714202881,
+    "thumb": 0,
+    "opposite": 312,
+    "shared": 0,
+    "open_cells": 160,
+    "first_step": [
+      null,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup5",
+    "model": "pilot",
+    "index": 16,
+    "score": 0.5514385104179382,
+    "thumb": 0,
+    "opposite": 0,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      null
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup5",
+    "model": "pilot",
+    "index": 19,
+    "score": 0.496681272983551,
+    "thumb": 0,
+    "opposite": 393,
+    "shared": 0,
+    "open_cells": 135,
+    "first_step": [
+      null,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup5",
+    "model": "pilot",
+    "index": 20,
+    "score": 0.5142003297805786,
+    "thumb": 0,
+    "opposite": 679,
+    "shared": 2,
+    "open_cells": 290,
+    "first_step": [
+      null,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup5",
+    "model": "pilot",
+    "index": 23,
+    "score": 0.40166157484054565,
+    "thumb": 7,
+    "opposite": 861,
+    "shared": 50,
+    "open_cells": 444,
+    "first_step": [
+      8,
+      0
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "cup5",
+    "model": "pilot",
+    "index": 26,
+    "score": 0.4220721423625946,
+    "thumb": 0,
+    "opposite": 0,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      null
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup5",
+    "model": "pilot",
+    "index": 31,
+    "score": 0.5885574221611023,
+    "thumb": 15,
+    "opposite": 345,
+    "shared": 84,
+    "open_cells": 0,
+    "first_step": [
+      7,
+      2
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "cup5",
+    "model": "pilot",
+    "index": 32,
+    "score": 0.4854716956615448,
+    "thumb": 18,
+    "opposite": 1041,
+    "shared": 42,
+    "open_cells": 552,
+    "first_step": [
+      11,
+      0
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "cup5",
+    "model": "pilot",
+    "index": 34,
+    "score": 0.40313348174095154,
+    "thumb": 0,
+    "opposite": 834,
+    "shared": 16,
+    "open_cells": 423,
+    "first_step": [
+      11,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup5",
+    "model": "pilot",
+    "index": 35,
+    "score": 0.4547490179538727,
+    "thumb": 13,
+    "opposite": 1241,
+    "shared": 48,
+    "open_cells": 636,
+    "first_step": [
+      10,
+      0
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "cup5",
+    "model": "pilot",
+    "index": 36,
+    "score": 0.4437568485736847,
+    "thumb": 35,
+    "opposite": 583,
+    "shared": 32,
+    "open_cells": 0,
+    "first_step": [
+      7,
+      2
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "cup5",
+    "model": "pilot",
+    "index": 39,
+    "score": 0.6967248916625977,
+    "thumb": 0,
+    "opposite": 198,
+    "shared": 0,
+    "open_cells": 41,
+    "first_step": [
+      null,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup5",
+    "model": "pilot",
+    "index": 44,
+    "score": 0.38481414318084717,
+    "thumb": 0,
+    "opposite": 719,
+    "shared": 39,
+    "open_cells": 336,
+    "first_step": [
+      10,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup5",
+    "model": "pilot",
+    "index": 46,
+    "score": 0.5311427712440491,
+    "thumb": 0,
+    "opposite": 584,
+    "shared": 3,
+    "open_cells": 180,
+    "first_step": [
+      10,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup5",
+    "model": "pilot",
+    "index": 47,
+    "score": 0.6519400477409363,
+    "thumb": 0,
+    "opposite": 423,
+    "shared": 9,
+    "open_cells": 88,
+    "first_step": [
+      11,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup5",
+    "model": "pilot",
+    "index": 50,
+    "score": 0.6411387324333191,
+    "thumb": 0,
+    "opposite": 420,
+    "shared": 0,
+    "open_cells": 178,
+    "first_step": [
+      null,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup5",
+    "model": "pilot",
+    "index": 51,
+    "score": 0.3999091684818268,
+    "thumb": 6,
+    "opposite": 600,
+    "shared": 62,
+    "open_cells": 50,
+    "first_step": [
+      9,
+      0
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "cup5",
+    "model": "pilot",
+    "index": 52,
+    "score": 0.3885227143764496,
+    "thumb": 2,
+    "opposite": 927,
+    "shared": 22,
+    "open_cells": 396,
+    "first_step": [
+      11,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup5",
+    "model": "pilot",
+    "index": 53,
+    "score": 0.36878934502601624,
+    "thumb": 0,
+    "opposite": 1092,
+    "shared": 23,
+    "open_cells": 543,
+    "first_step": [
+      11,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup5",
+    "model": "pilot",
+    "index": 55,
+    "score": 0.411442369222641,
+    "thumb": 0,
+    "opposite": 617,
+    "shared": 0,
+    "open_cells": 276,
+    "first_step": [
+      null,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup5",
+    "model": "pilot",
+    "index": 56,
+    "score": 0.39959537982940674,
+    "thumb": 0,
+    "opposite": 893,
+    "shared": 11,
+    "open_cells": 311,
+    "first_step": [
+      12,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup5",
+    "model": "pilot",
+    "index": 58,
+    "score": 0.3655258119106293,
+    "thumb": 8,
+    "opposite": 1039,
+    "shared": 39,
+    "open_cells": 540,
+    "first_step": [
+      10,
+      0
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "cup5",
+    "model": "pilot",
+    "index": 61,
+    "score": 0.5797149538993835,
+    "thumb": 0,
+    "opposite": 606,
+    "shared": 0,
+    "open_cells": 79,
+    "first_step": [
+      null,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup5",
+    "model": "expanded",
+    "index": 2,
+    "score": 0.4380703866481781,
+    "thumb": 0,
+    "opposite": 739,
+    "shared": 3,
+    "open_cells": 261,
+    "first_step": [
+      12,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup5",
+    "model": "expanded",
+    "index": 4,
+    "score": 0.5144014358520508,
+    "thumb": 0,
+    "opposite": 741,
+    "shared": 6,
+    "open_cells": 317,
+    "first_step": [
+      12,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup5",
+    "model": "expanded",
+    "index": 5,
+    "score": 0.4186192750930786,
+    "thumb": 0,
+    "opposite": 1235,
+    "shared": 43,
+    "open_cells": 624,
+    "first_step": [
+      10,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup5",
+    "model": "expanded",
+    "index": 6,
+    "score": 0.2786775529384613,
+    "thumb": 0,
+    "opposite": 40,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      6
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup5",
+    "model": "expanded",
+    "index": 8,
+    "score": 0.41553011536598206,
+    "thumb": 1,
+    "opposite": 956,
+    "shared": 19,
+    "open_cells": 536,
+    "first_step": [
+      10,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup5",
+    "model": "expanded",
+    "index": 9,
+    "score": 0.7312161326408386,
+    "thumb": 0,
+    "opposite": 409,
+    "shared": 0,
+    "open_cells": 177,
+    "first_step": [
+      null,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup5",
+    "model": "expanded",
+    "index": 10,
+    "score": 0.2833952307701111,
+    "thumb": 5,
+    "opposite": 241,
+    "shared": 21,
+    "open_cells": 0,
+    "first_step": [
+      7,
+      4
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "cup5",
+    "model": "expanded",
+    "index": 11,
+    "score": 0.41523781418800354,
+    "thumb": 0,
+    "opposite": 42,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      4
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup5",
+    "model": "expanded",
+    "index": 12,
+    "score": 0.5704015493392944,
+    "thumb": 0,
+    "opposite": 594,
+    "shared": 9,
+    "open_cells": 216,
+    "first_step": [
+      12,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup5",
+    "model": "expanded",
+    "index": 14,
+    "score": 0.3430943191051483,
+    "thumb": 0,
+    "opposite": 508,
+    "shared": 0,
+    "open_cells": 305,
+    "first_step": [
+      null,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup5",
+    "model": "expanded",
+    "index": 16,
+    "score": 0.5965732336044312,
+    "thumb": 0,
+    "opposite": 39,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      4
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup5",
+    "model": "expanded",
+    "index": 19,
+    "score": 0.5132004618644714,
+    "thumb": 0,
+    "opposite": 371,
+    "shared": 0,
+    "open_cells": 113,
+    "first_step": [
+      null,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup5",
+    "model": "expanded",
+    "index": 20,
+    "score": 0.4829879403114319,
+    "thumb": 0,
+    "opposite": 1069,
+    "shared": 40,
+    "open_cells": 526,
+    "first_step": [
+      10,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup5",
+    "model": "expanded",
+    "index": 26,
+    "score": 0.5185828804969788,
+    "thumb": 0,
+    "opposite": 56,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      3
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup5",
+    "model": "expanded",
+    "index": 28,
+    "score": 0.3862112760543823,
+    "thumb": 17,
+    "opposite": 1181,
+    "shared": 57,
+    "open_cells": 582,
+    "first_step": [
+      8,
+      0
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "cup5",
+    "model": "expanded",
+    "index": 30,
+    "score": 0.4818953573703766,
+    "thumb": 1,
+    "opposite": 455,
+    "shared": 77,
+    "open_cells": 0,
+    "first_step": [
+      10,
+      3
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup5",
+    "model": "expanded",
+    "index": 32,
+    "score": 0.43948104977607727,
+    "thumb": 24,
+    "opposite": 1042,
+    "shared": 52,
+    "open_cells": 534,
+    "first_step": [
+      9,
+      0
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "cup5",
+    "model": "expanded",
+    "index": 35,
+    "score": 0.40200671553611755,
+    "thumb": 2,
+    "opposite": 1369,
+    "shared": 59,
+    "open_cells": 687,
+    "first_step": [
+      9,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup5",
+    "model": "expanded",
+    "index": 38,
+    "score": 0.5177836418151855,
+    "thumb": 0,
+    "opposite": 654,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      1
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup5",
+    "model": "expanded",
+    "index": 39,
+    "score": 0.753065824508667,
+    "thumb": 0,
+    "opposite": 440,
+    "shared": 0,
+    "open_cells": 157,
+    "first_step": [
+      null,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup5",
+    "model": "expanded",
+    "index": 41,
+    "score": 0.4725121259689331,
+    "thumb": 0,
+    "opposite": 817,
+    "shared": 30,
+    "open_cells": 406,
+    "first_step": [
+      11,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup5",
+    "model": "expanded",
+    "index": 42,
+    "score": 0.376819372177124,
+    "thumb": 35,
+    "opposite": 759,
+    "shared": 56,
+    "open_cells": 48,
+    "first_step": [
+      6,
+      0
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "cup5",
+    "model": "expanded",
+    "index": 44,
+    "score": 0.32783088088035583,
+    "thumb": 23,
+    "opposite": 781,
+    "shared": 47,
+    "open_cells": 223,
+    "first_step": [
+      8,
+      0
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "cup5",
+    "model": "expanded",
+    "index": 47,
+    "score": 0.35648849606513977,
+    "thumb": 0,
+    "opposite": 830,
+    "shared": 0,
+    "open_cells": 267,
+    "first_step": [
+      null,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup5",
+    "model": "expanded",
+    "index": 50,
+    "score": 0.683912456035614,
+    "thumb": 0,
+    "opposite": 460,
+    "shared": 0,
+    "open_cells": 191,
+    "first_step": [
+      null,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup5",
+    "model": "expanded",
+    "index": 52,
+    "score": 0.39709410071372986,
+    "thumb": 9,
+    "opposite": 1140,
+    "shared": 39,
+    "open_cells": 499,
+    "first_step": [
+      10,
+      0
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "cup5",
+    "model": "expanded",
+    "index": 53,
+    "score": 0.3118450343608856,
+    "thumb": 0,
+    "opposite": 1032,
+    "shared": 19,
+    "open_cells": 458,
+    "first_step": [
+      11,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup5",
+    "model": "expanded",
+    "index": 55,
+    "score": 0.3425792455673218,
+    "thumb": 0,
+    "opposite": 672,
+    "shared": 0,
+    "open_cells": 309,
+    "first_step": [
+      null,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup5",
+    "model": "expanded",
+    "index": 59,
+    "score": 0.3641453683376312,
+    "thumb": 3,
+    "opposite": 849,
+    "shared": 27,
+    "open_cells": 483,
+    "first_step": [
+      11,
+      0
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "cup5",
+    "model": "expanded",
+    "index": 60,
+    "score": 0.3352484405040741,
+    "thumb": 0,
+    "opposite": 37,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      6
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup5",
+    "model": "expanded",
+    "index": 61,
+    "score": 0.7490403056144714,
+    "thumb": 0,
+    "opposite": 652,
+    "shared": 0,
+    "open_cells": 81,
+    "first_step": [
+      null,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup5",
+    "model": "expanded",
+    "index": 63,
+    "score": 0.4775758385658264,
+    "thumb": 1,
+    "opposite": 971,
+    "shared": 54,
+    "open_cells": 317,
+    "first_step": [
+      9,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup6",
+    "model": "pilot",
+    "index": 2,
+    "score": 0.4316413700580597,
+    "thumb": 0,
+    "opposite": 586,
+    "shared": 0,
+    "open_cells": 159,
+    "first_step": [
+      null,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup6",
+    "model": "pilot",
+    "index": 4,
+    "score": 0.45971041917800903,
+    "thumb": 0,
+    "opposite": 810,
+    "shared": 12,
+    "open_cells": 371,
+    "first_step": [
+      12,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup6",
+    "model": "pilot",
+    "index": 5,
+    "score": 0.4208049178123474,
+    "thumb": 4,
+    "opposite": 1110,
+    "shared": 45,
+    "open_cells": 563,
+    "first_step": [
+      10,
+      0
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "cup6",
+    "model": "pilot",
+    "index": 6,
+    "score": 0.38353031873703003,
+    "thumb": 0,
+    "opposite": 62,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      6
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup6",
+    "model": "pilot",
+    "index": 8,
+    "score": 0.3811355531215668,
+    "thumb": 0,
+    "opposite": 789,
+    "shared": 10,
+    "open_cells": 409,
+    "first_step": [
+      11,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup6",
+    "model": "pilot",
+    "index": 9,
+    "score": 0.6942660808563232,
+    "thumb": 0,
+    "opposite": 367,
+    "shared": 0,
+    "open_cells": 139,
+    "first_step": [
+      null,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup6",
+    "model": "pilot",
+    "index": 10,
+    "score": 0.482376366853714,
+    "thumb": 0,
+    "opposite": 195,
+    "shared": 13,
+    "open_cells": 0,
+    "first_step": [
+      10,
+      2
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup6",
+    "model": "pilot",
+    "index": 11,
+    "score": 0.3990822434425354,
+    "thumb": 0,
+    "opposite": 50,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      4
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup6",
+    "model": "pilot",
+    "index": 12,
+    "score": 0.5542129874229431,
+    "thumb": 0,
+    "opposite": 580,
+    "shared": 0,
+    "open_cells": 196,
+    "first_step": [
+      null,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup6",
+    "model": "pilot",
+    "index": 14,
+    "score": 0.6117645502090454,
+    "thumb": 0,
+    "opposite": 343,
+    "shared": 0,
+    "open_cells": 177,
+    "first_step": [
+      null,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup6",
+    "model": "pilot",
+    "index": 16,
+    "score": 0.5787199139595032,
+    "thumb": 0,
+    "opposite": 6,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      6
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup6",
+    "model": "pilot",
+    "index": 19,
+    "score": 0.41629594564437866,
+    "thumb": 0,
+    "opposite": 494,
+    "shared": 0,
+    "open_cells": 157,
+    "first_step": [
+      null,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup6",
+    "model": "pilot",
+    "index": 20,
+    "score": 0.48881250619888306,
+    "thumb": 0,
+    "opposite": 761,
+    "shared": 4,
+    "open_cells": 335,
+    "first_step": [
+      12,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup6",
+    "model": "pilot",
+    "index": 21,
+    "score": 0.3836294114589691,
+    "thumb": 58,
+    "opposite": 386,
+    "shared": 57,
+    "open_cells": 1,
+    "first_step": [
+      5,
+      1
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "cup6",
+    "model": "pilot",
+    "index": 26,
+    "score": 0.6147640347480774,
+    "thumb": 0,
+    "opposite": 24,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      4
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup6",
+    "model": "pilot",
+    "index": 31,
+    "score": 0.4544490575790405,
+    "thumb": 31,
+    "opposite": 369,
+    "shared": 110,
+    "open_cells": 0,
+    "first_step": [
+      6,
+      2
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "cup6",
+    "model": "pilot",
+    "index": 32,
+    "score": 0.49197667837142944,
+    "thumb": 18,
+    "opposite": 1026,
+    "shared": 30,
+    "open_cells": 533,
+    "first_step": [
+      10,
+      0
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "cup6",
+    "model": "pilot",
+    "index": 35,
+    "score": 0.4459502696990967,
+    "thumb": 1,
+    "opposite": 1139,
+    "shared": 46,
+    "open_cells": 564,
+    "first_step": [
+      10,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup6",
+    "model": "pilot",
+    "index": 39,
+    "score": 0.712337076663971,
+    "thumb": 0,
+    "opposite": 332,
+    "shared": 0,
+    "open_cells": 106,
+    "first_step": [
+      null,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup6",
+    "model": "pilot",
+    "index": 41,
+    "score": 0.39146244525909424,
+    "thumb": 3,
+    "opposite": 782,
+    "shared": 32,
+    "open_cells": 393,
+    "first_step": [
+      11,
+      0
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "cup6",
+    "model": "pilot",
+    "index": 42,
+    "score": 0.677745521068573,
+    "thumb": 20,
+    "opposite": 652,
+    "shared": 26,
+    "open_cells": 5,
+    "first_step": [
+      7,
+      0
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "cup6",
+    "model": "pilot",
+    "index": 44,
+    "score": 0.39129942655563354,
+    "thumb": 0,
+    "opposite": 727,
+    "shared": 38,
+    "open_cells": 284,
+    "first_step": [
+      10,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup6",
+    "model": "pilot",
+    "index": 45,
+    "score": 0.3408765494823456,
+    "thumb": 4,
+    "opposite": 169,
+    "shared": 7,
+    "open_cells": 0,
+    "first_step": [
+      8,
+      3
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "cup6",
+    "model": "pilot",
+    "index": 46,
+    "score": 0.4082990288734436,
+    "thumb": 0,
+    "opposite": 686,
+    "shared": 25,
+    "open_cells": 249,
+    "first_step": [
+      10,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup6",
+    "model": "pilot",
+    "index": 47,
+    "score": 0.646756112575531,
+    "thumb": 0,
+    "opposite": 441,
+    "shared": 6,
+    "open_cells": 87,
+    "first_step": [
+      12,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup6",
+    "model": "pilot",
+    "index": 50,
+    "score": 0.6381619572639465,
+    "thumb": 0,
+    "opposite": 440,
+    "shared": 0,
+    "open_cells": 193,
+    "first_step": [
+      null,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup6",
+    "model": "pilot",
+    "index": 52,
+    "score": 0.35515812039375305,
+    "thumb": 8,
+    "opposite": 1008,
+    "shared": 26,
+    "open_cells": 429,
+    "first_step": [
+      11,
+      0
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "cup6",
+    "model": "pilot",
+    "index": 54,
+    "score": 0.321647584438324,
+    "thumb": 7,
+    "opposite": 796,
+    "shared": 42,
+    "open_cells": 353,
+    "first_step": [
+      9,
+      0
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "cup6",
+    "model": "pilot",
+    "index": 55,
+    "score": 0.3601244390010834,
+    "thumb": 0,
+    "opposite": 640,
+    "shared": 0,
+    "open_cells": 296,
+    "first_step": [
+      null,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup6",
+    "model": "pilot",
+    "index": 56,
+    "score": 0.339828759431839,
+    "thumb": 5,
+    "opposite": 1053,
+    "shared": 27,
+    "open_cells": 433,
+    "first_step": [
+      12,
+      0
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "cup6",
+    "model": "pilot",
+    "index": 60,
+    "score": 0.3557107150554657,
+    "thumb": 0,
+    "opposite": 25,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      5
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup6",
+    "model": "pilot",
+    "index": 61,
+    "score": 0.5257436037063599,
+    "thumb": 0,
+    "opposite": 610,
+    "shared": 0,
+    "open_cells": 56,
+    "first_step": [
+      null,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup6",
+    "model": "expanded",
+    "index": 2,
+    "score": 0.3942149877548218,
+    "thumb": 0,
+    "opposite": 711,
+    "shared": 1,
+    "open_cells": 246,
+    "first_step": [
+      null,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup6",
+    "model": "expanded",
+    "index": 4,
+    "score": 0.4677428603172302,
+    "thumb": 0,
+    "opposite": 742,
+    "shared": 3,
+    "open_cells": 316,
+    "first_step": [
+      12,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup6",
+    "model": "expanded",
+    "index": 5,
+    "score": 0.3576892912387848,
+    "thumb": 0,
+    "opposite": 1384,
+    "shared": 70,
+    "open_cells": 707,
+    "first_step": [
+      9,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup6",
+    "model": "expanded",
+    "index": 8,
+    "score": 0.364300400018692,
+    "thumb": 1,
+    "opposite": 909,
+    "shared": 15,
+    "open_cells": 497,
+    "first_step": [
+      10,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup6",
+    "model": "expanded",
+    "index": 9,
+    "score": 0.7116175889968872,
+    "thumb": 0,
+    "opposite": 421,
+    "shared": 0,
+    "open_cells": 174,
+    "first_step": [
+      null,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup6",
+    "model": "expanded",
+    "index": 10,
+    "score": 0.3848739266395569,
+    "thumb": 0,
+    "opposite": 220,
+    "shared": 23,
+    "open_cells": 0,
+    "first_step": [
+      8,
+      4
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup6",
+    "model": "expanded",
+    "index": 11,
+    "score": 0.3396206200122833,
+    "thumb": 0,
+    "opposite": 11,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      4
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup6",
+    "model": "expanded",
+    "index": 12,
+    "score": 0.5724667906761169,
+    "thumb": 0,
+    "opposite": 591,
+    "shared": 8,
+    "open_cells": 207,
+    "first_step": [
+      12,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup6",
+    "model": "expanded",
+    "index": 14,
+    "score": 0.3018536865711212,
+    "thumb": 0,
+    "opposite": 713,
+    "shared": 0,
+    "open_cells": 400,
+    "first_step": [
+      null,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup6",
+    "model": "expanded",
+    "index": 16,
+    "score": 0.7598269581794739,
+    "thumb": 0,
+    "opposite": 153,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      2
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup6",
+    "model": "expanded",
+    "index": 18,
+    "score": 0.3179217278957367,
+    "thumb": 13,
+    "opposite": 651,
+    "shared": 69,
+    "open_cells": 262,
+    "first_step": [
+      8,
+      0
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "cup6",
+    "model": "expanded",
+    "index": 19,
+    "score": 0.5014064311981201,
+    "thumb": 0,
+    "opposite": 365,
+    "shared": 0,
+    "open_cells": 90,
+    "first_step": [
+      null,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup6",
+    "model": "expanded",
+    "index": 20,
+    "score": 0.4431290328502655,
+    "thumb": 4,
+    "opposite": 1136,
+    "shared": 55,
+    "open_cells": 546,
+    "first_step": [
+      9,
+      0
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "cup6",
+    "model": "expanded",
+    "index": 21,
+    "score": 0.39284372329711914,
+    "thumb": 1,
+    "opposite": 1453,
+    "shared": 33,
+    "open_cells": 609,
+    "first_step": [
+      7,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup6",
+    "model": "expanded",
+    "index": 26,
+    "score": 0.6112239956855774,
+    "thumb": 0,
+    "opposite": 441,
+    "shared": 0,
+    "open_cells": 235,
+    "first_step": [
+      null,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup6",
+    "model": "expanded",
+    "index": 30,
+    "score": 0.33854272961616516,
+    "thumb": 59,
+    "opposite": 708,
+    "shared": 24,
+    "open_cells": 0,
+    "first_step": [
+      5,
+      1
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "cup6",
+    "model": "expanded",
+    "index": 32,
+    "score": 0.4109434187412262,
+    "thumb": 34,
+    "opposite": 1171,
+    "shared": 59,
+    "open_cells": 622,
+    "first_step": [
+      9,
+      0
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "cup6",
+    "model": "expanded",
+    "index": 35,
+    "score": 0.35243675112724304,
+    "thumb": 5,
+    "opposite": 1447,
+    "shared": 62,
+    "open_cells": 710,
+    "first_step": [
+      9,
+      0
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "cup6",
+    "model": "expanded",
+    "index": 38,
+    "score": 0.477974534034729,
+    "thumb": 0,
+    "opposite": 661,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      1
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup6",
+    "model": "expanded",
+    "index": 39,
+    "score": 0.737764298915863,
+    "thumb": 0,
+    "opposite": 468,
+    "shared": 0,
+    "open_cells": 172,
+    "first_step": [
+      null,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup6",
+    "model": "expanded",
+    "index": 41,
+    "score": 0.3562352657318115,
+    "thumb": 5,
+    "opposite": 855,
+    "shared": 46,
+    "open_cells": 426,
+    "first_step": [
+      10,
+      0
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "cup6",
+    "model": "expanded",
+    "index": 42,
+    "score": 0.41508984565734863,
+    "thumb": 25,
+    "opposite": 406,
+    "shared": 75,
+    "open_cells": 0,
+    "first_step": [
+      5,
+      3
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "cup6",
+    "model": "expanded",
+    "index": 44,
+    "score": 0.39824095368385315,
+    "thumb": 10,
+    "opposite": 704,
+    "shared": 64,
+    "open_cells": 208,
+    "first_step": [
+      9,
+      0
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "cup6",
+    "model": "expanded",
+    "index": 47,
+    "score": 0.5370334386825562,
+    "thumb": 0,
+    "opposite": 616,
+    "shared": 0,
+    "open_cells": 146,
+    "first_step": [
+      null,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup6",
+    "model": "expanded",
+    "index": 50,
+    "score": 0.6266172528266907,
+    "thumb": 0,
+    "opposite": 534,
+    "shared": 0,
+    "open_cells": 235,
+    "first_step": [
+      null,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup6",
+    "model": "expanded",
+    "index": 52,
+    "score": 0.3460347652435303,
+    "thumb": 17,
+    "opposite": 1208,
+    "shared": 35,
+    "open_cells": 514,
+    "first_step": [
+      10,
+      0
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "cup6",
+    "model": "expanded",
+    "index": 53,
+    "score": 0.30294397473335266,
+    "thumb": 1,
+    "opposite": 1084,
+    "shared": 30,
+    "open_cells": 521,
+    "first_step": [
+      10,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup6",
+    "model": "expanded",
+    "index": 55,
+    "score": 0.3143552243709564,
+    "thumb": 0,
+    "opposite": 756,
+    "shared": 0,
+    "open_cells": 324,
+    "first_step": [
+      null,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup6",
+    "model": "expanded",
+    "index": 59,
+    "score": 0.37812238931655884,
+    "thumb": 1,
+    "opposite": 881,
+    "shared": 26,
+    "open_cells": 478,
+    "first_step": [
+      11,
+      0
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup6",
+    "model": "expanded",
+    "index": 60,
+    "score": 0.30566248297691345,
+    "thumb": 0,
+    "opposite": 40,
+    "shared": 0,
+    "open_cells": 0,
+    "first_step": [
+      null,
+      5
+    ],
+    "bilateral": false
+  },
+  {
+    "name": "cup6",
+    "model": "expanded",
+    "index": 61,
+    "score": 0.4246039092540741,
+    "thumb": 12,
+    "opposite": 491,
+    "shared": 48,
+    "open_cells": 0,
+    "first_step": [
+      7,
+      1
+    ],
+    "bilateral": true
+  },
+  {
+    "name": "cup6",
+    "model": "expanded",
+    "index": 63,
+    "score": 0.4413365423679352,
+    "thumb": 1,
+    "opposite": 984,
+    "shared": 59,
+    "open_cells": 334,
+    "first_step": [
+      9,
+      0
+    ],
+    "bilateral": false
+  }
+]

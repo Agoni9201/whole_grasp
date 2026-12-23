@@ -1,0 +1,62 @@
+RESULT single_clear box 3 pilot True True None
+[active][initial] global wrist localization
+[active][center] moving to overhead wrist observation
+[ActiveNBV][shape] elongation=1.018 bilateral_confidence=0.000 policy=continuous_1.4_to_1.7
+[active][gate] use_single_view: no non-target obstacle points after target/table filtering mode=unknown
+[sim][gate] insufficient_nearby_obstacle_points, near=0/80, contact_unknown=0.64, corridor_unknown=0.06
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][接触停稳] TCP 距指令 2.92 mm
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 0.000 N，六轴反馈 [1.57 0.88 0.8  0.8  0.8  0.8 ]，拇指对握=False
+[4/4][中止] close: missing_target_contact
+RESULT single_clear box 3 expanded True False missing_target_contact
+RESULT single_clear apple 3 pilot True True None
+[active][initial] global wrist localization
+[active][center] moving to overhead wrist observation
+[ActiveNBV][shape] elongation=1.189 bilateral_confidence=0.000 policy=continuous_1.4_to_1.7
+[active][gate] use_single_view: no non-target obstacle points after target/table filtering mode=unknown
+[sim][gate] insufficient_nearby_obstacle_points, near=0/80, contact_unknown=0.38, corridor_unknown=0.03
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 81.817 N，六轴反馈 [1.478 0.396 0.8   0.518 0.525 0.8  ]，拇指对握=True
+[4/4][5/7] 垂直抬升 8 cm
+[4/4][6/7] 运动至真机持物位
+[4/4][7/7] 保持 1.0 s
+[4/4][完成] 持物验证通过
+RESULT single_clear apple 3 expanded True True None
+RESULT single_clear bottle 3 pilot True True None
+[active][initial] global wrist localization
+[active][center] moving to overhead wrist observation
+[ActiveNBV][shape] elongation=1.328 bilateral_confidence=0.000 policy=continuous_1.4_to_1.7
+[active][gate] use_single_view: no non-target obstacle points after target/table filtering mode=unknown
+[sim][gate] insufficient_nearby_obstacle_points, near=0/80, contact_unknown=0.68, corridor_unknown=0.06
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 74.448 N，六轴反馈 [1.455 0.382 0.8   0.533 0.503 0.8  ]，拇指对握=True
+[4/4][5/7] 垂直抬升 8 cm
+[4/4][6/7] 运动至真机持物位
+[4/4][7/7] 保持 1.0 s
+[4/4][完成] 持物验证通过
+RESULT single_clear bottle 3 expanded True True None
+RESULT single_clear tomato 3 pilot True True None
+[active][initial] global wrist localization
+[active][center] moving to overhead wrist observation
+[ActiveNBV][shape] elongation=1.029 bilateral_confidence=0.000 policy=continuous_1.4_to_1.7
+[active][gate] use_single_view: no non-target obstacle points after target/table filtering mode=unknown
+[sim][gate] insufficient_nearby_obstacle_points, near=0/80, contact_unknown=0.42, corridor_unknown=0.03
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 76.003 N，六轴反馈 [1.471 0.342 0.8   0.504 0.534 0.8  ]，拇指对握=True
+[4/4][5/7] 垂直抬升 8 cm
+[4/4][6/7] 运动至真机持物位
+[4/4][7/7] 保持 1.0 s
+[4/4][完成] 持物验证通过
+RESULT single_clear tomato 3 expanded True True None

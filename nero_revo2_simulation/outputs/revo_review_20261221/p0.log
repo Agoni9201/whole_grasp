@@ -1,0 +1,112 @@
+F.............F.FFF                                                      [100%]
+=================================== FAILURES ===================================
+______________________________ test_arm_and_mimic ______________________________
+
+    def test_arm_and_mimic():
+        e = NeroRevo2SimEnv()
+        m = e.model
+        assert (m.nq,m.nv,m.nu,m.neq)==(18,18,13,5)
+        for key,value in dict(base=e.T_world_base,plane=e.table_plane_base,
+                              table=m.geom('tabletop').size,camera=m.cam_intrinsic[m.camera(CAMERA).id],
+                              link=e.T_base_link7(),optical=e.T_base_camera_optical()).items():
+>           np.testing.assert_allclose(value,REF['arm'][key],atol=1e-12)
+E           AssertionError: 
+E           Not equal to tolerance rtol=1e-07, atol=1e-12
+E           
+E           Mismatched elements: 12 / 16 (75%)
+E           First 5 mismatches are at indices:
+E            [0, 0]: -0.5887436678025992 (ACTUAL), -0.5634799254810899 (DESIRED)
+E            [0, 1]: 0.8059500495952456 (ACTUAL), 0.745240300951277 (DESIRED)
+E            [0, 2]: 0.06184990848631289 (ACTUAL), 0.3565210616750124 (DESIRED)
+E            [0, 3]: -0.24722203882149918 (ACTUAL), -0.2383813542734965 (DESIRED)
+E            [1, 0]: -0.03648350209665746 (ACTUAL), -0.17701267227734208 (DESIRED)
+E           Max absolute difference among violations: 0.29467115
+E           Max relative difference among violations: 0.99999751
+E            ACTUAL: array([[-5.887437e-01,  8.059500e-01,  6.184991e-02, -2.472220e-01],
+E                  [-3.648350e-02,  4.994362e-02, -9.980855e-01, -3.886508e-02],
+E                  [-8.074960e-01, -5.898730e-01, -1.101449e-07,  5.454022e-01],
+E                  [ 0.000000e+00,  0.000000e+00,  0.000000e+00,  1.000000e+00]])
+E            DESIRED: array([[-0.56348 ,  0.74524 ,  0.356521, -0.238381],
+E                  [-0.177013,  0.312619, -0.933239, -0.056454],
+E                  [-0.806943, -0.58897 , -0.044238,  0.544356],
+E                  [ 0.      ,  0.      ,  0.      ,  1.      ]])
+
+tests/test_simulation.py:27: AssertionError
+____________ test_p0_physical_lift_and_release[single_clear-power] _____________
+
+family = 'single_clear', preset = 'power'
+
+    @pytest.mark.parametrize('family,preset',[(f,'power') for f in FAMILIES]+[('single_clear','pinch')])
+    def test_p0_physical_lift_and_release(family,preset):
+        e = SimSceneManager().build(family,0)
+        assert e.model.joint('target_free').type.item()==mj.mjtJoint.mjJNT_FREE
+        assert all(t==mj.mjtEq.mjEQ_JOINT for t in e.model.eq_type)
+        result = run_trial(e,preset=preset)
+        print(family,preset,result.get('lift_m'),result.get('hold_report'))
+        assert result['contact'] and result['forces_N']['thumb']>.01
+>       assert result['hold'] and result['hold_report']['samples']==501
+E       assert (False)
+
+tests/test_simulation.py:142: AssertionError
+----------------------------- Captured stdout call -----------------------------
+single_clear power 0.06889452177099353 {'samples': 1, 'max_joint_error_deg': 0.029434514067397416}
+__________ test_p0_physical_lift_and_release[corridor_occluded-power] __________
+
+family = 'corridor_occluded', preset = 'power'
+
+    @pytest.mark.parametrize('family,preset',[(f,'power') for f in FAMILIES]+[('single_clear','pinch')])
+    def test_p0_physical_lift_and_release(family,preset):
+        e = SimSceneManager().build(family,0)
+        assert e.model.joint('target_free').type.item()==mj.mjtJoint.mjJNT_FREE
+        assert all(t==mj.mjtEq.mjEQ_JOINT for t in e.model.eq_type)
+        result = run_trial(e,preset=preset)
+        print(family,preset,result.get('lift_m'),result.get('hold_report'))
+>       assert result['contact'] and result['forces_N']['thumb']>.01
+               ^^^^^^^^^^^^^^^^^
+E       KeyError: 'contact'
+
+tests/test_simulation.py:141: KeyError
+----------------------------- Captured stdout call -----------------------------
+corridor_occluded power None None
+____________ test_p0_physical_lift_and_release[clutter_multi-power] ____________
+
+family = 'clutter_multi', preset = 'power'
+
+    @pytest.mark.parametrize('family,preset',[(f,'power') for f in FAMILIES]+[('single_clear','pinch')])
+    def test_p0_physical_lift_and_release(family,preset):
+        e = SimSceneManager().build(family,0)
+        assert e.model.joint('target_free').type.item()==mj.mjtJoint.mjJNT_FREE
+        assert all(t==mj.mjtEq.mjEQ_JOINT for t in e.model.eq_type)
+        result = run_trial(e,preset=preset)
+        print(family,preset,result.get('lift_m'),result.get('hold_report'))
+        assert result['contact'] and result['forces_N']['thumb']>.01
+>       assert result['hold'] and result['hold_report']['samples']==501
+E       assert (False)
+
+tests/test_simulation.py:142: AssertionError
+----------------------------- Captured stdout call -----------------------------
+clutter_multi power 0.0689350028619804 {'samples': 1, 'max_joint_error_deg': 0.02943549658489734}
+____________ test_p0_physical_lift_and_release[single_clear-pinch] _____________
+
+family = 'single_clear', preset = 'pinch'
+
+    @pytest.mark.parametrize('family,preset',[(f,'power') for f in FAMILIES]+[('single_clear','pinch')])
+    def test_p0_physical_lift_and_release(family,preset):
+        e = SimSceneManager().build(family,0)
+        assert e.model.joint('target_free').type.item()==mj.mjtJoint.mjJNT_FREE
+        assert all(t==mj.mjtEq.mjEQ_JOINT for t in e.model.eq_type)
+        result = run_trial(e,preset=preset)
+        print(family,preset,result.get('lift_m'),result.get('hold_report'))
+>       assert result['contact'] and result['forces_N']['thumb']>.01
+E       assert (False)
+
+tests/test_simulation.py:141: AssertionError
+----------------------------- Captured stdout call -----------------------------
+single_clear pinch -0.003750769937131193 {}
+=========================== short test summary info ============================
+FAILED tests/test_simulation.py::test_arm_and_mimic - AssertionError: 
+FAILED tests/test_simulation.py::test_p0_physical_lift_and_release[single_clear-power]
+FAILED tests/test_simulation.py::test_p0_physical_lift_and_release[corridor_occluded-power]
+FAILED tests/test_simulation.py::test_p0_physical_lift_and_release[clutter_multi-power]
+FAILED tests/test_simulation.py::test_p0_physical_lift_and_release[single_clear-pinch]
+5 failed, 14 passed in 24.17s

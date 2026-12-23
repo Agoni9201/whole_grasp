@@ -1,0 +1,121 @@
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 36.685 N，六轴反馈 [1.475 0.642 0.8   0.606 0.693 0.8  ]，拇指对握=True
+[4/4][5/7] 垂直抬升 8 cm
+[4/4][中止] lift: lost_payload
+RESULT box pilot legacy gate 60 False lost_payload [[8, 'ik_unreachable']]
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 101.714 N，六轴反馈 [1.531 0.369 0.615 0.539 0.583 0.8  ]，拇指对握=True
+[4/4][5/7] 垂直抬升 8 cm
+[4/4][6/7] 运动至真机持物位
+[4/4][7/7] 保持 1.0 s
+[4/4][完成] 持物验证通过
+RESULT box expanded legacy gate 28 True None []
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][接触停稳] TCP 距指令 12.31 mm
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 0.000 N，六轴反馈 [1.57 0.88 0.8  0.8  0.8  0.8 ]，拇指对握=False
+[4/4][中止] close: missing_target_contact
+RESULT apple pilot legacy gate 29 False missing_target_contact []
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][接触停稳] TCP 距指令 8.91 mm
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 0.000 N，六轴反馈 [1.57 0.88 0.8  0.8  0.8  0.8 ]，拇指对握=False
+[4/4][中止] close: missing_target_contact
+RESULT apple expanded legacy gate 58 False missing_target_contact [[33, 'table_collision']]
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 83.085 N，六轴反馈 [1.561 0.367 0.616 0.573 0.611 0.8  ]，拇指对握=True
+[4/4][5/7] 垂直抬升 8 cm
+[4/4][6/7] 运动至真机持物位
+[4/4][7/7] 保持 1.0 s
+[4/4][完成] 持物验证通过
+RESULT bottle pilot legacy gate 42 True None [[53, 'ik_unreachable']]
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 59.048 N，六轴反馈 [1.469 0.442 0.8   0.572 0.595 0.781]，拇指对握=True
+[4/4][5/7] 垂直抬升 8 cm
+[4/4][6/7] 运动至真机持物位
+[4/4][7/7] 保持 1.0 s
+[4/4][中止] hold: lost_payload
+RESULT bottle expanded legacy gate 39 False lost_payload [[30, 'ik_unreachable']]
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][接触停稳] TCP 距指令 7.12 mm
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 74.591 N，六轴反馈 [1.488 0.471 0.8   0.529 0.526 0.8  ]，拇指对握=True
+[4/4][5/7] 垂直抬升 8 cm
+[4/4][6/7] 运动至真机持物位
+[4/4][7/7] 保持 1.0 s
+[4/4][完成] 持物验证通过
+RESULT tomato pilot legacy gate 34 True None []
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][接触停稳] TCP 距指令 9.66 mm
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 0.000 N，六轴反馈 [1.57 0.88 0.8  0.8  0.8  0.8 ]，拇指对握=False
+[4/4][中止] close: missing_target_contact
+RESULT tomato expanded legacy gate 29 False missing_target_contact []
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 90.838 N，六轴反馈 [1.466 0.283 0.745 0.578 0.55  0.8  ]，拇指对握=True
+[4/4][5/7] 垂直抬升 8 cm
+[4/4][6/7] 运动至真机持物位
+[4/4][7/7] 保持 1.0 s
+[4/4][完成] 持物验证通过
+RESULT potato5 pilot legacy gate 13 True None [[3, 'table_collision']]
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 8.218 N，六轴反馈 [1.57  0.88  0.8   0.835 0.821 0.8  ]，拇指对握=False
+[4/4][中止] close: missing_target_contact
+RESULT potato5 expanded legacy gate 34 False missing_target_contact [[42, 'ik_unreachable']]
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 64.751 N，六轴反馈 [1.579 0.413 0.572 0.526 0.8   0.8  ]，拇指对握=True
+[4/4][5/7] 垂直抬升 8 cm
+[4/4][6/7] 运动至真机持物位
+[4/4][7/7] 保持 1.0 s
+[4/4][中止] hold: lost_payload
+RESULT potato6 pilot legacy gate 31 False lost_payload [[23, 'ik_unreachable']]
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 68.847 N，六轴反馈 [1.447 0.429 0.8   0.557 0.562 0.8  ]，拇指对握=True
+[4/4][5/7] 垂直抬升 8 cm
+[4/4][6/7] 运动至真机持物位
+[4/4][7/7] 保持 1.0 s
+[4/4][完成] 持物验证通过
+RESULT potato6 expanded legacy gate 62 True None [[8, 'ik_unreachable']]
+RESULT cup5 pilot legacy gate None False None [[58, 'ik_unreachable']]
+RESULT cup5 expanded legacy gate None False None [[10, 'ik_unreachable']]
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][接触停稳] TCP 距指令 13.77 mm
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 0.000 N，六轴反馈 [1.57 0.88 0.8  0.8  0.8  0.8 ]，拇指对握=False
+[4/4][中止] close: missing_target_contact
+RESULT cup6 pilot legacy gate 21 False missing_target_contact [[41, 'ik_unreachable']]
+RESULT cup6 expanded legacy gate None False None [[18, 'preflight']]

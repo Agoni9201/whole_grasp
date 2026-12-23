@@ -1,0 +1,295 @@
+[active][initial] global wrist localization
+[active][center] moving to overhead wrist observation
+[ActiveNBV][shape] elongation=1.040 bilateral_confidence=0.000 policy=continuous_1.4_to_1.7
+[active][gate] use_single_view: no non-target obstacle points after target/table filtering mode=unknown
+[sim][gate] insufficient_nearby_obstacle_points, near=0/80, contact_unknown=0.65, corridor_unknown=0.06
+NEW new0 single_clear box
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 85.311 N，六轴反馈 [1.515 0.369 0.651 0.622 0.634 0.8  ]，拇指对握=True
+[4/4][5/7] 垂直抬升 8 cm
+[4/4][6/7] 运动至真机持物位
+[4/4][7/7] 保持 1.0 s
+[4/4][完成] 持物验证通过
+RESULT new0 pilot legacy profile 26 True None []
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 0.000 N，六轴反馈 [1.57 0.88 0.8  0.8  0.8  0.8 ]，拇指对握=False
+[4/4][中止] close: missing_target_contact
+RESULT new0 pilot legacy opposition 51 False missing_target_contact [[31, 'ik_unreachable']]
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 85.053 N，六轴反馈 [1.515 0.368 0.651 0.622 0.635 0.8  ]，拇指对握=True
+[4/4][5/7] 垂直抬升 8 cm
+[4/4][6/7] 运动至真机持物位
+[4/4][7/7] 保持 1.0 s
+[4/4][完成] 持物验证通过
+RESULT new0 pilot vertical profile 26 True None []
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 0.000 N，六轴反馈 [1.57 0.88 0.8  0.8  0.8  0.8 ]，拇指对握=False
+[4/4][中止] close: missing_target_contact
+RESULT new0 pilot vertical opposition 51 False missing_target_contact [[31, 'ik_unreachable']]
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 93.994 N，六轴反馈 [1.572 0.406 0.599 0.523 0.602 0.8  ]，拇指对握=True
+[4/4][5/7] 垂直抬升 8 cm
+[4/4][6/7] 运动至真机持物位
+[4/4][7/7] 保持 1.0 s
+[4/4][完成] 持物验证通过
+RESULT new0 expanded legacy profile 2 True None [[26, 'ik_unreachable']]
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 0.000 N，六轴反馈 [1.57 0.88 0.8  0.8  0.8  0.8 ]，拇指对握=False
+[4/4][中止] close: missing_target_contact
+RESULT new0 expanded legacy opposition 29 False missing_target_contact []
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 40.336 N，六轴反馈 [1.467 0.635 0.8   0.626 0.648 0.8  ]，拇指对握=True
+[4/4][5/7] 垂直抬升 8 cm
+[4/4][中止] lift: lost_payload
+RESULT new0 expanded vertical profile 26 False lost_payload []
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 0.000 N，六轴反馈 [1.57 0.88 0.8  0.8  0.8  0.8 ]，拇指对握=False
+[4/4][中止] close: missing_target_contact
+RESULT new0 expanded vertical opposition 29 False missing_target_contact []
+[active][initial] global wrist localization
+[active][center] moving to overhead wrist observation
+[ActiveNBV][shape] elongation=1.352 bilateral_confidence=0.000 policy=continuous_1.4_to_1.7
+[active][gate] use_single_view: no non-target obstacle points after target/table filtering mode=unknown
+[sim][gate] insufficient_nearby_obstacle_points, near=0/80, contact_unknown=0.71, corridor_unknown=0.06
+NEW new2 single_clear bottle
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 81.138 N，六轴反馈 [1.551 0.366 0.671 0.488 0.686 0.8  ]，拇指对握=True
+[4/4][5/7] 垂直抬升 8 cm
+[4/4][6/7] 运动至真机持物位
+[4/4][7/7] 保持 1.0 s
+[4/4][完成] 持物验证通过
+RESULT new2 pilot legacy profile 27 True None [[6, 'ik_unreachable']]
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 88.931 N，六轴反馈 [1.55  0.319 0.611 0.517 0.57  0.8  ]，拇指对握=True
+[4/4][5/7] 垂直抬升 8 cm
+[4/4][6/7] 运动至真机持物位
+[4/4][7/7] 保持 1.0 s
+[4/4][完成] 持物验证通过
+RESULT new2 pilot legacy opposition 22 True None [[0, 'preflight']]
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 78.640 N，六轴反馈 [1.47  0.32  0.8   0.498 0.516 0.8  ]，拇指对握=True
+[4/4][5/7] 垂直抬升 8 cm
+[4/4][6/7] 运动至真机持物位
+[4/4][7/7] 保持 1.0 s
+[4/4][完成] 持物验证通过
+RESULT new2 pilot vertical profile 6 True None []
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 86.386 N，六轴反馈 [1.512 0.221 0.678 0.616 0.567 0.8  ]，拇指对握=True
+[4/4][5/7] 垂直抬升 8 cm
+[4/4][6/7] 运动至真机持物位
+[4/4][7/7] 保持 1.0 s
+[4/4][完成] 持物验证通过
+RESULT new2 pilot vertical opposition 0 True None [[62, 'ik_unreachable']]
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 73.241 N，六轴反馈 [1.52  0.394 0.746 0.485 0.579 0.8  ]，拇指对握=True
+[4/4][5/7] 垂直抬升 8 cm
+[4/4][6/7] 运动至真机持物位
+[4/4][7/7] 保持 1.0 s
+[4/4][完成] 持物验证通过
+RESULT new2 expanded legacy profile 27 True None [[50, 'preflight']]
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 75.976 N，六轴反馈 [1.571 0.26  0.546 0.568 0.719 0.8  ]，拇指对握=True
+[4/4][5/7] 垂直抬升 8 cm
+[4/4][6/7] 运动至真机持物位
+[4/4][7/7] 保持 1.0 s
+[4/4][完成] 持物验证通过
+RESULT new2 expanded legacy opposition 44 True None []
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 86.278 N，六轴反馈 [1.475 0.275 0.719 0.527 0.519 0.8  ]，拇指对握=True
+[4/4][5/7] 垂直抬升 8 cm
+[4/4][6/7] 运动至真机持物位
+[4/4][7/7] 保持 1.0 s
+[4/4][完成] 持物验证通过
+RESULT new2 expanded vertical profile 50 True None []
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 78.665 N，六轴反馈 [1.576 0.262 0.538 0.566 0.712 0.8  ]，拇指对握=True
+[4/4][5/7] 垂直抬升 8 cm
+[4/4][6/7] 运动至真机持物位
+[4/4][7/7] 保持 1.0 s
+[4/4][完成] 持物验证通过
+RESULT new2 expanded vertical opposition 44 True None []
+[active][initial] global wrist localization
+[active][center] moving to overhead wrist observation
+[ActiveNBV][shape] elongation=4.204 bilateral_confidence=1.000 policy=continuous_1.4_to_1.7
+[active][gate] use_single_view: no non-target obstacle points after target/table filtering mode=unknown
+[sim][gate] insufficient_nearby_obstacle_points, near=0/80, contact_unknown=0.52, corridor_unknown=0.13
+NEW new4 single_clear cucumber
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 0.000 N，六轴反馈 [1.57 0.88 0.8  0.8  0.8  0.8 ]，拇指对握=False
+[4/4][中止] close: missing_target_contact
+RESULT new4 pilot legacy profile 60 False missing_target_contact [[31, 'preflight']]
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 0.000 N，六轴反馈 [1.569 0.872 0.8   0.785 0.799 0.8  ]，拇指对握=False
+[4/4][中止] close: missing_target_contact
+RESULT new4 pilot legacy opposition 17 False missing_target_contact [[6, 'table_collision']]
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 0.000 N，六轴反馈 [1.57 0.88 0.8  0.8  0.8  0.8 ]，拇指对握=False
+[4/4][中止] close: missing_target_contact
+RESULT new4 pilot vertical profile 15 False missing_target_contact [[23, 'ik_unreachable']]
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 38.827 N，六轴反馈 [1.554 0.705 0.8   0.441 0.8   0.8  ]，拇指对握=True
+[4/4][5/7] 垂直抬升 8 cm
+[4/4][中止] lift: lost_payload
+RESULT new4 pilot vertical opposition 17 False lost_payload [[6, 'table_collision']]
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 0.000 N，六轴反馈 [1.57 0.88 0.8  0.8  0.8  0.8 ]，拇指对握=False
+[4/4][中止] close: missing_target_contact
+RESULT new4 expanded legacy profile 15 False missing_target_contact [[46, 'ik_unreachable']]
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 0.000 N，六轴反馈 [1.57 0.88 0.8  0.8  0.8  0.8 ]，拇指对握=False
+[4/4][中止] close: missing_target_contact
+RESULT new4 expanded legacy opposition 11 False missing_target_contact []
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 0.000 N，六轴反馈 [1.57 0.88 0.8  0.8  0.8  0.8 ]，拇指对握=False
+[4/4][中止] close: missing_target_contact
+RESULT new4 expanded vertical profile 15 False missing_target_contact [[46, 'ik_unreachable']]
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][接触停稳] TCP 距指令 4.93 mm
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 78.444 N，六轴反馈 [1.593 0.442 0.553 0.593 0.8   0.8  ]，拇指对握=True
+[4/4][5/7] 垂直抬升 8 cm
+[4/4][6/7] 运动至真机持物位
+[4/4][7/7] 保持 1.0 s
+[4/4][完成] 持物验证通过
+RESULT new4 expanded vertical opposition 30 True None [[11, 'ik_unreachable']]
+[active][initial] global wrist localization
+[active][center] moving to overhead wrist observation
+[ActiveNBV][shape] elongation=1.290 bilateral_confidence=0.000 policy=continuous_1.4_to_1.7
+[active][gate] use_multi_view: nearest_obstacle_to_target=19.3mm near_count=1416 weighted_near=2402.0 threshold=55.0mm min_points=80 mode=mask_non_target kept=15603 target_removed=0 table_removed=116
+[sim][gate] nearby_obstacle, near=1416/80, contact_unknown=0.44, corridor_unknown=0.09
+[active][spherical] azimuth=225.0 tilt=30.0
+NEW new6 single_side_occluded potato
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 68.988 N，六轴反馈 [1.463 0.444 0.8   0.563 0.55  0.8  ]，拇指对握=True
+[4/4][5/7] 垂直抬升 8 cm
+[4/4][中止] lift: lost_payload
+RESULT new6 pilot legacy profile 34 False lost_payload [[31, 'ik_unreachable']]
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 68.988 N，六轴反馈 [1.463 0.444 0.8   0.563 0.55  0.8  ]，拇指对握=True
+[4/4][5/7] 垂直抬升 8 cm
+[4/4][中止] lift: lost_payload
+RESULT new6 pilot legacy opposition 34 False lost_payload [[31, 'ik_unreachable']]
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 77.260 N，六轴反馈 [1.44  0.33  0.8   0.522 0.53  0.8  ]，拇指对握=True
+[4/4][5/7] 垂直抬升 8 cm
+[4/4][中止] lift: lost_payload
+RESULT new6 pilot vertical profile 31 False lost_payload [[61, 'preflight']]
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 77.260 N，六轴反馈 [1.44  0.33  0.8   0.522 0.53  0.8  ]，拇指对握=True
+[4/4][5/7] 垂直抬升 8 cm
+[4/4][中止] lift: lost_payload
+RESULT new6 pilot vertical opposition 31 False lost_payload [[61, 'preflight']]
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 0.000 N，六轴反馈 [1.57 0.88 0.8  0.8  0.8  0.8 ]，拇指对握=False
+[4/4][中止] close: missing_target_contact
+RESULT new6 expanded legacy profile 3 False missing_target_contact [[61, 'preflight']]
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 59.071 N，六轴反馈 [1.479 0.479 0.8   0.578 0.581 0.8  ]，拇指对握=True
+[4/4][5/7] 垂直抬升 8 cm
+[4/4][中止] lift: lost_payload
+RESULT new6 expanded legacy opposition 34 False lost_payload [[37, 'table_collision']]
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 52.261 N，六轴反馈 [1.478 0.534 0.8   0.591 0.572 0.8  ]，拇指对握=True
+[4/4][5/7] 垂直抬升 8 cm
+[4/4][中止] lift: lost_payload
+RESULT new6 expanded vertical profile 7 False lost_payload []
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 52.261 N，六轴反馈 [1.478 0.534 0.8   0.591 0.572 0.8  ]，拇指对握=True
+[4/4][5/7] 垂直抬升 8 cm
+[4/4][中止] lift: lost_payload
+RESULT new6 expanded vertical opposition 7 False lost_payload [[61, 'preflight']]

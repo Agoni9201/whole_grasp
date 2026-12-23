@@ -1,0 +1,38 @@
+{
+  "name": "cup5",
+  "model": "pilot",
+  "mode": "legacy",
+  "policy": "opposition",
+  "history": [
+    [
+      36,
+      "ik_unreachable"
+    ],
+    [
+      31,
+      "ik_unreachable"
+    ],
+    [
+      51,
+      "preflight"
+    ],
+    [
+      32,
+      "preflight"
+    ],
+    [
+      35,
+      "preflight"
+    ],
+    [
+      23,
+      "ik_unreachable"
+    ],
+    [
+      58,
+      "ik_unreachable"
+    ]
+  ],
+  "selected": null,
+  "held": false
+}

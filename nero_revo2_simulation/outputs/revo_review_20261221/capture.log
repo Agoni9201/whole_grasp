@@ -1,0 +1,23 @@
+[active][initial] global wrist localization
+[active][center] moving to overhead wrist observation
+[ActiveNBV][shape] elongation=1.058 bilateral_confidence=0.000 policy=continuous_1.4_to_1.7
+[active][gate] use_single_view: no non-target obstacle points after target/table filtering mode=unknown
+[sim][gate] insufficient_nearby_obstacle_points, near=0/80, contact_unknown=0.66, corridor_unknown=0.07
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][接触停稳] TCP 距指令 1.69 mm
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 0.000 N，六轴反馈 [1.57 0.88 0.8  0.8  0.8  0.8 ]，拇指对握=False
+[4/4][中止] close: missing_target_contact
+Traceback (most recent call last):
+  File "/home/yxdw/project/nero_revo2_simulation/scripts/collect_compact_v3.py", line 20, in <module>
+    print(collect(dest, family, seed, q, target_object=target_object, **opts), flush=True)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yxdw/project/nero_revo2_simulation/sim_pipeline/compact_v3_collector.py", line 130, in collect
+    return export_scene(root,result,fused,states)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yxdw/project/nero_revo2_simulation/sim_pipeline/compact_v3_collector.py", line 104, in export_scene
+    if (not np.array_equal(states["steps"], steps)
+                           ~~~~~~^^^^^^^^^
+KeyError: 'steps'

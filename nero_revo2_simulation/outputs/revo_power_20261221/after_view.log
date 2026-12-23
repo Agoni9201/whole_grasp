@@ -1,0 +1,12 @@
+[active][initial] global wrist localization
+[active][center] moving to overhead wrist observation
+CONTACT {('table', 'side_bottle'), ('table', 'target')} TRACK [-9.43841916e-05 -2.39798363e-05 -7.75610316e-05  2.40077982e-06
+ -8.66133035e-06  7.48134901e-06  2.96183674e-06]
+[ActiveNBV][shape] elongation=1.208 bilateral_confidence=0.000 policy=continuous_1.4_to_1.7
+[active][gate] use_multi_view: nearest_obstacle_to_target=21.9mm near_count=2845 weighted_near=4542.6 threshold=55.0mm min_points=80 mode=mask_non_target kept=17048 target_removed=0 table_removed=0
+[sim][gate] nearby_obstacle, near=2845/80, contact_unknown=0.33, corridor_unknown=0.10
+[active][spherical] azimuth=225.0 tilt=30.0
+CONTACT {('table', 'side_bottle'), ('table', 'target')} TRACK [-1.17963468e-04 -5.66597144e-05 -4.67859206e-05  1.33860635e-05
+ -5.85987862e-06  2.06842085e-07  2.18967483e-07]
+CONTACT {('table', 'side_bottle'), ('table', 'target')} TRACK [-8.05311576e-05  7.35939114e-05 -6.72009462e-05 -5.88711863e-06
+ -7.42388818e-06  6.19808115e-06  2.54196479e-06]

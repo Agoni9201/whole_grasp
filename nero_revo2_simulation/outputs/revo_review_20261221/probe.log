@@ -1,0 +1,25 @@
+0 No in-limit solution for tcp at [-0.30845111  0.06544808  0.08043681]
+1 No in-limit solution for tcp at [-0.30845111  0.05844808  0.08043681]
+2 No in-limit solution for tcp at [-0.30845111  0.07244808  0.08043681]
+single_clear 12 possible
+single_clear 13 possible
+single_clear 14 possible
+single_clear 23 possible
+single_clear 30 possible
+single_clear 31 possible
+single_clear 32 possible
+single_clear 48 possible
+single_clear 49 possible
+single_clear 50 possible
+single_clear 56 possible
+single_clear 57 possible
+single_clear 58 possible
+single_clear 59 possible
+single_clear 66 possible
+single_clear 67 possible
+single_clear 68 possible
+single_clear [('No in-limit solution for tcp at [-0.39305365', 4), ('No in-limit solution for tcp at [-0.38605365', 4), ('No in-limit solution for tcp at [-0.40005365', 4), ('No in-limit solution for tcp at [-0.30845111', 3), ('No in-limit solution for tcp at [-0.47765619', 3), ('No in-limit solution for tcp at [-0.31343275', 3)]
+0 No in-limit solution for tcp at [-0.30845111  0.06544808  0.08043681]
+1 No in-limit solution for tcp at [-0.30845111  0.05844808  0.08043681]
+2 No in-limit solution for tcp at [-0.30845111  0.07244808  0.08043681]
+corridor_occluded [('pregrasp: collision:right_pinky_distal_link/', 10), ('No in-limit solution for tcp at [-0.39305365', 4), ('No in-limit solution for tcp at [-0.38605365', 4), ('No in-limit solution for tcp at [-0.40005365', 4), ('No in-limit solution for tcp at [-0.30845111', 3), ('No in-limit solution for tcp at [-0.47765619', 3)]

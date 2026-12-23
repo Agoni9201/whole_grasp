@@ -1,0 +1,47 @@
+2026-12-21 16:22:27,571 - graspgenx.dataset.dataset - WARNING - Could not import renderer (pyrender): No module named 'pyrender'. Rendering functions will be unavailable (OK for training).
+/home/yxdw/project/whole-grasp/third_party/GraspGenX/graspgenx/models/pointnet/pointnet2_utils.py:23: UserWarning: Unable to load pointnet2_ops cpp extension. JIT Compiling.
+  warnings.warn("Unable to load pointnet2_ops cpp extension. JIT Compiling.")
+/home/yxdw/project/whole-grasp/third_party/GraspGenX/graspgenx/models/pointnet/pointnet2_utils.py:40: UserWarning: Unable to import PointNet++ backbone (pointnet2_ops). PointNet++ models will not be available. Other backbones (e.g. WarpConvNet) are unaffected.
+  warnings.warn(
+Generator checkpoint : /home/yxdw/project/whole-grasp/third_party/GraspGenX/ext/graspgenx_checkpoints/release/gen/epoch_736.pth
+Discriminator checkpoint: /home/yxdw/project/whole-grasp/third_party/GraspGenX/ext/graspgenx_checkpoints/release/dis/epoch_1056.pth
+Generator      : backbone=ptv3vanilla, gripper=sweep_volume_v2, obj_dim=512, embed_dim=512, pointnet_ver=v2
+  DDPM         : train_steps=20, eval_steps=20, beta_schedule=squaredcos_cap_v2, clip_sample=True, compositional=True
+  Grasp        : grasp_repr=r3_so3, kappa(noise_scale)=3.27, pose_repr=mlp
+Discriminator  : backbone=ptv3vanilla, gripper=sweep_volume_v2, obj_dim=512, embed_dim=256, pointnet_ver=v2
+  Grasp        : grasp_repr=r3_so3, kappa(noise_scale)=3.27, pose_repr=mlp
+/home/yxdw/project/genx_adapter/.venv-m0/lib/python3.11/site-packages/timm/models/layers/__init__.py:48: FutureWarning: Importing from timm.models.layers is deprecated, please import via timm.layers
+  warnings.warn(f"Importing from {__name__} is deprecated, please import via timm.layers", FutureWarning)
+2026-12-21 16:22:29,275 - graspgenx.models.discriminator - INFO - Pose representation is mlp
+2026-12-21 16:22:29,279 - graspgenx.models.grasp_gen - INFO - Loading generator checkpoint from /home/yxdw/project/whole-grasp/third_party/GraspGenX/ext/graspgenx_checkpoints/release/gen/epoch_736.pth
+2026-12-21 16:22:29,916 - graspgenx.models.grasp_gen - INFO - Loading discriminator checkpoint from /home/yxdw/project/whole-grasp/third_party/GraspGenX/ext/graspgenx_checkpoints/release/dis/epoch_1056.pth
+[WARNING] proc_gripper_only_pointnet_vae_repr.json not found for nero_2f_100, using dummy values.
+[WARNING] tsdf.npy not found for nero_2f_100, using dummy values.
+[WARNING] proc_gripper_only_pointnet_vae_repr.json not found for revo2_right, using dummy values.
+[WARNING] tsdf.npy not found for revo2_right, using dummy values.
+/home/yxdw/project/whole-grasp/third_party/GraspGenX/graspgenx/models/generator.py:853: UserWarning: To copy construct from a tensor, it is recommended to use sourceTensor.detach().clone() or sourceTensor.detach().clone().requires_grad_(True), rather than torch.tensor(sourceTensor).
+  torch.sqrt(torch.tensor(var_pos, device=device)),
+/home/yxdw/project/whole-grasp/third_party/GraspGenX/graspgenx/models/generator.py:865: UserWarning: To copy construct from a tensor, it is recommended to use sourceTensor.detach().clone() or sourceTensor.detach().clone().requires_grad_(True), rather than torch.tensor(sourceTensor).
+  torch.sqrt(torch.tensor(var_rot, device=device)),
+0 0.5694819688796997
+1 0.5394377708435059
+2 0.49026280641555786
+3 0.41006413102149963
+4 0.3684366047382355
+5 0.3319111764431
+6 0.2763803005218506
+7 0.22885410487651825
+8 0.21164752542972565
+9 0.17815595865249634
+10 0.16371987760066986
+11 0.1405094861984253
+12 0.13973405957221985
+13 0.14723004400730133
+14 0.1265091449022293
+15 0.12237059324979782
+16 0.11944634467363358
+17 0.10565932095050812
+18 0.10344657301902771
+19 0.10086514800786972
+20 0.11969698965549469
+selected 19 0.10086514800786972

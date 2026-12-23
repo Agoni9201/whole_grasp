@@ -1,0 +1,128 @@
+RESULT single_clear box 3 pilot True True None
+[active][initial] global wrist localization
+[active][center] moving to overhead wrist observation
+[ActiveNBV][shape] elongation=1.018 bilateral_confidence=0.000 policy=continuous_1.4_to_1.7
+[active][gate] use_single_view: no non-target obstacle points after target/table filtering mode=unknown
+[sim][gate] insufficient_nearby_obstacle_points, near=0/80, contact_unknown=0.64, corridor_unknown=0.06
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 68.677 N，六轴反馈 [1.476 0.464 0.8   0.518 0.581 0.8  ]，拇指对握=True
+[4/4][5/7] 垂直抬升 8 cm
+[4/4][6/7] 运动至真机持物位
+[4/4][7/7] 保持 1.0 s
+[4/4][完成] 持物验证通过
+RESULT single_clear box 3 power True True None
+RESULT single_clear apple 3 pilot True True None
+[active][initial] global wrist localization
+[active][center] moving to overhead wrist observation
+[ActiveNBV][shape] elongation=1.189 bilateral_confidence=0.000 policy=continuous_1.4_to_1.7
+[active][gate] use_single_view: no non-target obstacle points after target/table filtering mode=unknown
+[sim][gate] insufficient_nearby_obstacle_points, near=0/80, contact_unknown=0.38, corridor_unknown=0.03
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 31.092 N，六轴反馈 [1.533 0.638 0.8   0.484 0.794 0.8  ]，拇指对握=True
+[4/4][5/7] 垂直抬升 8 cm
+[4/4][中止] lift: lost_payload
+RESULT single_clear apple 3 power True False lost_payload
+RESULT single_clear bottle 3 pilot True True None
+[active][initial] global wrist localization
+[active][center] moving to overhead wrist observation
+[ActiveNBV][shape] elongation=1.328 bilateral_confidence=0.000 policy=continuous_1.4_to_1.7
+[active][gate] use_single_view: no non-target obstacle points after target/table filtering mode=unknown
+[sim][gate] insufficient_nearby_obstacle_points, near=0/80, contact_unknown=0.68, corridor_unknown=0.06
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 78.087 N，六轴反馈 [1.472 0.352 0.792 0.54  0.508 0.8  ]，拇指对握=True
+[4/4][5/7] 垂直抬升 8 cm
+[4/4][6/7] 运动至真机持物位
+[4/4][7/7] 保持 1.0 s
+[4/4][完成] 持物验证通过
+RESULT single_clear bottle 3 power True True None
+RESULT single_clear tomato 3 pilot True True None
+[active][initial] global wrist localization
+[active][center] moving to overhead wrist observation
+[ActiveNBV][shape] elongation=1.029 bilateral_confidence=0.000 policy=continuous_1.4_to_1.7
+[active][gate] use_single_view: no non-target obstacle points after target/table filtering mode=unknown
+[sim][gate] insufficient_nearby_obstacle_points, near=0/80, contact_unknown=0.42, corridor_unknown=0.03
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 65.816 N，六轴反馈 [1.458 0.383 0.8   0.506 0.55  0.8  ]，拇指对握=True
+[4/4][5/7] 垂直抬升 8 cm
+[4/4][6/7] 运动至真机持物位
+[4/4][7/7] 保持 1.0 s
+[4/4][完成] 持物验证通过
+RESULT single_clear tomato 3 power True True None
+RESULT single_side_occluded box 4 pilot True False missing_target_contact
+RESULT single_side_occluded box 4 power True False missing_target_contact
+[active][initial] global wrist localization
+[active][center] moving to overhead wrist observation
+[ActiveNBV][shape] elongation=1.190 bilateral_confidence=0.000 policy=continuous_1.4_to_1.7
+[active][gate] use_multi_view: nearest_obstacle_to_target=5.2mm near_count=8124 weighted_near=10868.2 threshold=55.0mm min_points=80 mode=mask_non_target kept=20000 target_removed=0 table_removed=1337
+[sim][gate] nearby_obstacle, near=8124/80, contact_unknown=0.40, corridor_unknown=0.03
+[active][spherical] azimuth=247.5 tilt=45.0
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 67.272 N，六轴反馈 [1.479 0.426 0.8   0.517 0.57  0.8  ]，拇指对握=True
+[4/4][5/7] 垂直抬升 8 cm
+[4/4][6/7] 运动至真机持物位
+[4/4][7/7] 保持 1.0 s
+[4/4][完成] 持物验证通过
+RESULT clutter_multi apple 7 pilot True True None
+[active][initial] global wrist localization
+[active][center] moving to overhead wrist observation
+[ActiveNBV][shape] elongation=1.190 bilateral_confidence=0.000 policy=continuous_1.4_to_1.7
+[active][gate] use_multi_view: nearest_obstacle_to_target=5.2mm near_count=8152 weighted_near=10880.4 threshold=55.0mm min_points=80 mode=mask_non_target kept=20000 target_removed=0 table_removed=1337
+[sim][gate] nearby_obstacle, near=8152/80, contact_unknown=0.40, corridor_unknown=0.03
+[active][spherical] azimuth=247.5 tilt=45.0
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 77.875 N，六轴反馈 [1.487 0.4   0.8   0.509 0.544 0.8  ]，拇指对握=True
+[4/4][5/7] 垂直抬升 8 cm
+[4/4][6/7] 运动至真机持物位
+[4/4][7/7] 保持 1.0 s
+[4/4][完成] 持物验证通过
+RESULT clutter_multi apple 7 power True True None
+[active][initial] global wrist localization
+[active][center] moving to overhead wrist observation
+[ActiveNBV][shape] elongation=1.354 bilateral_confidence=0.000 policy=continuous_1.4_to_1.7
+[active][gate] use_multi_view: nearest_obstacle_to_target=22.9mm near_count=1664 weighted_near=2884.4 threshold=55.0mm min_points=80 mode=mask_non_target kept=7354 target_removed=0 table_removed=874
+[sim][gate] nearby_obstacle, near=1664/80, contact_unknown=0.71, corridor_unknown=0.16
+[active][spherical] azimuth=315.0 tilt=30.0
+RESULT single_side_occluded bottle 7 pilot False False no_plan
+[active][initial] global wrist localization
+[active][center] moving to overhead wrist observation
+[ActiveNBV][shape] elongation=1.354 bilateral_confidence=0.000 policy=continuous_1.4_to_1.7
+[active][gate] use_multi_view: nearest_obstacle_to_target=22.9mm near_count=1664 weighted_near=2884.4 threshold=55.0mm min_points=80 mode=mask_non_target kept=7354 target_removed=0 table_removed=874
+[sim][gate] nearby_obstacle, near=1664/80, contact_unknown=0.71, corridor_unknown=0.16
+[active][spherical] azimuth=315.0 tilt=30.0
+RESULT single_side_occluded bottle 7 power False False no_plan
+[active][initial] global wrist localization
+[active][center] moving to overhead wrist observation
+[ActiveNBV][shape] elongation=1.054 bilateral_confidence=0.000 policy=continuous_1.4_to_1.7
+[active][gate] use_multi_view: nearest_obstacle_to_target=25.0mm near_count=8405 weighted_near=13305.7 threshold=55.0mm min_points=80 mode=mask_non_target kept=12118 target_removed=0 table_removed=17765
+[sim][gate] nearby_obstacle, near=8405/80, contact_unknown=0.65, corridor_unknown=0.11
+[active][spherical] azimuth=247.5 tilt=35.0
+RESULT clutter_multi box 7 pilot False False no_plan
+[active][initial] global wrist localization
+[active][center] moving to overhead wrist observation
+[ActiveNBV][shape] elongation=1.054 bilateral_confidence=0.000 policy=continuous_1.4_to_1.7
+[active][gate] use_multi_view: nearest_obstacle_to_target=25.0mm near_count=8405 weighted_near=13305.7 threshold=55.0mm min_points=80 mode=mask_non_target kept=12118 target_removed=0 table_removed=17765
+[sim][gate] nearby_obstacle, near=8405/80, contact_unknown=0.65, corridor_unknown=0.11
+[active][spherical] azimuth=247.5 tilt=35.0
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][中止] grasp: Obstacle contact block_geom /  (2.00 N, displacement 0.98 mm)
+RESULT clutter_multi box 7 power False False motion_tracking

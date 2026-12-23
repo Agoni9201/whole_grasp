@@ -1,0 +1,243 @@
+{
+  "config": {
+    "fast_gate": true,
+    "vlm_mode": "rule",
+    "nbv_mode": "single_view",
+    "generator": "adapter",
+    "max_side_views_target": 2,
+    "max_side_views_obstacle": 1,
+    "clear_max_rounds": 3,
+    "novel_source_ratio_threshold": 0.3,
+    "supported_fraction_threshold": 0.75,
+    "table_margin": -0.015,
+    "center_view_first": false,
+    "return_to_start_after_view": false,
+    "max_admitted_candidates": 1,
+    "max_trajectory_preflights": 6,
+    "max_archive_frames": 4,
+    "view_collision_mode": "oracle"
+  },
+  "camera_mode": "clean",
+  "overall": {
+    "episodes": 1,
+    "success_rate": 0.0,
+    "avg_side_views": 0.0,
+    "avg_clear_rounds": 0.0,
+    "unnecessary_clear_rate": 0.0,
+    "vlm_api_calls": 0,
+    "avg_vlm_calls": 1.0,
+    "avg_time_s": {
+      "perception": 0.569,
+      "vlm": 0.0,
+      "probe": 0.46,
+      "nbv_select": 0.0,
+      "side_motion": 0.0,
+      "generation": 13.342,
+      "execution": 0.714,
+      "total_wall": 15.097
+    }
+  },
+  "per_scenario": {
+    "single_clear": {
+      "episodes": 1,
+      "success_rate": 0.0,
+      "avg_side_views": 0.0,
+      "avg_clear_rounds": 0.0,
+      "unnecessary_clear_rate": 0.0,
+      "vlm_api_calls": 0,
+      "avg_vlm_calls": 1.0,
+      "avg_time_s": {
+        "perception": 0.569,
+        "vlm": 0.0,
+        "probe": 0.46,
+        "nbv_select": 0.0,
+        "side_motion": 0.0,
+        "generation": 13.342,
+        "execution": 0.714,
+        "total_wall": 15.097
+      }
+    }
+  },
+  "episodes": [
+    {
+      "scenario": "single_clear",
+      "scene_seed": 8,
+      "target_object": "box",
+      "success": false,
+      "status": "ABORTED",
+      "total_side_views": 0,
+      "total_clear_rounds": 0,
+      "vlm_calls": 1,
+      "fast_gate_bypasses": 2,
+      "unnecessary_clear": false,
+      "cleared_objects": [],
+      "time_breakdown_s": {
+        "perception": 0.5688,
+        "vlm": 0.0,
+        "probe": 0.4602,
+        "nbv_select": 0.0,
+        "side_motion": 0.0,
+        "generation": 13.3417,
+        "execution": 0.7141,
+        "total_wall": 15.0973
+      },
+      "decision_log": [
+        {
+          "step": 0,
+          "decision": {
+            "action": "ATTEMPT_GRASP",
+            "candidate_queue": [],
+            "reason": "fast_gate: target visible with no top stack, probe L1 first",
+            "latency_s": 3.2339994504582137e-06,
+            "source": "fast_gate"
+          },
+          "cleared_ids": [],
+          "failed_ids": [],
+          "feedback": {
+            "object_id": 28,
+            "status": "GRASPABLE",
+            "perception_sufficient": true,
+            "used_side_views": 0,
+            "failure_reason": null,
+            "blocking_instance_ids": [],
+            "blocking_ratio": {},
+            "time_breakdown_s": {
+              "perception": 0.07964749000166194,
+              "probe": 0.3538473089975014,
+              "nbv_select": 0.0,
+              "side_motion": 0.0,
+              "generation": 12.825737727998785
+            }
+          },
+          "execution": {
+            "body_name": "target",
+            "mode": "target",
+            "candidate_id": "E2:10",
+            "success": false,
+            "preflight_passed": true,
+            "execution_started": true,
+            "failure_stage": "close",
+            "failure_reason": "missing_payload_contact",
+            "physical_grasp_success": false,
+            "lift_dz_m": 0.0,
+            "tcp_lift_dz_m": 0.0,
+            "tcp_lift_dxy_m": 0.0,
+            "slot_xy_base": null,
+            "placed_position_base": null,
+            "max_other_body_displacement_m": null,
+            "approach_settle": {
+              "table_contact": true,
+              "stable_s": 0.05,
+              "tcp_error_m": 0.004618278012083418,
+              "joint_speed_rad_s": 0.007625965108095053,
+              "measured_tcp": [
+                [
+                  -0.21588156801695446,
+                  0.6350973695208217,
+                  -0.7416511847346281,
+                  -0.39888423423034036
+                ],
+                [
+                  0.08701624023864886,
+                  -0.7440261476731619,
+                  -0.6624600105012889,
+                  0.051935649767060624
+                ],
+                [
+                  -0.9725344839774447,
+                  -0.20754860347969295,
+                  0.10535774612413826,
+                  0.06357366243853363
+                ],
+                [
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ]
+              ],
+              "relief_dz_m": 0.003990760655185166
+            },
+            "hold_trace": {}
+          },
+          "prior_candidate_blockers": [],
+          "target_slip_retry": 1
+        },
+        {
+          "step": 1,
+          "decision": {
+            "action": "ATTEMPT_GRASP",
+            "candidate_queue": [],
+            "reason": "fast_gate: target visible with no top stack, probe L1 first",
+            "latency_s": 2.474000211805105e-06,
+            "source": "fast_gate"
+          },
+          "cleared_ids": [],
+          "failed_ids": [],
+          "feedback": {
+            "object_id": 28,
+            "status": "UNGRASPABLE",
+            "perception_sufficient": false,
+            "used_side_views": 0,
+            "failure_reason": "INSUFFICIENT_EVIDENCE",
+            "blocking_instance_ids": [],
+            "blocking_ratio": {},
+            "time_breakdown_s": {
+              "perception": 0.06500142399818287,
+              "probe": 0.10636020799938706,
+              "nbv_select": 0.0,
+              "side_motion": 0.0,
+              "generation": 0.5159989009989658
+            }
+          }
+        },
+        {
+          "step": 2,
+          "decision": {
+            "action": "ABORT",
+            "candidate_queue": [],
+            "reason": "no remaining clearable obstacles",
+            "latency_s": 5.22299887961708e-06,
+            "source": "rule"
+          },
+          "cleared_ids": [],
+          "failed_ids": []
+        }
+      ],
+      "config": {
+        "fast_gate": true,
+        "vlm_mode": "rule",
+        "nbv_mode": "single_view",
+        "generator": "adapter",
+        "max_side_views_target": 2,
+        "max_side_views_obstacle": 1,
+        "clear_max_rounds": 3,
+        "novel_source_ratio_threshold": 0.3,
+        "supported_fraction_threshold": 0.75,
+        "table_margin": -0.015,
+        "center_view_first": false,
+        "return_to_start_after_view": false,
+        "max_admitted_candidates": 1,
+        "max_trajectory_preflights": 6,
+        "max_archive_frames": 4,
+        "view_collision_mode": "oracle"
+      },
+      "vlm_api_calls": 0,
+      "sampling_log": []
+    }
+  ],
+  "sampling": {
+    "count": 32,
+    "passes": 2,
+    "topk": 16,
+    "seed": 110,
+    "residual_s_min": 0
+  },
+  "workbench": {
+    "layout": null,
+    "debug_viz": false,
+    "adapter_checkpoint": "/home/yxdw/project/nero_revo2_simulation/outputs/revo_power_20261221/expanded/best.pt",
+    "residual_strength": 0.5,
+    "guidance_scale": 3.0
+  }
+}

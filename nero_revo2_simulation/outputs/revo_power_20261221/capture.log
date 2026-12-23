@@ -1,0 +1,220 @@
+[active][initial] global wrist localization
+[active][center] moving to overhead wrist observation
+[ActiveNBV][shape] elongation=1.047 bilateral_confidence=0.000 policy=continuous_1.4_to_1.7
+[active][gate] use_single_view: no non-target obstacle points after target/table filtering mode=unknown
+[sim][gate] insufficient_nearby_obstacle_points, near=0/80, contact_unknown=0.63, corridor_unknown=0.06
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 0.000 N，六轴反馈 [1.57 0.88 0.8  0.8  0.8  0.8 ]，拇指对握=False
+[4/4][中止] close: missing_target_contact
+outputs/revo_power_20261221/compact/sim-2bee769b19254c19b750e924e96e592f
+[active][initial] global wrist localization
+[active][center] moving to overhead wrist observation
+[ActiveNBV][shape] elongation=1.055 bilateral_confidence=0.000 policy=continuous_1.4_to_1.7
+[active][gate] use_single_view: no non-target obstacle points after target/table filtering mode=unknown
+[sim][gate] insufficient_nearby_obstacle_points, near=0/80, contact_unknown=0.64, corridor_unknown=0.06
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][接触停稳] TCP 距指令 1.37 mm
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 0.000 N，六轴反馈 [1.57 0.88 0.8  0.8  0.8  0.8 ]，拇指对握=False
+[4/4][中止] close: missing_target_contact
+outputs/revo_power_20261221/compact/sim-5c52c3714a0a40d88d47e0ac80f11378
+[active][initial] global wrist localization
+[active][center] moving to overhead wrist observation
+[ActiveNBV][shape] elongation=1.196 bilateral_confidence=0.000 policy=continuous_1.4_to_1.7
+[active][gate] use_single_view: no non-target obstacle points after target/table filtering mode=unknown
+[sim][gate] insufficient_nearby_obstacle_points, near=0/80, contact_unknown=0.40, corridor_unknown=0.03
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][接触停稳] TCP 距指令 6.62 mm
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 0.000 N，六轴反馈 [1.57 0.88 0.8  0.8  0.8  0.8 ]，拇指对握=False
+[4/4][中止] close: missing_target_contact
+outputs/revo_power_20261221/compact/sim-d6c87293e1474252918ff9b85944384a
+[active][initial] global wrist localization
+[active][center] moving to overhead wrist observation
+[ActiveNBV][shape] elongation=1.196 bilateral_confidence=0.000 policy=continuous_1.4_to_1.7
+[active][gate] use_single_view: no non-target obstacle points after target/table filtering mode=unknown
+[sim][gate] insufficient_nearby_obstacle_points, near=0/80, contact_unknown=0.39, corridor_unknown=0.03
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][接触停稳] TCP 距指令 8.14 mm
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 0.000 N，六轴反馈 [1.57 0.88 0.8  0.8  0.8  0.8 ]，拇指对握=False
+[4/4][中止] close: missing_target_contact
+outputs/revo_power_20261221/compact/sim-65f40b86ff274ec584e418522854c1e3
+[active][initial] global wrist localization
+[active][center] moving to overhead wrist observation
+[ActiveNBV][shape] elongation=1.352 bilateral_confidence=0.000 policy=continuous_1.4_to_1.7
+[active][gate] use_single_view: no non-target obstacle points after target/table filtering mode=unknown
+[sim][gate] insufficient_nearby_obstacle_points, near=0/80, contact_unknown=0.72, corridor_unknown=0.06
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 0.441 N，六轴反馈 [1.57  0.88  0.8   0.8   0.808 0.8  ]，拇指对握=False
+[4/4][中止] close: missing_target_contact
+outputs/revo_power_20261221/compact/sim-5510938c9a8040289ebefda447f77d2b
+[active][initial] global wrist localization
+[active][center] moving to overhead wrist observation
+[ActiveNBV][shape] elongation=1.350 bilateral_confidence=0.000 policy=continuous_1.4_to_1.7
+[active][gate] use_single_view: no non-target obstacle points after target/table filtering mode=unknown
+[sim][gate] insufficient_nearby_obstacle_points, near=0/80, contact_unknown=0.70, corridor_unknown=0.06
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 0.000 N，六轴反馈 [1.57  0.88  0.8   0.8   0.804 0.8  ]，拇指对握=False
+[4/4][中止] close: missing_target_contact
+outputs/revo_power_20261221/compact/sim-1bb18af7ee9e4615b62cf135acc01bfc
+[active][initial] global wrist localization
+[active][center] moving to overhead wrist observation
+[ActiveNBV][shape] elongation=1.208 bilateral_confidence=0.000 policy=continuous_1.4_to_1.7
+[active][gate] use_single_view: no non-target obstacle points after target/table filtering mode=unknown
+[sim][gate] insufficient_nearby_obstacle_points, near=0/80, contact_unknown=0.33, corridor_unknown=0.06
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 0.000 N，六轴反馈 [1.57 0.88 0.8  0.8  0.8  0.8 ]，拇指对握=False
+[4/4][中止] close: missing_target_contact
+outputs/revo_power_20261221/compact/sim-80ca125fee894c7bafd7c82d09ae8792
+[active][initial] global wrist localization
+[active][center] moving to overhead wrist observation
+[ActiveNBV][shape] elongation=1.211 bilateral_confidence=0.000 policy=continuous_1.4_to_1.7
+[active][gate] use_single_view: no non-target obstacle points after target/table filtering mode=unknown
+[sim][gate] insufficient_nearby_obstacle_points, near=0/80, contact_unknown=0.30, corridor_unknown=0.06
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][中止] grasp: Arm could not track commanded waypoint
+outputs/revo_power_20261221/compact/sim-ac3dc64d35254b788e058ec028e824c3
+[active][initial] global wrist localization
+[active][center] moving to overhead wrist observation
+[ActiveNBV][shape] elongation=1.301 bilateral_confidence=0.000 policy=continuous_1.4_to_1.7
+[active][gate] use_single_view: no non-target obstacle points after target/table filtering mode=unknown
+[sim][gate] insufficient_nearby_obstacle_points, near=0/80, contact_unknown=0.43, corridor_unknown=0.03
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 0.000 N，六轴反馈 [1.57 0.88 0.8  0.8  0.8  0.8 ]，拇指对握=False
+[4/4][中止] close: missing_target_contact
+outputs/revo_power_20261221/compact/sim-908583d8e7f34f71ae1b5c20c946295f
+[active][initial] global wrist localization
+[active][center] moving to overhead wrist observation
+[ActiveNBV][shape] elongation=1.322 bilateral_confidence=0.000 policy=continuous_1.4_to_1.7
+[active][gate] use_single_view: no non-target obstacle points after target/table filtering mode=unknown
+[sim][gate] insufficient_nearby_obstacle_points, near=0/80, contact_unknown=0.44, corridor_unknown=0.03
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 0.000 N，六轴反馈 [1.57 0.88 0.8  0.8  0.8  0.8 ]，拇指对握=False
+[4/4][中止] close: missing_target_contact
+outputs/revo_power_20261221/compact/sim-9d67cd3d83e6491bba1dd0bcbc7268c2
+[active][initial] global wrist localization
+[active][center] moving to overhead wrist observation
+[ActiveNBV][shape] elongation=1.060 bilateral_confidence=0.000 policy=continuous_1.4_to_1.7
+[active][gate] use_multi_view: nearest_obstacle_to_target=19.1mm near_count=802 weighted_near=1425.5 threshold=55.0mm min_points=80 mode=mask_non_target kept=11385 target_removed=0 table_removed=387
+[sim][gate] nearby_obstacle, near=802/80, contact_unknown=0.63, corridor_unknown=0.17
+[active][spherical] azimuth=225.0 tilt=30.0
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][接触停稳] TCP 距指令 2.45 mm
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 0.000 N，六轴反馈 [1.57 0.88 0.8  0.8  0.8  0.8 ]，拇指对握=False
+[4/4][中止] close: missing_target_contact
+outputs/revo_power_20261221/compact/sim-364327666ac14426bad6c37d6dbf503f
+[active][initial] global wrist localization
+[active][center] moving to overhead wrist observation
+[ActiveNBV][shape] elongation=1.060 bilateral_confidence=0.000 policy=continuous_1.4_to_1.7
+[active][gate] use_multi_view: nearest_obstacle_to_target=22.2mm near_count=810 weighted_near=1431.9 threshold=55.0mm min_points=80 mode=mask_non_target kept=11559 target_removed=0 table_removed=398
+[sim][gate] nearby_obstacle, near=810/80, contact_unknown=0.65, corridor_unknown=0.16
+[active][spherical] azimuth=225.0 tilt=30.0
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 0.000 N，六轴反馈 [1.57 0.88 0.8  0.8  0.8  0.8 ]，拇指对握=False
+[4/4][中止] close: missing_target_contact
+outputs/revo_power_20261221/compact/sim-5cd668c1e23c471d99e8088c8df16b49
+[active][initial] global wrist localization
+[active][center] moving to overhead wrist observation
+[ActiveNBV][shape] elongation=1.196 bilateral_confidence=0.000 policy=continuous_1.4_to_1.7
+[active][gate] use_multi_view: nearest_obstacle_to_target=29.9mm near_count=1573 weighted_near=2440.4 threshold=55.0mm min_points=80 mode=mask_non_target kept=16117 target_removed=0 table_removed=230
+[sim][gate] nearby_obstacle, near=1573/80, contact_unknown=0.40, corridor_unknown=0.04
+[active][spherical] azimuth=45.0 tilt=30.0
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][接触停稳] TCP 距指令 3.74 mm
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 0.000 N，六轴反馈 [1.57 0.88 0.8  0.8  0.8  0.8 ]，拇指对握=False
+[4/4][中止] close: missing_target_contact
+outputs/revo_power_20261221/compact/sim-90931128ec504d908eadebe73ea5ff75
+[active][initial] global wrist localization
+[active][center] moving to overhead wrist observation
+[ActiveNBV][shape] elongation=1.196 bilateral_confidence=0.000 policy=continuous_1.4_to_1.7
+[active][gate] use_multi_view: nearest_obstacle_to_target=32.9mm near_count=1550 weighted_near=2360.9 threshold=55.0mm min_points=80 mode=mask_non_target kept=16691 target_removed=0 table_removed=243
+[sim][gate] nearby_obstacle, near=1550/80, contact_unknown=0.39, corridor_unknown=0.04
+[active][spherical] azimuth=45.0 tilt=30.0
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][接触停稳] TCP 距指令 5.81 mm
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 0.000 N，六轴反馈 [1.57 0.88 0.8  0.8  0.8  0.8 ]，拇指对握=False
+[4/4][中止] close: missing_target_contact
+outputs/revo_power_20261221/compact/sim-d9b72c276d494570a8aa947b7cf00064
+[active][initial] global wrist localization
+[active][center] moving to overhead wrist observation
+[ActiveNBV][shape] elongation=1.344 bilateral_confidence=0.000 policy=continuous_1.4_to_1.7
+[active][gate] use_multi_view: nearest_obstacle_to_target=22.4mm near_count=1762 weighted_near=3076.7 threshold=55.0mm min_points=80 mode=mask_non_target kept=7584 target_removed=0 table_removed=893
+[sim][gate] nearby_obstacle, near=1762/80, contact_unknown=0.72, corridor_unknown=0.15
+[active][spherical] azimuth=315.0 tilt=30.0
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 0.000 N，六轴反馈 [1.57 0.88 0.8  0.8  0.8  0.8 ]，拇指对握=False
+[4/4][中止] close: missing_target_contact
+outputs/revo_power_20261221/compact/sim-360a37339fb743eb9b56d79bc9520c71
+[active][initial] global wrist localization
+[active][center] moving to overhead wrist observation
+[ActiveNBV][shape] elongation=1.340 bilateral_confidence=0.000 policy=continuous_1.4_to_1.7
+[active][gate] use_multi_view: nearest_obstacle_to_target=25.0mm near_count=1549 weighted_near=2610.6 threshold=55.0mm min_points=80 mode=mask_non_target kept=7730 target_removed=0 table_removed=962
+[sim][gate] nearby_obstacle, near=1549/80, contact_unknown=0.69, corridor_unknown=0.15
+[active][spherical] azimuth=315.0 tilt=30.0
+outputs/revo_power_20261221/compact/sim-95a64e8a132c49ab9c06818d944dfea2
+[active][initial] global wrist localization
+[active][center] moving to overhead wrist observation
+[ActiveNBV][shape] elongation=1.208 bilateral_confidence=0.000 policy=continuous_1.4_to_1.7
+[active][gate] use_multi_view: nearest_obstacle_to_target=21.9mm near_count=2845 weighted_near=4542.6 threshold=55.0mm min_points=80 mode=mask_non_target kept=17048 target_removed=0 table_removed=0
+[sim][gate] nearby_obstacle, near=2845/80, contact_unknown=0.33, corridor_unknown=0.10
+[active][spherical] azimuth=247.5 tilt=45.0
+Traceback (most recent call last):
+  File "/home/yxdw/project/nero_revo2_simulation/scripts/collect_compact_v3.py", line 20, in <module>
+    print(collect(dest, family, seed, q, target_object=target_object, **opts), flush=True)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yxdw/project/nero_revo2_simulation/sim_pipeline/compact_v3_collector.py", line 130, in collect
+    result,fused=run_trial(family,scene_seed,q_init=q_init,return_clouds=True,state_buffer=states,**options)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yxdw/project/nero_revo2_simulation/sim_pipeline/closed_loop.py", line 42, in run_trial
+    print(f"[2/4] 腕部奥比相机采集 & NBV 策略 ({strategy})...", flush=True)
+  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yxdw/project/nero_revo2_simulation/sim_pipeline/fusion_nbv.py", line 306, in fuse
+    arm.move_joints(options[0]["q"])
+  File "/home/yxdw/project/nero_revo2_simulation/sim_backend/arm.py", line 79, in move_joints
+    return self.move_joint_waypoints([joints], **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/yxdw/project/nero_revo2_simulation/sim_backend/arm.py", line 155, in move_joint_waypoints
+    raise RuntimeError("Arm could not track commanded waypoint")
+RuntimeError: Arm could not track commanded waypoint

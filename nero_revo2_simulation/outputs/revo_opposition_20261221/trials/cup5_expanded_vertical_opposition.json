@@ -1,0 +1,38 @@
+{
+  "name": "cup5",
+  "model": "expanded",
+  "mode": "vertical",
+  "policy": "opposition",
+  "history": [
+    [
+      10,
+      "ik_unreachable"
+    ],
+    [
+      42,
+      "ik_unreachable"
+    ],
+    [
+      44,
+      "preflight"
+    ],
+    [
+      32,
+      "preflight"
+    ],
+    [
+      28,
+      "preflight"
+    ],
+    [
+      52,
+      "preflight"
+    ],
+    [
+      59,
+      "preflight"
+    ]
+  ],
+  "selected": null,
+  "held": false
+}

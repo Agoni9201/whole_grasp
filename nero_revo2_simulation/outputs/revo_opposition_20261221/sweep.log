@@ -1,0 +1,15 @@
+box pilot True {'thumb': 31, 'opposite': 117, 'shared': 31, 'open_cells': 0, 'first_step': [6, 6], 'bilateral': True}
+box expanded False {'thumb': 0, 'opposite': 84, 'shared': 5, 'open_cells': 0, 'first_step': [10, 6], 'bilateral': False}
+apple pilot True {'thumb': 8, 'opposite': 254, 'shared': 57, 'open_cells': 0, 'first_step': [7, 3], 'bilateral': True}
+apple expanded True {'thumb': 54, 'opposite': 190, 'shared': 82, 'open_cells': 0, 'first_step': [5, 5], 'bilateral': True}
+bottle pilot True {'thumb': 77, 'opposite': 149, 'shared': 51, 'open_cells': 0, 'first_step': [5, 4], 'bilateral': True}
+bottle expanded True {'thumb': 102, 'opposite': 130, 'shared': 51, 'open_cells': 0, 'first_step': [5, 5], 'bilateral': True}
+tomato pilot True {'thumb': 76, 'opposite': 241, 'shared': 84, 'open_cells': 0, 'first_step': [4, 5], 'bilateral': True}
+tomato expanded True {'thumb': 63, 'opposite': 200, 'shared': 49, 'open_cells': 0, 'first_step': [4, 5], 'bilateral': True}
+potato5 pilot True {'thumb': 78, 'opposite': 243, 'shared': 72, 'open_cells': 0, 'first_step': [4, 4], 'bilateral': True}
+potato5 expanded False {'thumb': 19, 'opposite': 249, 'shared': 16, 'open_cells': 0, 'first_step': [7, 3], 'bilateral': True}
+potato6 pilot True {'thumb': 61, 'opposite': 156, 'shared': 33, 'open_cells': 0, 'first_step': [5, 6], 'bilateral': True}
+potato6 expanded True {'thumb': 23, 'opposite': 236, 'shared': 34, 'open_cells': 0, 'first_step': [7, 3], 'bilateral': True}
+cup5 pilot False {'thumb': 0, 'opposite': 30, 'shared': 0, 'open_cells': 0, 'first_step': [None, 5], 'bilateral': False}
+cup5 expanded False {'thumb': 0, 'opposite': 40, 'shared': 0, 'open_cells': 0, 'first_step': [None, 6], 'bilateral': False}
+cup6 pilot False {'thumb': 58, 'opposite': 386, 'shared': 57, 'open_cells': 1, 'first_step': [5, 1], 'bilateral': True}

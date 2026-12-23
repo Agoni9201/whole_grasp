@@ -1,0 +1,7 @@
+11/11 train/val scenes. Pilot tensors identical. Expanded epoch 16
+power pilot Counter({'held': 5, 'no_plan': 2, 'missing_target_contact': 1})
+power power Counter({'held': 4, 'lost_payload': 1, 'missing_target_contact': 1, 'motion_tracking': 1, 'no_plan': 1})
+expanded pilot Counter({'held': 6, 'missing_target_contact': 2})
+expanded expanded Counter({'held': 4, 'missing_target_contact': 3, 'no_plan': 1})
+three_layer ABORTED E2:10 missing_payload_contact
+three_ranked ABORTED E2:10 missing_payload_contact

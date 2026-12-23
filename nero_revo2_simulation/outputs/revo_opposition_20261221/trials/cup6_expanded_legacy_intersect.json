@@ -1,0 +1,11 @@
+{
+  "name": "cup6",
+  "model": "expanded",
+  "mode": "legacy",
+  "policy": "intersect",
+  "history": [],
+  "selected": null,
+  "held": false,
+  "reuse": "cup6_expanded_legacy_fixed.json",
+  "profile_scan": null
+}

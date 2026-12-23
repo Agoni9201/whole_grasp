@@ -1,0 +1,32 @@
+[
+  {
+    "scene": "compact/sim-2872c6015762461ea22257d8e4e437d8",
+    "demo": "demos/sim-2872c6015762461ea22257d8e4e437d8.json",
+    "split": "train"
+  },
+  {
+    "scene": "compact/sim-4c93782b119a498195c778e32319d4f1",
+    "demo": "demos/sim-4c93782b119a498195c778e32319d4f1.json",
+    "split": "train"
+  },
+  {
+    "scene": "compact/sim-6f6e6cba409a46c5b3b4ab3d07bca8bd",
+    "demo": "demos/sim-6f6e6cba409a46c5b3b4ab3d07bca8bd.json",
+    "split": "train"
+  },
+  {
+    "scene": "compact/sim-bbeb67b0320f43ff9b3c5c515c3dfad0",
+    "demo": "demos/sim-bbeb67b0320f43ff9b3c5c515c3dfad0.json",
+    "split": "val"
+  },
+  {
+    "scene": "compact/sim-cab02dcac0c843eb98826ba3cd0f4de2",
+    "demo": "demos/sim-cab02dcac0c843eb98826ba3cd0f4de2.json",
+    "split": "val"
+  },
+  {
+    "scene": "compact/sim-cba8d7e05df2455aa8bf56cd48fc7352",
+    "demo": "demos/sim-cba8d7e05df2455aa8bf56cd48fc7352.json",
+    "split": "val"
+  }
+]

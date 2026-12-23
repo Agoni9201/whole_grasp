@@ -1,0 +1,6 @@
+[active][initial] global wrist localization
+[active][center] moving to overhead wrist observation
+[ActiveNBV][shape] elongation=1.179 bilateral_confidence=0.000 policy=continuous_1.4_to_1.7
+[active][gate] use_single_view: no non-target obstacle points after target/table filtering mode=unknown
+[sim][gate] insufficient_nearby_obstacle_points, near=0/80, contact_unknown=0.39, corridor_unknown=0.03
+outputs/revo_opposition_20261221/smoke/sim-85a890a09c634edd9031243ba6038b6a

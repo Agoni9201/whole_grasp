@@ -1,0 +1,15 @@
+# Revo 2 适配场景 1：红色方块 + 侧前方立瓶遮挡（间距 ~9 cm）
+table: tilted
+target:
+  object: red_cube
+  xy_m: [0.39, -0.06]
+  roll_deg: 0
+  pitch_deg: 0
+  yaw_deg: 15
+obstacles:
+  - name: obs_bottle
+    object: bottle
+    xy_m: [0.33, 0.03]
+    roll_deg: 0
+    pitch_deg: 0
+    yaw_deg: 0

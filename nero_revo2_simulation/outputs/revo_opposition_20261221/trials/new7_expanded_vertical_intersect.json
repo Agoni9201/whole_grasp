@@ -1,0 +1,29 @@
+{
+  "name": "new7",
+  "model": "expanded",
+  "mode": "vertical",
+  "policy": "intersect",
+  "history": [
+    [
+      8,
+      "preflight"
+    ],
+    [
+      47,
+      "preflight"
+    ]
+  ],
+  "selected": null,
+  "held": false,
+  "profile_scan": {
+    "thumb": 0,
+    "opposite": 434,
+    "shared": 7,
+    "open_cells": 0,
+    "first_step": [
+      11,
+      1
+    ],
+    "bilateral": false
+  }
+}

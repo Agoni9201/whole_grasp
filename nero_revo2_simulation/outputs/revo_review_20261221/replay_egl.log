@@ -1,0 +1,36 @@
+[active][initial] global wrist localization
+[active][center] moving to overhead wrist observation
+[ActiveNBV][shape] elongation=1.337 bilateral_confidence=0.000 policy=continuous_1.4_to_1.7
+[active][gate] use_single_view: no non-target obstacle points after target/table filtering mode=unknown
+[sim][gate] insufficient_nearby_obstacle_points, near=0/80, contact_unknown=0.70, corridor_unknown=0.06
+sim-2872c6015762461ea22257d8e4e437d8 mujoco:single_clear:bottle:tilted:0 True 0.07843988445808225
+[active][initial] global wrist localization
+[active][center] moving to overhead wrist observation
+[ActiveNBV][shape] elongation=1.187 bilateral_confidence=0.000 policy=continuous_1.4_to_1.7
+[active][gate] use_single_view: no non-target obstacle points after target/table filtering mode=unknown
+[sim][gate] insufficient_nearby_obstacle_points, near=0/80, contact_unknown=0.40, corridor_unknown=0.03
+sim-4c93782b119a498195c778e32319d4f1 mujoco:single_clear:apple:tilted:0 True 0.08294473005329184
+[active][initial] global wrist localization
+[active][center] moving to overhead wrist observation
+[ActiveNBV][shape] elongation=1.058 bilateral_confidence=0.000 policy=continuous_1.4_to_1.7
+[active][gate] use_single_view: no non-target obstacle points after target/table filtering mode=unknown
+[sim][gate] insufficient_nearby_obstacle_points, near=0/80, contact_unknown=0.66, corridor_unknown=0.07
+sim-6f6e6cba409a46c5b3b4ab3d07bca8bd mujoco:single_clear:box:tilted:0 True 0.08004883891462766
+[active][initial] global wrist localization
+[active][center] moving to overhead wrist observation
+[ActiveNBV][shape] elongation=1.052 bilateral_confidence=0.000 policy=continuous_1.4_to_1.7
+[active][gate] use_single_view: no non-target obstacle points after target/table filtering mode=unknown
+[sim][gate] insufficient_nearby_obstacle_points, near=0/80, contact_unknown=0.66, corridor_unknown=0.07
+sim-bbeb67b0320f43ff9b3c5c515c3dfad0 mujoco:single_clear:box:tilted:1 True 0.07972113330369313
+[active][initial] global wrist localization
+[active][center] moving to overhead wrist observation
+[ActiveNBV][shape] elongation=1.368 bilateral_confidence=0.000 policy=continuous_1.4_to_1.7
+[active][gate] use_single_view: no non-target obstacle points after target/table filtering mode=unknown
+[sim][gate] insufficient_nearby_obstacle_points, near=0/80, contact_unknown=0.72, corridor_unknown=0.06
+sim-cab02dcac0c843eb98826ba3cd0f4de2 mujoco:single_clear:bottle:tilted:1 True 0.07822604467540095
+[active][initial] global wrist localization
+[active][center] moving to overhead wrist observation
+[ActiveNBV][shape] elongation=1.180 bilateral_confidence=0.000 policy=continuous_1.4_to_1.7
+[active][gate] use_single_view: no non-target obstacle points after target/table filtering mode=unknown
+[sim][gate] insufficient_nearby_obstacle_points, near=0/80, contact_unknown=0.38, corridor_unknown=0.03
+sim-cba8d7e05df2455aa8bf56cd48fc7352 mujoco:single_clear:apple:tilted:1 True 0.08303620075123319

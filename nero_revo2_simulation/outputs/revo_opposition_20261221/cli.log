@@ -1,0 +1,12 @@
+[active][initial] global wrist localization
+[active][center] moving to overhead wrist observation
+[ActiveNBV][shape] elongation=1.018 bilateral_confidence=0.000 policy=continuous_1.4_to_1.7
+[active][gate] use_single_view: no non-target obstacle points after target/table filtering mode=unknown
+[sim][gate] insufficient_nearby_obstacle_points, near=0/80, contact_unknown=0.64, corridor_unknown=0.06
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 0.219 N，六轴反馈 [1.57  0.879 0.799 0.799 0.8   0.8  ]，拇指对握=False
+[4/4][中止] close: missing_target_contact
+sim-5858c2d4c152498b8c9a5f02e929bfce E2 Y_phys False wall_s 22.644

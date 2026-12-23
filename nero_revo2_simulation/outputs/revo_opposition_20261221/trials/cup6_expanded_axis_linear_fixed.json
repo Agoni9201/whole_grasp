@@ -1,0 +1,9 @@
+{
+  "name": "cup6",
+  "model": "expanded",
+  "mode": "axis_linear",
+  "policy": "fixed",
+  "history": [],
+  "selected": null,
+  "held": false
+}

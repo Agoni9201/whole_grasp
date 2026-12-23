@@ -1,0 +1,14 @@
+{
+  "name": "cup6",
+  "model": "pilot",
+  "mode": "vertical",
+  "policy": "fixed",
+  "history": [
+    [
+      21,
+      "preflight"
+    ]
+  ],
+  "selected": null,
+  "held": false
+}

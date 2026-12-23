@@ -1,0 +1,16 @@
+old: {'held': 16, 'lost_payload': 6, 'missing_target_contact': 4, 'no_plan': 6}
+lift peaks mm: [0.84, 1.85, 5.21, 7.36, 8.78, 63.19]
+CLI vs replay: over 1 mm or 1 deg 2 15.347283371515026 25.28780147260443
+CLI vs replay: pose matrix absolute delta selected/max, count above 1e-4 9.360079971099111e-07 0.22968799513777977 8
+vertical CLI vs stored True previous_recovered False
+three-layer: ABORTED False
+paired: 6 parents: 2
+shots 6
+rejected 18
+rescanned 18
+newly_bilateral 3
+plan 4
+executed 4
+held 0
+rows gaining evidence: 3
+outcomes: {'missing_target_contact': 4, 'no_plan': 2}

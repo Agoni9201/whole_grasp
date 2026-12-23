@@ -1,0 +1,38 @@
+{
+  "name": "cup5",
+  "model": "expanded",
+  "mode": "legacy",
+  "policy": "gate",
+  "history": [
+    [
+      32,
+      "preflight"
+    ],
+    [
+      52,
+      "preflight"
+    ],
+    [
+      28,
+      "preflight"
+    ],
+    [
+      42,
+      "ik_unreachable"
+    ],
+    [
+      59,
+      "preflight"
+    ],
+    [
+      44,
+      "preflight"
+    ],
+    [
+      10,
+      "ik_unreachable"
+    ]
+  ],
+  "selected": null,
+  "held": false
+}

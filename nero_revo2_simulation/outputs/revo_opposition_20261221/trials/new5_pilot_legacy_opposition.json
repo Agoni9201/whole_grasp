@@ -1,0 +1,38 @@
+{
+  "name": "new5",
+  "model": "pilot",
+  "mode": "legacy",
+  "policy": "opposition",
+  "history": [
+    [
+      7,
+      "ik_unreachable"
+    ],
+    [
+      45,
+      "ik_unreachable"
+    ],
+    [
+      6,
+      "ik_unreachable"
+    ],
+    [
+      42,
+      "joint_jump"
+    ],
+    [
+      49,
+      "preflight"
+    ],
+    [
+      44,
+      "preflight"
+    ],
+    [
+      51,
+      "preflight"
+    ]
+  ],
+  "selected": null,
+  "held": false
+}

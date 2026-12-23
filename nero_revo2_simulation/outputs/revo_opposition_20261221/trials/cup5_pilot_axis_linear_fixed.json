@@ -1,0 +1,14 @@
+{
+  "name": "cup5",
+  "model": "pilot",
+  "mode": "axis_linear",
+  "policy": "fixed",
+  "history": [
+    [
+      11,
+      "ik_unreachable"
+    ]
+  ],
+  "selected": null,
+  "held": false
+}

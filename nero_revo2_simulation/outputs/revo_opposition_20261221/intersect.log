@@ -1,0 +1,55 @@
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 0.000 N，六轴反馈 [1.57 0.88 0.8  0.8  0.8  0.8 ]，拇指对握=False
+[4/4][中止] close: missing_target_contact
+RESULT box expanded legacy intersect 27 False missing_target_contact [[53, 'table_collision']]
+RESULT cup5 pilot legacy intersect None False None [[31, 'ik_unreachable']]
+RESULT cup5 expanded legacy intersect None False None [[44, 'preflight']]
+RESULT cup5 expanded vertical intersect None False None [[44, 'preflight']]
+RESULT cup6 expanded vertical intersect None False None [[61, 'ik_unreachable']]
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 0.000 N，六轴反馈 [1.569 0.872 0.8   0.785 0.799 0.8  ]，拇指对握=False
+[4/4][中止] close: missing_target_contact
+RESULT new4 pilot legacy intersect 17 False missing_target_contact [[6, 'table_collision']]
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 38.827 N，六轴反馈 [1.554 0.705 0.8   0.441 0.8   0.8  ]，拇指对握=True
+[4/4][5/7] 垂直抬升 8 cm
+[4/4][中止] lift: lost_payload
+RESULT new4 pilot vertical intersect 17 False lost_payload [[6, 'table_collision']]
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][接触停稳] TCP 距指令 5.14 mm
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 75.192 N，六轴反馈 [1.597 0.45  0.556 0.598 0.8   0.8  ]，拇指对握=True
+[4/4][5/7] 垂直抬升 8 cm
+[4/4][6/7] 运动至真机持物位
+[4/4][7/7] 保持 1.0 s
+[4/4][完成] 持物验证通过
+RESULT new4 expanded legacy intersect 30 True None [[23, 'ik_unreachable']]
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][接触停稳] TCP 距指令 12.30 mm
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 0.000 N，六轴反馈 [1.57 0.88 0.8  0.8  0.8  0.8 ]，拇指对握=False
+[4/4][中止] close: missing_target_contact
+RESULT new4 expanded vertical intersect 23 False missing_target_contact [[46, 'ik_unreachable']]
+RESULT new5 pilot legacy intersect None False None [[7, 'ik_unreachable']]
+RESULT new5 pilot vertical intersect None False None [[7, 'ik_unreachable']]
+[4/4][1/7] 张爪
+[4/4][2/7] 移动至预抓位
+[4/4][3/7] 接近至抓取位
+[4/4][接触停稳] TCP 距指令 2.61 mm
+[4/4][4/7] 力控闭爪
+[4/4][闭爪反馈] 0.000 N，六轴反馈 [1.57 0.88 0.8  0.8  0.8  0.8 ]，拇指对握=False
+[4/4][中止] close: missing_target_contact
+RESULT new5 expanded legacy intersect 32 False missing_target_contact [[44, 'preflight']]
